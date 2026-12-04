@@ -18,7 +18,7 @@ the code, not estimated. The gates are reproducible with `./run.sh verify`.
 | **Intelligence and fusion** | 25 | 4 roles, all of which affect rank; a dedicated fusion policy with conflict detection, confidence caps and a three-reason review gate | `app/roles/`, `app/fusion/policy.py`; the evidence drawer shows `score × weight = contribution` per role | No measured precision/recall — `ground_truth_tag` exists on 5 rows in the whole dataset, so any figure would be noise |
 | **Operator app and case workflow** | 20 | Ranked queue with visible factors; evidence drawer with per-role contributions, alternatives and the review reason; cases with assign → acknowledge → escalate → resolve/close, every transition in an append-only audit log | `app/web/`, `app/api/cases.py` | — |
 | **Data ingest and scenarios** | 15 | 8 CSV sources + geojson + 5 scenario bundles; per-row schema validation; referential integrity; reject log; B and C replay correctly; 271 generated rows labelled `source = "generated_baseline"` | `app/ingest/`, `app/api/scenarios.py` | — |
-| **Resilience and safe behaviour** | 15 | All **five** failure conditions induced on a live database and measured; per-DMA degraded mode; rules-only fallback ranker; no auto-dispatch ever; safe wording | `app/resilience/verify_resilience.py` (42 checks), `docs/RESILIENCE.md` | One-role-down is demonstrated; the three-roles-down path is reasoned about, not measured |
+| **Resilience and safe behaviour** | 15 | All **five** failure conditions induced on a live database and measured, plus a sixth of our own (three roles down at once); per-DMA degraded mode; rules-only fallback ranker; no auto-dispatch ever; safe wording | `app/resilience/verify_resilience.py` (51 checks), `docs/RESILIENCE.md` | One-role-down and three-roles-down are both measured; the intermediate two-role case is bounded by them but not itself induced |
 | **Deployment, observability and load test** | 15 | `docker compose up --build` **and** a native launcher; health endpoint, Prometheus metrics, append-only fusion/case event logs; 600-request load test with latency and errors reported | `Dockerfile`, `docker-compose.yml`, `run.sh`/`run.bat`, `app/loadtest/`, `docs/LOAD_TEST_REPORT.md` | **The Docker image has never been built locally** — Docker is not installed on this machine. The native path *has* been run end to end |
 | **Documentation and problem understanding** | 10 | Architecture, data note, responsible-design note, resilience note, load-test report, this file | `docs/` | — |
 
@@ -31,7 +31,7 @@ the code, not estimated. The gates are reproducible with `./run.sh verify`.
 | 1 | **Working end-to-end application** | ✅ | `run.sh` / `run.bat` → `http://localhost:8000`. Verified end to end. |
 | 2 | **Setup and deployment instructions** | ✅ | `README.md` § Quick start; `docs/LOAD_TEST_REPORT.md` for the runtime facts. Docker Compose **and** a native path. |
 | 3 | **Architecture diagram: ingest → roles → fusion → app → monitoring** | ✅ | `docs/ARCHITECTURE.md` §2. The diagram names every stage, and §3 gives the module-by-module. |
-| 4 | **Evidence for ≥3 intelligence roles and validation approach** | ✅ | **4** roles, not 3: `temporal_nrw`, `hydraulic_stress`, `citizen_nlp`, `impact_ranker`. Each returns a `RoleSignal` with its own evidence list. Validation: 295 automated checks across 7 gates. |
+| 4 | **Evidence for ≥3 intelligence roles and validation approach** | ✅ | **4** roles, not 3: `temporal_nrw`, `hydraulic_stress`, `citizen_nlp`, `impact_ranker`. Each returns a `RoleSignal` with its own evidence list. Validation: 304 automated checks across 7 gates. |
 | 5 | **Operator UI: queue and/or map, cases, explanations** | ✅ | Five tabs — Queue, Map, Cases, Scenarios, Health — plus the evidence drawer that opens from a queue row. `app.web.verify_browser` drives the whole operator path in a real Chromium (30 checks, any console error fails the run). |
 | 6 | **Data note and responsible-design note (human review boundaries)** | ✅ | `docs/DATA_NOTE.md` and `docs/RESPONSIBLE_DESIGN.md`. |
 | 7 | **Observability evidence (metrics/logs/dashboards)** | ✅ | `GET /api/health`, `GET /api/metrics`, `GET /api/metrics/prometheus`, and the append-only `fusion_events` / `case_events` tables with `GET /api/fusion/events` and `GET /api/audit/export`. |
@@ -148,10 +148,11 @@ polishing item.
    four invariants are asserted on every row — but a real deployment's
    baselines come from real SCADA history.
 
-7. **The three-roles-down path is reasoned about, not measured.** The
-   demonstration covers a single blind role. With three roles blind the
-   confidence would fall to the "fewer than two contributing roles" cap of
-   0.50 and the assessment would be held — but we did not induce it, so we do
+7. **Two roles down is not measured.** The demonstration covers one blind
+   role and three blind roles (`docs/RESILIENCE.md` §2.5 and §2.6). With
+   three roles blind, the confidence falls to 0.276 and every assessment is
+   held for a human — that is measured. The intermediate two-role case is
+   bounded by the two measured cases but was not itself induced, so we do
    not claim it as demonstrated.
 
 8. **A failure during ingest is not a failure during fusion.** The reject log
@@ -192,9 +193,9 @@ Every claim in this document that is a number came out of one of these.
 | `app.api.verify_api` | 72 | Every endpoint, the case workflow's legal **and illegal** transitions, scenario replay and reset |
 | `app.web.verify_ui` | 89 | Asset wiring, DOM ids, the endpoint contract, every payload field the UI renders |
 | `app.web.verify_browser` | 30 | A real Chromium drives the whole operator path; any console error fails the run |
-| `app.resilience.verify_resilience` | 42 | All five failure conditions induced on a live database and measured, with a no-residue proof |
+| `app.resilience.verify_resilience` | 51 | All six failure conditions induced on a live database and measured, with a no-residue proof |
 
-**295 checks. All passing.**
+**304 checks. All passing.**
 
 The browser gate needs Chromium:
 

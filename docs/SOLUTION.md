@@ -713,7 +713,8 @@ operator path, and any console error fails the run).
 All **five** failure conditions are induced on a live database and the
 platform's response is **measured**. The statement asks for at least one; we
 demonstrate all five, because demonstrating three of them is what found three
-real defects.
+real defects. We demonstrate a **sixth** of our own — three of the four
+roles down at once — because it reaches a rule the other five do not.
 
 | Condition | Mode | Behaviour |
 |---|---|---|
@@ -722,6 +723,7 @@ real defects.
 | Low confidence | — | held for a human; next step `verify_first` or `manual_review`, never a crew |
 | DB / cache issue | `cached` | the last known good ranking served complete, with its age disclosed; with no snapshot, `fallback` |
 | One role down | `degraded` | the remaining roles still contribute, the blind role is named, and **no conflict is manufactured** from the gap |
+| Three roles down (ours) | `degraded` | one contributor left; all 8 held, confidence capped at **0.276**, all three downed roles named, no dispatch requested |
 
 The harness also proves it left **no residue**: the baseline ranking is
 re-measured at the end and asserted identical.
@@ -841,9 +843,9 @@ Run **every** gate:
 | `app.api.verify_api` | 72 | Every endpoint, the case workflow's legal **and illegal** transitions, scenario replay and reset |
 | `app.web.verify_ui` | 89 | Asset wiring, DOM ids, the endpoint contract, every payload field the UI renders |
 | `app.web.verify_browser` | 30 | A real Chromium drives the whole operator path; any console error fails the run |
-| `app.resilience.verify_resilience` | 42 | All five failure conditions induced on a live database and measured, with a no-residue proof |
+| `app.resilience.verify_resilience` | 51 | All six failure conditions induced on a live database and measured, with a no-residue proof |
 
-**295 checks. All passing.**
+**304 checks. All passing.**
 
 The browser gate needs Chromium:
 

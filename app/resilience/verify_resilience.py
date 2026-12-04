@@ -39,7 +39,7 @@ from app import config, storage                      # noqa: E402
 from app.api import ranking, scenarios                # noqa: E402
 from app.fusion import policy                         # noqa: E402
 from app.ingest import loader                         # noqa: E402
-from app.roles import citizen_nlp                     # noqa: E402
+from app.roles import citizen_nlp, hydraulic_stress, temporal_nrw  # noqa: E402
 
 PASS = "\033[92mPASS\033[0m"
 FAIL = "\033[91mFAIL\033[0m"
@@ -475,6 +475,111 @@ def demo_one_role_down() -> None:
     )
 
 
+def demo_three_roles_down() -> None:
+    section("6. Three roles down  (only one contributor survives)")
+
+    from app.models import RoleSignal
+
+    healthy = policy.fuse_all()
+    healthy_count = len(healthy)
+
+    # INDUCE: take down three of the four roles at once. Only the
+    # impact_ranker survives, so the assessment rests on a single
+    # contributor -- the worst case the fusion policy can meet.
+    #
+    # This was previously reasoned about but never measured. The rule it
+    # exercises is app/fusion/policy.py: fewer than two contributing roles
+    # caps confidence at 0.50, independently of any single-role
+    # degradation.
+    def blind(role: str, reason: str):
+        def analyse(dma_id=None, reports=None):
+            return RoleSignal(
+                role=role,
+                dma_id=dma_id or "",
+                score=0.0,
+                confidence=0.0,
+                degraded=True,
+                degrade_reason=reason,
+                patterns=[],
+                metrics={},
+                evidence=[],
+                notes=[reason],
+            )
+        return analyse
+
+    originals = (
+        citizen_nlp.analyse,
+        hydraulic_stress.analyse,
+        temporal_nrw.analyse,
+    )
+    citizen_nlp.analyse = blind("citizen_nlp", "the citizen report feed is unavailable")
+    hydraulic_stress.analyse = blind(
+        "hydraulic_stress", "the pressure feed is unavailable"
+    )
+    temporal_nrw.analyse = blind("temporal_nrw", "the metric series is unavailable")
+    try:
+        degraded = policy.fuse_all()
+    finally:
+        (
+            citizen_nlp.analyse,
+            hydraulic_stress.analyse,
+            temporal_nrw.analyse,
+        ) = originals
+
+    check(
+        len(degraded) == healthy_count,
+        "the queue still contains every DMA",
+        f"{len(degraded)} items",
+    )
+    check(
+        all(a.degraded for a in degraded),
+        "every assessment is marked degraded",
+    )
+    check(
+        all(a.review_required for a in degraded),
+        "every assessment is held for a human",
+    )
+    check(
+        all(a.confidence <= 0.50 for a in degraded),
+        "a single surviving contributor caps the confidence",
+        f"max confidence={max(a.confidence for a in degraded):.2f}",
+    )
+    check(
+        all(a.confidence <= config.CONF_DEGRADED for a in degraded),
+        "the cap holds even below the single-role degradation ceiling",
+        f"max confidence={max(a.confidence for a in degraded):.2f} "
+        f"(ceiling {config.CONF_DEGRADED:.2f})",
+    )
+    check(
+        all(
+            {"citizen_nlp", "hydraulic_stress", "temporal_nrw"}
+            <= set(a.degraded_roles)
+            for a in degraded
+        ),
+        "all three downed roles are NAMED in the degradation",
+        f"degraded_roles={sorted({r for a in degraded for r in a.degraded_roles})}",
+    )
+    check(
+        all(
+            "citizen_nlp" in a.review_reason
+            and "temporal_nrw" in a.review_reason
+            for a in degraded
+        ),
+        "the review reason names the roles that could not see their data",
+        f"reason={degraded[0].review_reason[:150]}",
+    )
+    check(
+        not any(a.conflicts for a in degraded),
+        "downed roles do not manufacture a conflict out of missing data",
+        f"conflicts={[c[:60] for a in degraded for c in a.conflicts][:3]}",
+    )
+    check(
+        all(a.next_step != "dispatch" for a in degraded),
+        "no assessment asks for a dispatch while three roles are down",
+        f"next_steps={sorted({a.next_step for a in degraded})}",
+    )
+
+
 # ===========================================================================
 
 def main() -> int:
@@ -492,6 +597,7 @@ def main() -> int:
     demo_low_confidence()
     demo_db_cache_issue()
     demo_one_role_down()
+    demo_three_roles_down()
 
     # -- no residue ---------------------------------------------------------
     section("Residue check")

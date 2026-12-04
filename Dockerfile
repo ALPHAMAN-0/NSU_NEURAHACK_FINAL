@@ -6,11 +6,15 @@
 #
 #   docker compose up --build
 #
-# The image is CPU-only: the platform uses scikit-learn and numpy, and
-# the problem statement says a GPU is not required. There is no model
-# file to download -- the "model" is a policy and four roles whose
-# parameters are versioned in app/config.py, so the build is fast and
-# hermetic.
+# The image is CPU-only and needs no GPU: the problem statement says a
+# GPU is not required. There is no model file to download -- the "model"
+# is a policy and four roles whose parameters are versioned in
+# app/config.py, so the build is fast and hermetic.
+#
+# The runtime dependency set is pure Python (fastapi, uvicorn, jsonschema)
+# on top of the stdlib. There is no numeric stack and nothing to compile,
+# so the image needs no build toolchain at all -- only `curl`, for the
+# healthcheck.
 
 FROM python:3.14-slim
 
@@ -23,15 +27,13 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-# Build tools are needed for the scientific wheels on some platforms, but
-# they are removed in the same layer so they never reach the final image.
+# curl is only for the HEALTHCHECK below.
 RUN apt-get update \
-    && apt-get install --no-install-recommends -y build-essential curl \
+    && apt-get install --no-install-recommends -y curl \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt \
-    && apt-get purge -y --auto-remove build-essential
+RUN pip install --no-cache-dir -r requirements.txt
 
 # The application and the data pack.
 COPY app ./app

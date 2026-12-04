@@ -98,6 +98,29 @@ Adding double-checked locking changed nothing (still ~13 rps). Measuring rather
 than guessing is what found the real cause — the per-DMA citizen-NLP corpus
 being re-clustered on every request. See `docs/LOAD_TEST_REPORT.md` §4.
 
+**F8 — The gates were passing against the wrong Python.** **[measured]** The
+verification gates ran under the *system* interpreter, which had `httpx`
+installed in its user site-packages. A virtualenv disables user
+site-packages by default, so the project's own `.venv` could not import it —
+and `starlette.testclient` refuses to load without it. The API and UI gates
+would therefore have failed for anyone who ran `run.bat verify` on a clean
+machine, while passing on the developer's. The fix was to declare `httpx`
+in `requirements.txt` explicitly (FastAPI does not depend on it) and to
+re-run all seven gates inside a freshly created virtualenv. **A gate that
+only passes on the machine that wrote it is not a gate.**
+
+**F9 — Four of the seven runtime dependencies were unused.** **[measured]** An
+audit of every `import` in the tree against `requirements.txt` found
+`numpy`, `pandas`, `scikit-learn` and `pytest` imported by nothing: the
+four intelligence roles are rule-based over stored metrics rather than
+fitted models, the history generator uses `random.Random` seeded with a
+`hashlib.blake2b` digest, and there are no pytest test files — every check
+is a standalone `verify_*.py` gate script. Removing them took the install
+from **493 MB to 157 MB** and let the Docker image drop its build
+toolchain entirely (no wheel needs compiling, so no `build-essential`).
+Against C9 — the venue wifi is untrusted — a smaller install is a smaller
+way to fail.
+
 ---
 
 ## 2. System shape
@@ -590,8 +613,9 @@ preference order on failure is **fresh fusion → cached snapshot → rules-only
 fallback**. The cached snapshot is preferred over the fallback because it is
 the real ranking computed moments ago; the fallback is a last resort.
 
-**Resilience** — all five conditions are **induced on a live database** and
-the platform's response is **measured**. Nothing in the documentation asserts
+**Resilience** — all five conditions from the statement are **induced on a
+live database** and the platform's response is **measured**, plus a sixth of
+our own (three roles down at once). Nothing in the documentation asserts
 that the platform "handles" something; each claim is a value the platform
 actually produced while the failure was live. Full detail in
 [`RESILIENCE.md`](RESILIENCE.md).
@@ -633,10 +657,10 @@ measured output is the acceptance criterion.
 | **4** | NLP role + lexicon | `app.roles.verify_nlp` | 14/14 |
 | **5** | API + case workflow + scenario replay | `app.api.verify_api` | 72/72 |
 | **6** | Operator UI | `app.web.verify_ui` · `app.web.verify_browser` | 89/89 · 30/30 |
-| **7** | Resilience demonstration | `app.resilience.verify_resilience` | 42/42 |
+| **7** | Resilience demonstration | `app.resilience.verify_resilience` | 51/51 |
 | **8** | Load test + deployment artefacts + docs | (measured, not gated) | 600 requests, 0 errors |
 
-**295 checks in total, all passing.**
+**304 checks in total, all passing.**
 
 **Gate discipline:** phase N+1 did not start until phase N's gate passed. The
 UI was not started until ranking and confidence caps were correct — cosmetics

@@ -5,7 +5,9 @@ resilience demonstration.*
 
 The problem statement lists five failure conditions and asks for **at least
 one** to be demonstrated. We demonstrate **all five**, and the method
-matters more than the count.
+matters more than the count. We demonstrate a **sixth** of our own — three
+of the four intelligence roles down at once — because it exercises a rule
+the other five do not reach.
 
 ---
 
@@ -19,7 +21,7 @@ check in `app/resilience/verify_resilience.py`.
 
 ```bash
 python -m app.resilience.verify_resilience
-# RESILIENCE GATE: 42 passed, 0 failed
+# RESILIENCE GATE: 51 passed, 0 failed
 ```
 
 The harness also proves it left **no residue**: the baseline ranking is
@@ -30,7 +32,7 @@ This approach found three real defects. See section 4.
 
 ---
 
-## 2. The five conditions
+## 2. The conditions
 
 ### 2.1 Model service unavailable → fallback ranker + manual review flag
 
@@ -147,6 +149,33 @@ role has nothing to read.
 
 The last row is the subtle one, and it is section 3.2 below.
 
+### 2.6 Three roles down → only one contributor survives
+
+**Not in the problem statement.** This is our own sixth condition, added
+because it exercises a rule the other five never reach: in
+`app/fusion/policy.py`, **fewer than two contributing roles caps the
+confidence at 0.50**, independently of any single role's degradation. With
+one role down, three contributors remain and that rule never fires.
+
+**Induced by:** taking down `citizen_nlp`, `hydraulic_stress` and
+`temporal_nrw` at once, so only `impact_ranker` can still contribute.
+
+**Measured:**
+
+| Property | Value |
+|---|---|
+| Queue length | 8 — every DMA still present |
+| Every assessment degraded | yes |
+| Every assessment held | `review_required` = **true** for all 8 |
+| Maximum confidence | **0.276** — below both the 0.50 two-role cap and the 0.60 degradation ceiling |
+| Downed roles named | `citizen_nlp`, `hydraulic_stress`, `temporal_nrw` — all three, in `degraded_roles` and in the review reason |
+| Conflicts | **none** — missing data does not manufacture a disagreement |
+| Next step | `manual_review` for every assessment — **no assessment asks for a dispatch** |
+
+The platform does not fall over and does not pretend. It ranks, says plainly
+that three of its four intelligences could not see their data, and hands
+the result to a person.
+
 ---
 
 ## 3. The platform's modes
@@ -169,7 +198,9 @@ payload and in the map payload.
 ## 4. Three real defects the demonstration exposed
 
 This is the strongest argument for writing the demonstration as **code that
-induces failures** rather than as prose that describes them.
+induces failures** rather than as prose that describes them. (Two further
+defects were found by the same habit applied to the gates themselves; those
+are in section 5.)
 
 ### 4.1 The cached snapshot was unreachable
 
@@ -209,10 +240,12 @@ is reported as a gap (degradation, review required), not as a conflict.
 
 ---
 
-## 5. A latent crash in the gates themselves
+## 5. Two latent failures in the gates themselves
 
-Worth recording because it is the kind of thing that fails on a demo
+Worth recording because they are the kind of thing that fails on a demo
 machine and not on a developer's.
+
+### 5.1 A UnicodeEncodeError on a passing result
 
 All six verification scripts print Bangla. On a Windows console the default
 encoding is cp1252, which cannot represent those characters, so the `print`
@@ -229,6 +262,33 @@ def _force_utf8_stdout() -> None:
         except (AttributeError, ValueError):
             pass
 ```
+
+### 5.2 The gates were running against the wrong Python
+
+The same failure shape, found by the same habit: **check it the way a
+stranger will.**
+
+The verification gates were run with the system interpreter, which happened
+to have `httpx` in its user site-packages. The project's own `.venv`
+disables user site-packages by default (that is what `venv` does), so the
+project environment could not import it — and `starlette.testclient`
+refuses to load without it:
+
+```
+RuntimeError: The starlette.testclient module requires the httpx2 package
+to be installed.
+```
+
+FastAPI does **not** depend on `httpx`, so nothing pulled it in. The
+consequence: `run.bat verify` would have failed for anyone who ran it on a
+clean machine, while passing on the developer's — and the failure would
+have looked like a broken project rather than a missing line in
+`requirements.txt`.
+
+The fix was to declare `httpx` explicitly and then **re-run all seven
+gates inside a freshly created virtualenv**, which is now the only claim
+the gate counts in this document rest on. A gate that only passes on the
+machine that wrote it is not a gate.
 
 ---
 
@@ -247,11 +307,12 @@ Honest limits of the resilience work.
    snapshot from being shown — a production version would put a hard
    maximum age on it.
 
-3. **One role down is not the same as several roles down.** The
-   demonstration covers a single blind role. With three roles blind, the
-   confidence would fall to the "fewer than two contributing roles" cap of
-   0.50, and the assessment would be held — but that path is reasoned
-   about rather than measured, and we do not claim it as demonstrated.
+3. **Two roles down is still not demonstrated.** The demonstration covers
+   one blind role and three blind roles (§2.5 and §2.6). Two roles down is
+   the one intermediate case not measured — it is bounded by the two
+   measured cases, since the two-role cap fires at exactly two
+   contributors, but "bounded by" is not "measured", and we do not claim it
+   as demonstrated.
 
 4. **A failure during ingest is not a failure during fusion.** The reject
    log covers malformed rows. It does not cover a partially-applied
@@ -274,8 +335,8 @@ python -m app.resilience.verify_resilience
 
 | | |
 |---|---|
-| Checks | 42 |
-| Conditions demonstrated | 5 of 5 |
+| Checks | 51 |
+| Conditions demonstrated | 5 of 5 from the statement, plus 1 of our own |
 | Residue left behind | none — the baseline ranking is re-measured and asserted identical |
 
 The demo can also be driven live from the UI: the **Health** tab shows

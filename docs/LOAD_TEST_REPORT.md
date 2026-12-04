@@ -71,7 +71,7 @@ be checked.
 | OS | Windows 11 10.0.26300 |
 | Python | 3.14.5 |
 | Server | uvicorn 0.55.0, single worker, FastAPI 0.165.1 |
-| Libraries | numpy 2.4.6, pandas 3.0.3, scikit-learn 1.9.0 |
+| Libraries | none beyond the runtime set — fastapi 0.165.1, uvicorn 0.55.0, jsonschema 4.26.0, plus the Python 3.14.5 stdlib |
 | Database | SQLite, WAL journal mode |
 
 **Reproduce**

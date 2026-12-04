@@ -50,6 +50,14 @@ to run every gate instead of serving.
 | RAM | ~500 MB is enough; there is no GPU requirement |
 | Network | **None at runtime.** The UI ships every byte it needs; see below |
 
+The runtime dependency set is **four packages** — `fastapi`, `uvicorn`,
+`jsonschema` and (for the verification gates only) `httpx`. There is no
+numeric stack: the four intelligence roles are rule-based over stored
+metrics rather than fitted models, and the history generator uses
+`random.Random` seeded with a `hashlib.blake2b` digest. The install is
+**157 MB** and no wheel needs compiling, so the Docker image needs no build
+toolchain.
+
 The venue wifi is treated as an untrusted dependency: there is no CDN, no
 web font and no CDN-hosted library in the operator UI. A network outage
 degrades nothing except the video call.
@@ -114,7 +122,7 @@ a description. Run them all:
 | `app.api.verify_api` | 72 | Every endpoint, the case workflow's legal and illegal transitions, scenario replay and reset |
 | `app.web.verify_ui` | 89 | Asset wiring, DOM ids, the endpoint contract, every payload field the UI renders |
 | `app.web.verify_browser` | 30 | A real Chromium drives the whole operator path; any console error fails the run |
-| `app.resilience.verify_resilience` | 42 | All five failure conditions induced on a live database and measured |
+| `app.resilience.verify_resilience` | 51 | All six failure conditions induced on a live database and measured |
 
 The browser gate needs Chromium:
 
@@ -132,7 +140,7 @@ python -m playwright install chromium
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | The layers, the data flow, the fusion policy, the API surface |
 | [`docs/DATA_NOTE.md`](docs/DATA_NOTE.md) | **Required by the problem statement.** How the history was extended, the assumptions, the limitations |
 | [`docs/RESPONSIBLE_DESIGN.md`](docs/RESPONSIBLE_DESIGN.md) | The human-review boundaries, the safe wording, the known false positives |
-| [`docs/RESILIENCE.md`](docs/RESILIENCE.md) | The five failure conditions, what the platform does, and how it was demonstrated |
+| [`docs/RESILIENCE.md`](docs/RESILIENCE.md) | The five failure conditions (plus one of our own), what the platform does, and how it was demonstrated |
 | [`docs/LOAD_TEST_REPORT.md`](docs/LOAD_TEST_REPORT.md) | The method, the measured latency and errors, the bottleneck it found, the limitations |
 | [`docs/RUBRIC_SELFCHECK.md`](docs/RUBRIC_SELFCHECK.md) | Where each rubric item is satisfied, and the honest gaps |
 

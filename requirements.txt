@@ -4,16 +4,43 @@
 # lower bounds with an upper bound on the major version, so a security
 # patch can be picked up but a breaking major release cannot arrive
 # unnoticed before the demo.
+#
+# The runtime set is deliberately SMALL. Every wheel here is downloaded on
+# the venue's wifi, and a wheel that fails to build is a demo that never
+# starts. The platform is pure Python plus SQLite:
+#
+#   - the four intelligence roles are rule-based over stored metrics, not
+#     fitted models, so there is no training step and no model file;
+#   - the history generator uses `random.Random` seeded with a
+#     `hashlib.blake2b` digest, so it is reproducible across processes
+#     without a numeric stack;
+#   - the only third-party numeric work is none at all.
+#
+# numpy / pandas / scikit-learn were on this list earlier and were REMOVED
+# after an audit found that no module imports them. They cost ~200 MB of
+# download and a build toolchain for nothing. See docs/ARCHITECTURE.md.
 
 fastapi>=0.115,<1.0
 uvicorn>=0.30,<1.0
-numpy>=1.26
-pandas>=2.1
-scikit-learn>=1.4
 jsonschema>=4.20
+
+# -- verification only -----------------------------------------------------
+# httpx is required by starlette's TestClient, which the API and UI gates
+# use to drive the application in-process. FastAPI does NOT pull it in as
+# a dependency, so it has to be named here explicitly.
+#
+# This was found the hard way: the gates passed on a machine where httpx
+# happened to be installed in the SYSTEM python's user site-packages, and
+# failed in a clean virtualenv. A virtualenv disables user site-packages
+# by default, so the venv could not see it. Now it is declared.
+httpx>=0.27
 
 # -- development / verification only -------------------------------------
 # The browser gate needs a real Chromium. It is not required to RUN the
 # platform, so it is kept out of the runtime image.
-pytest>=8.0
+#
+# Note: there are no pytest test files. Every check in this project is a
+# standalone gate script under app/**/verify_*.py that asserts against
+# measured behaviour and prints a PASS/FAIL line. pytest was on this list
+# and was removed for the same reason as the numeric stack above.
 playwright>=1.40

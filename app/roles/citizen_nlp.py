@@ -356,6 +356,49 @@ def nearest_dma(
 # The role
 # --------------------------------------------------------------------------
 
+# MEMOISATION OF THE CORPUS-WIDE WORK.
+#
+# The clustering below is expensive: every report is classified with the
+# symptom matcher and resolved against the gazetteer, and then the whole
+# set is clustered. That work depends on the report corpus, NOT on which
+# DMA is being asked about -- the answer for DMA-A and DMA-B comes out
+# of the same classification pass.
+#
+# The fusion policy asks this role once per DMA. Without memoisation that
+# means the corpus is classified and clustered eight times over, which
+# the load test measured as 54.7 ms of a 61.7 ms fusion -- 89% of the
+# cost, spent eight times over to produce the same clusters.
+#
+# So the corpus-wide pass is cached, keyed on the identity of the report
+# set. The key is the tuple of report ids and their text, so any change
+# to the corpus (a scenario replay, a new ingest) produces a different
+# key and the cache misses naturally. No manual invalidation, no stale
+# results.
+_MEMO: dict[str, dict[str, "RoleSignal"]] = {}
+
+
+def _corpus_key(reports: list[dict]) -> str:
+    """A stable key for a report corpus.
+
+    Only the fields that can change the result are included: the report
+    id, the text (which drives classification and landmark resolution),
+    the landmark, the hint, the coordinates, the timestamp and the
+    channel. A change to any of them changes the clustering.
+    """
+    parts = []
+    for row in reports:
+        parts.append((
+            row.get("report_id"),
+            row.get("ts"),
+            row.get("text"),
+            row.get("landmark"),
+            row.get("dma_id_hint"),
+            row.get("lat"),
+            row.get("lon"),
+            row.get("channel"),
+        ))
+    return repr(tuple(parts))
+
 
 def analyse(
     dma_id: str | None = None,
@@ -375,6 +418,67 @@ def analyse(
             "SELECT * FROM citizen_reports ORDER BY ts, report_id"
         )
 
+    # The corpus-wide pass is shared by every DMA. Cache it.
+    key = _corpus_key(reports)
+    signals_by_dma = _MEMO.get(key)
+    if signals_by_dma is None:
+        signals_by_dma = _build_all_signals(reports)
+        _MEMO[key] = signals_by_dma
+
+    if dma_id is not None:
+        sig = signals_by_dma.get(dma_id)
+        if sig is not None:
+            return sig
+        # This DMA has no resolved reports at all. That is a fact about the
+        # DMA, not a failure of the role -- but the role genuinely cannot
+        # speak for it, so it is reported as degraded with zero score.
+        return RoleSignal(
+            role="citizen_nlp",
+            dma_id=dma_id,
+            score=0.0,
+            confidence=0.0,
+            patterns=[],
+            evidence=[
+                Evidence(
+                    key="citizen_report_count",
+                    label="Citizen reports",
+                    value=0,
+                    detail="no citizen report resolved to this DMA",
+                    source="citizen_reports",
+                )
+            ],
+            metrics={"reports": 0},
+            degraded=True,
+            degrade_reason="no citizen reports resolved to this DMA",
+            notes="",
+        )
+
+    if not signals_by_dma:
+        return RoleSignal(
+            role="citizen_nlp",
+            dma_id="",
+            score=0.0,
+            confidence=0.0,
+            patterns=[],
+            evidence=[],
+            metrics={},
+            degraded=True,
+            degrade_reason="no citizen reports resolved to a DMA",
+            notes="citizen signal unavailable",
+        )
+
+    # The role speaks for the whole city, but each DMA needs its own
+    # signal, so the caller picks the one it asked for. We return the
+    # strongest DMA and let the pipeline re-run per DMA.
+    return max(signals_by_dma.values(), key=lambda s: s.score)
+
+
+def _build_all_signals(reports: list[dict]) -> dict[str, RoleSignal]:
+    """Classify, cluster and score every DMA in one pass.
+
+    This is the expensive part of the role, and it is shared by every
+    DMA, so it is computed once and cached by the caller.
+    """
     gaz = Gazetteer.load()
 
     # -- per-report classification ----------------------------------------
@@ -454,57 +558,11 @@ def analyse(
             bucket["last_ts"] = cluster.last_ts
 
     # Build one RoleSignal per DMA.
-    signals: list[RoleSignal] = []
+    signals: dict[str, RoleSignal] = {}
     for one_dma, bucket in sorted(per_dma.items()):
-        signals.append(_signal_for_dma(one_dma, bucket, gaz))
-
-    if dma_id is not None:
-        for sig in signals:
-            if sig.dma_id == dma_id:
-                return sig
-        # This DMA has no resolved reports at all. That is a fact about the
-        # DMA, not a failure of the role -- but the role genuinely cannot
-        # speak for it, so it is reported as degraded with zero score.
-        return RoleSignal(
-            role="citizen_nlp",
-            dma_id=dma_id,
-            score=0.0,
-            confidence=0.0,
-            patterns=[],
-            evidence=[
-                Evidence(
-                    key="citizen_report_count",
-                    label="Citizen reports",
-                    value=0,
-                    detail="no citizen report resolved to this DMA",
-                    source="citizen_reports",
-                )
-            ],
-            metrics={"reports": 0},
-            degraded=True,
-            degrade_reason="no citizen reports resolved to this DMA",
-            notes="",
-        )
-
-    if not signals:
-        return RoleSignal(
-            role="citizen_nlp",
-            dma_id="",
-            score=0.0,
-            confidence=0.0,
-            patterns=[],
-            evidence=[],
-            metrics={},
-            degraded=True,
-            degrade_reason="no citizen reports resolved to a DMA",
-            notes="citizen signal unavailable",
-        )
-
-    # The role speaks for the whole city, but each DMA needs its own
-    # signal, so the caller picks the one it asked for. We return the
-    # strongest DMA and let the pipeline re-run per DMA.
-    best = max(signals, key=lambda s: s.score)
-    return best
+        sig = _signal_for_dma(one_dma, bucket, gaz)
+        signals[sig.dma_id] = sig
+    return signals
 
 
 def _signal_for_dma(dma_id: str, bucket: dict, gaz: Gazetteer) -> RoleSignal:

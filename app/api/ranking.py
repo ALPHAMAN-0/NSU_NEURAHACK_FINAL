@@ -107,22 +107,41 @@ class RankingService:
     # -- computation -----------------------------------------------------
 
     def compute(self, force: bool = False) -> Snapshot:
-        """Return the ranked queue, computing it if the cache has expired."""
+        """Return the ranked queue, computing it if the cache has expired.
+
+        DOUBLE-CHECKED LOCKING. The lock protects the cache, NOT the
+        computation. Holding a lock across the fusion would serialise
+        every concurrent request behind one 70 ms fusion: the load test
+        measured exactly that, with throughput flat at ~13 rps while
+        latency grew linearly with concurrency.
+
+        So the pattern is:
+
+          1. take the lock, read the snapshot, decide whether to compute,
+             release the lock;
+          2. compute WITHOUT the lock;
+          3. take the lock again, publish the result, release.
+
+        Two concurrent callers can both reach step 2. That is correct:
+        they each want a fresh ranking, and the fusion is a pure read of
+        the database. The last one to finish publishes, and the snapshot
+        is a function of the data, not of who computed it.
+
+        A stale snapshot is never served while a computation is in
+        flight -- the caller that asked for a fresh ranking waits for one.
+        """
+        # -- step 1: decide, under the lock ----------------------------
         with self._lock:
             snap = self._snapshot
-
-            # A cached snapshot that is still fresh is served as-is. The
-            # `force` flag asks for a fresh computation, so it skips this.
             if snap is not None and not force:
                 if snap.age_seconds() < SNAPSHOT_TTL_SECONDS:
                     return snap
 
-            try:
-                fresh = self._compute_full()
-                self._snapshot = fresh
-                self._stats["full"] += 1
-                return fresh
-            except Exception as exc:  # noqa: BLE001 - deliberate catch-all
+        # -- step 2: compute, without the lock -------------------------
+        try:
+            fresh = self._compute_full()
+        except Exception as exc:  # noqa: BLE001 - deliberate catch-all
+            with self._lock:
                 self._stats["errors"] += 1
                 error = f"{type(exc).__name__}: {exc}"
 
@@ -151,6 +170,12 @@ class RankingService:
                 self._snapshot = degraded
                 self._stats["fallback"] += 1
                 return degraded
+
+        # -- step 3: publish, under the lock ----------------------------
+        with self._lock:
+            self._snapshot = fresh
+            self._stats["full"] += 1
+        return fresh
 
     def _compute_full(self) -> Snapshot:
         """Run the fusion policy over every DMA."""

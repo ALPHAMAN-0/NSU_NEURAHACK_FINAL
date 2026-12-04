@@ -1,0 +1,170 @@
+{
+  "measured_at": "2026-12-04T05:54:16Z",
+  "target": "http://127.0.0.1:8000/api/queue",
+  "requests_per_level": 120,
+  "python": "3.14.5",
+  "cached": [
+    {
+      "concurrency": 1,
+      "requests": 120,
+      "wall_seconds": 1.141,
+      "throughput_rps": 105.2,
+      "errors": 0,
+      "error_samples": [],
+      "statuses": {
+        "200": 120
+      },
+      "latency_ms": {
+        "min": 3.15,
+        "mean": 9.46,
+        "p50": 4.23,
+        "p95": 27.13,
+        "p99": 31.16,
+        "max": 150.63
+      },
+      "ok": 120
+    },
+    {
+      "concurrency": 4,
+      "requests": 120,
+      "wall_seconds": 0.426,
+      "throughput_rps": 281.7,
+      "errors": 0,
+      "error_samples": [],
+      "statuses": {
+        "200": 120
+      },
+      "latency_ms": {
+        "min": 3.28,
+        "mean": 14.07,
+        "p50": 12.14,
+        "p95": 30.82,
+        "p99": 33.27,
+        "max": 33.99
+      },
+      "ok": 120
+    },
+    {
+      "concurrency": 8,
+      "requests": 120,
+      "wall_seconds": 0.41,
+      "throughput_rps": 292.8,
+      "errors": 0,
+      "error_samples": [],
+      "statuses": {
+        "200": 120
+      },
+      "latency_ms": {
+        "min": 15.48,
+        "mean": 26.61,
+        "p50": 24.9,
+        "p95": 38.95,
+        "p99": 45.78,
+        "max": 49.61
+      },
+      "ok": 120
+    },
+    {
+      "concurrency": 16,
+      "requests": 120,
+      "wall_seconds": 0.395,
+      "throughput_rps": 303.6,
+      "errors": 0,
+      "error_samples": [],
+      "statuses": {
+        "200": 120
+      },
+      "latency_ms": {
+        "min": 31.86,
+        "mean": 50.31,
+        "p50": 49.92,
+        "p95": 64.65,
+        "p99": 72.29,
+        "max": 74.22
+      },
+      "ok": 120
+    }
+  ],
+  "uncached": [
+    {
+      "concurrency": 1,
+      "requests": 30,
+      "wall_seconds": 0.84,
+      "throughput_rps": 35.7,
+      "errors": 0,
+      "error_samples": [],
+      "statuses": {
+        "200": 30
+      },
+      "latency_ms": {
+        "min": 15.58,
+        "mean": 27.95,
+        "p50": 29.3,
+        "p95": 41.6,
+        "p99": 44.68,
+        "max": 44.68
+      },
+      "ok": 30
+    },
+    {
+      "concurrency": 4,
+      "requests": 30,
+      "wall_seconds": 0.508,
+      "throughput_rps": 59.0,
+      "errors": 0,
+      "error_samples": [],
+      "statuses": {
+        "200": 30
+      },
+      "latency_ms": {
+        "min": 30.73,
+        "mean": 65.55,
+        "p50": 61.17,
+        "p95": 104.56,
+        "p99": 123.04,
+        "max": 123.04
+      },
+      "ok": 30
+    },
+    {
+      "concurrency": 8,
+      "requests": 30,
+      "wall_seconds": 0.674,
+      "throughput_rps": 44.5,
+      "errors": 0,
+      "error_samples": [],
+      "statuses": {
+        "200": 30
+      },
+      "latency_ms": {
+        "min": 129.37,
+        "mean": 167.46,
+        "p50": 167.57,
+        "p95": 215.3,
+        "p99": 243.09,
+        "max": 243.09
+      },
+      "ok": 30
+    },
+    {
+      "concurrency": 16,
+      "requests": 30,
+      "wall_seconds": 1.068,
+      "throughput_rps": 28.1,
+      "errors": 0,
+      "error_samples": [],
+      "statuses": {
+        "200": 30
+      },
+      "latency_ms": {
+        "min": 97.06,
+        "mean": 418.96,
+        "p50": 420.55,
+        "p95": 964.67,
+        "p99": 1063.46,
+        "max": 1063.46
+      },
+      "ok": 30
+    }
+  ]
+}

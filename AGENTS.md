@@ -48,3 +48,5 @@ This file orients any AI coding assistant / agent working in `C:\Users\Asus\Desk
 5. **Ambiguity & Ingest Safety:** Reject and log all invalid rows (`invalid_ingest.csv` 6 error modes) without failing the batch; never guess ambiguous landmarks like `"Mirpur"` alone between `DMA-MDP-007` and `DMA-MDP-019` — flag for review.
 6. **Software Clock Gates (`scripts/governor.py` `APP_GATES`):**
    * `10:45` `contract_freeze` → `12:30` `thin_slice` (if missed, simplify immediately: cut map polygons, learned ranker, NIM explanations) → `14:15` `scenarios_green` → `15:00` `code_freeze` → `15:30` `clean_deploy` + 90s B/C backup capture → `16:10` `upload_start` → `16:30` `submit`.
+7. **Mandatory `TRACKING.md` Non-Skippable Checklist Gate:**
+   * Always treat [TRACKING.md](TRACKING.md) (especially **§2 Critical Traps** and **§5 Non-Skippable PDF Compliance Matrix** covering PS §§13–16) as a hard gate. Never mark a phase or deliverable complete without verifying every applicable checkbox in `TRACKING.md`, updating its status immediately after any code/doc/test change, and ensuring zero unchecked PS §13/§14 items remain before `16:10` packaging.

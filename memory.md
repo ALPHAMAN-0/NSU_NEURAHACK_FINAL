@@ -4,7 +4,7 @@ Resume note for a fresh session. Read this first, then `CLAUDE.md` (rules) and t
 `~/.claude/plans/accoding-the-doc-build-floating-patterson-of-91755fd2-77e1-4ed2-92a2-bf8c5752cd5b.md`.
 The spec is `doc/` (01–16 + ADRs). Build exactly what it designs; do not redesign.
 
-Last updated: 2026-12-04 14:25 (UTC+6). M7 committed at `b0a6a7f`. **227 tests pass.**
+Last updated: 2026-12-04 14:25 (UTC+6). M8 committed at `4fc0f2d` (user) + `a1b0114`. **241 tests pass.**
 
 ## User decisions (binding)
 
@@ -32,8 +32,8 @@ Last updated: 2026-12-04 14:25 (UTC+6). M7 committed at `b0a6a7f`. **227 tests p
 | M5 | cases/transitions/reviews, audit export, operator API, `nrwctl`, state (read-only mode), explain + Bangla alert, scenario replays, c-restore file | done `60658a2` + `7291c0e` |
 | M6 | Operator UI, wording lint, UI tests | done `3806d05` |
 | M7 | scenario acceptance tests (`tests/test_scenarios.py`, one test per doc/09 check id) | done `b0a6a7f` |
-| **M8** | **resilience, observability, ops** | **next** |
-| M9 | live runs, evidence, docs | todo |
+| M8 | observability, PII test, load test, validation harness | done `4fc0f2d` (user commit) + `a1b0114` |
+| **M9** | live runs, evidence, docs | **next** |
 
 ## Code map (what exists)
 
@@ -114,3 +114,24 @@ The following were settled during the build:
 - UI: the ingest page also has an upload form (`row_origin=upload`, audit source `ui`).
 - Fusion: the `report_vs_scada_conflict` trace values also carry `hydraulic_confidence_reported` and
   `hydraulic_confidence_used` (the ×0.5 effect made visible, SCN-B4).
+
+## M8 as built (doc/11, doc/04 s9)
+
+- Log catalogue closed both ways (`tests/test_observability.py`, AST scan). `clock.advanced` is
+  emitted in `Recomputer._observe` (old/new `as_of`, old epoch). `fusion.decision` is logged there
+  too, after ranking: it carries `snapshot_id`, rank, score, conflicts, gaps and both versions.
+  Levels follow doc/11 s6.3: `freeze.applied`, `replay.failed`, `ingest.*` rejections WARNING;
+  `health.change` WARNING when the model service leaves `up`. `ingest.reject` carries the file
+  name and is logged for row-level rejections only (a whole-file refusal is one `ingest.failed`).
+- `x-request-id` from a client is kept only if it matches `[A-Za-z0-9_-]{8,64}` (it goes into every line).
+- PII test sends a marker, BD phone numbers and an e-mail through every API and UI route and a
+  failing role; none appears in any log line or error body.
+- `tools/validate_offline.py` writes `ops/evidence/validation/validation.{json,md}`. First local
+  results: tagged rows 8/8; holdout BRD-005 uplift, UTT-011 clean; links 4/5 (RPT-1003 ->
+  RPT-1001 not recovered: no_water vs low_pressure, so no inferred rule joins them); hints 12/12;
+  RPT-1010/1020 banglish; every role moves the order in at least one state (Temporal only in B+C,
+  Hydraulic only in baseline).
+- Load test: `ops/loadtest/locustfile.py` + `steps.py` (per-step stats, unit-tested). Locust is
+  not in the local venv; run it through `GIT_COMMIT=$(git rev-parse --short HEAD) docker compose
+  --profile loadtest run --rm loadtest`. Writes `ops/evidence/loadtest/steps.{json,md}`.
+- `memory.md` became tracked in the user's commit `4fc0f2d`. Do not stage it unless the user asks.

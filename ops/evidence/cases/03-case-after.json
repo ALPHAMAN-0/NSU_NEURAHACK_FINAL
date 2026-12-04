@@ -1,0 +1,27 @@
+{
+    "case_id": "CASE-WO-8831",
+    "epoch": 7,
+    "dma_id": "DMA-GUL-014",
+    "source": "work_order",
+    "status": "in_progress",
+    "owner": "crew_lead_night",
+    "assigned_to": {
+        "role": "crew_lead_night",
+        "crew_id": "CREW-N1"
+    },
+    "escalated_to": null,
+    "opened_by": "ingest",
+    "opened_at": "2025-11-18T08:00:00Z",
+    "updated_at": "2026-12-04T08:38:31Z",
+    "wo_id": "WO-8831",
+    "type": "suspected_leak",
+    "type_label": "Suspected leak – needs verification",
+    "priority_hint": "high",
+    "sla_hours_remaining": 36.0,
+    "assignee_role": "crew_lead_night",
+    "closed_at": null,
+    "resolution_code": null,
+    "notes": null,
+    "next_step": "acoustic_survey",
+    "review_required": true
+}

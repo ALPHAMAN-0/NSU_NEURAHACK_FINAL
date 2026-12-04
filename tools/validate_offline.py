@@ -28,6 +28,7 @@ import copy
 import csv
 import json
 import logging
+import os
 import subprocess
 import sys
 from datetime import timedelta
@@ -275,6 +276,8 @@ def all_roles_move_order(ablation_result: dict[str, Any]) -> dict[str, bool]:
 
 # ------------------------------------------------------------------ report
 def commit() -> str | None:
+    if os.environ.get("GIT_COMMIT"):          # set by ops/evidence/capture.sh: a container has no .git
+        return os.environ["GIT_COMMIT"]
     try:
         return subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True,
                               timeout=5).stdout.strip() or None

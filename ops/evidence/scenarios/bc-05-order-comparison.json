@@ -1,0 +1,171 @@
+{
+  "equal_per_dma": true,
+  "c_then_b": {
+    "DMA-MDP-007": [
+      1,
+      68.12,
+      0.4,
+      true,
+      true,
+      true,
+      "2025-12-01T10:05:00Z",
+      []
+    ],
+    "DMA-GUL-014": [
+      2,
+      66.23,
+      0.6,
+      true,
+      true,
+      true,
+      "2025-12-01T14:32:00Z",
+      []
+    ],
+    "DMA-DHN-003": [
+      3,
+      22.04,
+      0.55,
+      true,
+      false,
+      false,
+      null,
+      [
+        "report_vs_scada_conflict"
+      ]
+    ],
+    "DMA-JTR-002": [
+      4,
+      19.36,
+      0.692,
+      false,
+      false,
+      false,
+      null,
+      []
+    ],
+    "DMA-MDP-019": [
+      5,
+      7.86,
+      0.692,
+      false,
+      false,
+      false,
+      null,
+      []
+    ],
+    "DMA-UTT-011": [
+      6,
+      4.67,
+      0.692,
+      false,
+      false,
+      false,
+      null,
+      []
+    ],
+    "DMA-BRD-005": [
+      7,
+      3.56,
+      0.692,
+      false,
+      false,
+      false,
+      null,
+      []
+    ],
+    "DMA-MOT-012": [
+      8,
+      1.48,
+      0.692,
+      false,
+      false,
+      false,
+      null,
+      []
+    ]
+  },
+  "b_then_c": {
+    "DMA-MDP-007": [
+      1,
+      68.12,
+      0.4,
+      true,
+      true,
+      true,
+      "2025-12-01T10:05:00Z",
+      []
+    ],
+    "DMA-GUL-014": [
+      2,
+      66.23,
+      0.6,
+      true,
+      true,
+      true,
+      "2025-12-01T14:32:00Z",
+      []
+    ],
+    "DMA-DHN-003": [
+      3,
+      22.04,
+      0.55,
+      true,
+      false,
+      false,
+      null,
+      [
+        "report_vs_scada_conflict"
+      ]
+    ],
+    "DMA-JTR-002": [
+      4,
+      19.36,
+      0.692,
+      false,
+      false,
+      false,
+      null,
+      []
+    ],
+    "DMA-MDP-019": [
+      5,
+      7.86,
+      0.692,
+      false,
+      false,
+      false,
+      null,
+      []
+    ],
+    "DMA-UTT-011": [
+      6,
+      4.67,
+      0.692,
+      false,
+      false,
+      false,
+      null,
+      []
+    ],
+    "DMA-BRD-005": [
+      7,
+      3.56,
+      0.692,
+      false,
+      false,
+      false,
+      null,
+      []
+    ],
+    "DMA-MOT-012": [
+      8,
+      1.48,
+      0.692,
+      false,
+      false,
+      false,
+      null,
+      []
+    ]
+  }
+}

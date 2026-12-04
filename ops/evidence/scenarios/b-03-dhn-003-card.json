@@ -1,0 +1,583 @@
+{
+    "record": {
+        "dma_id": "DMA-DHN-003",
+        "ranker": "fusion",
+        "ranker_reason": null,
+        "priority_score": 22.04,
+        "factors": [
+            {
+                "name": "temporal",
+                "value": 0.0,
+                "weight": 0.35,
+                "contribution": 0.0,
+                "detail": {
+                    "deviation_pct": 0.0,
+                    "loss_widened": false,
+                    "cusum_alarm": false,
+                    "baseline_mix_text": "26 generated days + 2 starter days",
+                    "evaluated_ts": "2025-12-01T00:00:00Z"
+                }
+            },
+            {
+                "name": "hydraulic",
+                "value": 0.0891,
+                "weight": 0.2,
+                "contribution": 1.78,
+                "detail": {
+                    "pressure_component": 0.12,
+                    "work_order_component": 0.0429,
+                    "feed_status": "live"
+                }
+            },
+            {
+                "name": "citizen",
+                "value": 0.5,
+                "weight": 0.15,
+                "contribution": 7.5,
+                "detail": {
+                    "raw_supply_count_6h": 9,
+                    "distinct_count": 3,
+                    "weighted_u": 2.5,
+                    "social_share": 0.8
+                }
+            },
+            {
+                "name": "impact",
+                "value": 0.4253,
+                "weight": 0.3,
+                "contribution": 12.76,
+                "detail": {
+                    "criteria": {
+                        "critical_sites": 0.8,
+                        "population": 0.5082,
+                        "loss_volume": 0.0,
+                        "sla_urgency": 0.2914
+                    },
+                    "weights": {
+                        "critical_sites": 0.3,
+                        "population": 0.25,
+                        "loss_volume": 0.25,
+                        "sla_urgency": 0.2
+                    }
+                }
+            }
+        ],
+        "roles": {
+            "temporal": {
+                "status": "ok",
+                "score": 0.0,
+                "confidence": 0.7329,
+                "patterns": [],
+                "assumptions": [],
+                "details": {
+                    "evaluated_ts": "2025-12-01T00:00:00Z",
+                    "evaluated_row_origin": "starter",
+                    "night_flow_kl_h": 12.4,
+                    "apparent_loss_kl": 9.5,
+                    "baseline_rows": 28,
+                    "baseline_mix": {
+                        "generated": 26,
+                        "starter": 2
+                    },
+                    "baseline_mix_text": "26 generated days + 2 starter days",
+                    "excluded_rows": [
+                        "2025-11-30T00:00:00Z"
+                    ],
+                    "billing_row": false,
+                    "latest_intraday": {
+                        "ts": "2025-12-01T18:00:00Z",
+                        "night_flow_kl_h": 12.4,
+                        "apparent_loss_kl": 9.5,
+                        "label": "point-in-time check at 2025-12-01T18:00:00Z"
+                    },
+                    "insufficient_baseline": false,
+                    "deviation_pct": 0.0,
+                    "cusum_sum": 0.0,
+                    "cusum_alarm": false,
+                    "loss_widened": false,
+                    "flat": true,
+                    "latest_deviation_pct": 0.0,
+                    "baseline_median_night_flow_kl_h": 12.4,
+                    "baseline_median_loss_kl": 9.9,
+                    "baseline_median_inflow_kl": 389.85,
+                    "nrw_band_kl_day": null,
+                    "inflow_missing": false,
+                    "evaluated_flags": [
+                        "ok"
+                    ]
+                }
+            },
+            "hydraulic": {
+                "status": "ok",
+                "score": 0.0891,
+                "confidence": 0.9,
+                "patterns": [
+                    "pressure_event"
+                ],
+                "assumptions": [],
+                "details": {
+                    "pressure_component": 0.12,
+                    "work_order_component": 0.0429,
+                    "events": [
+                        {
+                            "event_id": "PE-4403",
+                            "severity": "low",
+                            "pressure_kpa": 155.0,
+                            "ts_start": "2025-11-30T08:00:00Z",
+                            "ts_end": "2025-11-30T10:00:00Z",
+                            "state": "ended",
+                            "recency": 0.4,
+                            "demand_surge_same_day": false,
+                            "component": 0.12
+                        }
+                    ],
+                    "work_orders": [
+                        {
+                            "wo_id": "WO-9100",
+                            "type": "meter_audit",
+                            "age_days": 2,
+                            "component": 0.043
+                        }
+                    ],
+                    "feed_status": "live",
+                    "recent_pressure_event_24h": false
+                }
+            },
+            "citizen": {
+                "status": "ok",
+                "score": 0.5,
+                "confidence": 0.66,
+                "patterns": [
+                    "report_cluster"
+                ],
+                "assumptions": [],
+                "details": {
+                    "raw_supply_count_6h": 9,
+                    "distinct_count": 3,
+                    "weighted_u": 2.5,
+                    "social_share": 0.8,
+                    "reports_in_window": 10,
+                    "reports": [
+                        {
+                            "report_id": "RPT-B-0001",
+                            "ts": "2025-12-01T17:00:00Z",
+                            "channel": "social",
+                            "language": "bn",
+                            "supplied_language": "bn",
+                            "category": "no_water",
+                            "located_by": [
+                                "alias_in_text",
+                                "coordinates",
+                                "dma_id_hint",
+                                "landmark"
+                            ],
+                            "group_id": "RPT-B-0001",
+                            "dedup_rule": null
+                        },
+                        {
+                            "report_id": "RPT-B-0002",
+                            "ts": "2025-12-01T17:02:00Z",
+                            "channel": "social",
+                            "language": "bn",
+                            "supplied_language": "bn",
+                            "category": "no_water",
+                            "located_by": [
+                                "alias_in_text",
+                                "coordinates",
+                                "dma_id_hint",
+                                "landmark"
+                            ],
+                            "group_id": "RPT-B-0001",
+                            "dedup_rule": "explicit"
+                        },
+                        {
+                            "report_id": "RPT-B-0003",
+                            "ts": "2025-12-01T17:03:00Z",
+                            "channel": "social",
+                            "language": "en",
+                            "supplied_language": "en",
+                            "category": "no_water",
+                            "located_by": [
+                                "alias_in_text",
+                                "coordinates",
+                                "dma_id_hint",
+                                "landmark"
+                            ],
+                            "group_id": "RPT-B-0001",
+                            "dedup_rule": "explicit"
+                        },
+                        {
+                            "report_id": "RPT-B-0004",
+                            "ts": "2025-12-01T17:05:00Z",
+                            "channel": "app",
+                            "language": "bn",
+                            "supplied_language": "bn",
+                            "category": "low_pressure",
+                            "located_by": [
+                                "dma_id_hint",
+                                "landmark"
+                            ],
+                            "group_id": "RPT-B-0004",
+                            "dedup_rule": null
+                        },
+                        {
+                            "report_id": "RPT-B-0005",
+                            "ts": "2025-12-01T17:06:00Z",
+                            "channel": "social",
+                            "language": "en",
+                            "supplied_language": "en",
+                            "category": "no_water",
+                            "located_by": [
+                                "alias_in_text",
+                                "landmark"
+                            ],
+                            "group_id": "RPT-B-0001",
+                            "dedup_rule": "social_repost"
+                        },
+                        {
+                            "report_id": "RPT-B-0006",
+                            "ts": "2025-12-01T17:08:00Z",
+                            "channel": "social",
+                            "language": "bn",
+                            "supplied_language": "bn",
+                            "category": "no_water",
+                            "located_by": [
+                                "alias_in_text",
+                                "dma_id_hint",
+                                "landmark"
+                            ],
+                            "group_id": "RPT-B-0001",
+                            "dedup_rule": "social_repost"
+                        },
+                        {
+                            "report_id": "RPT-B-0007",
+                            "ts": "2025-12-01T17:10:00Z",
+                            "channel": "call_center",
+                            "language": "en",
+                            "supplied_language": "en",
+                            "category": "low_pressure",
+                            "located_by": [
+                                "alias_in_text",
+                                "landmark"
+                            ],
+                            "group_id": "RPT-B-0007",
+                            "dedup_rule": null
+                        },
+                        {
+                            "report_id": "RPT-B-0008",
+                            "ts": "2025-12-01T17:12:00Z",
+                            "channel": "social",
+                            "language": "bn",
+                            "supplied_language": "bn",
+                            "category": "no_water",
+                            "located_by": [
+                                "alias_in_text",
+                                "dma_id_hint",
+                                "landmark"
+                            ],
+                            "group_id": "RPT-B-0001",
+                            "dedup_rule": "explicit"
+                        },
+                        {
+                            "report_id": "RPT-B-0009",
+                            "ts": "2025-12-01T17:15:00Z",
+                            "channel": "social",
+                            "language": "en",
+                            "supplied_language": "en",
+                            "category": "other",
+                            "located_by": [
+                                "alias_in_text",
+                                "landmark"
+                            ],
+                            "group_id": "RPT-B-0009",
+                            "dedup_rule": null
+                        },
+                        {
+                            "report_id": "RPT-B-0010",
+                            "ts": "2025-12-01T17:18:00Z",
+                            "channel": "social",
+                            "language": "bn",
+                            "supplied_language": "bn",
+                            "category": "no_water",
+                            "located_by": [
+                                "alias_in_text",
+                                "dma_id_hint",
+                                "landmark"
+                            ],
+                            "group_id": "RPT-B-0001",
+                            "dedup_rule": "explicit"
+                        }
+                    ]
+                }
+            },
+            "impact": {
+                "status": "ok",
+                "score": 0.4253,
+                "confidence": 0.9,
+                "patterns": [],
+                "assumptions": [
+                    "SLA as supplied"
+                ],
+                "details": {
+                    "criteria": {
+                        "critical_sites": 0.8,
+                        "population": 0.5082,
+                        "loss_volume": 0.0,
+                        "sla_urgency": 0.2914
+                    },
+                    "weights": {
+                        "critical_sites": 0.3,
+                        "population": 0.25,
+                        "loss_volume": 0.25,
+                        "sla_urgency": 0.2
+                    },
+                    "critical_sites": [
+                        {
+                            "site_id": "SITE-003",
+                            "site_type": "clinic",
+                            "distance_m": 188.0,
+                            "value": 0.8
+                        }
+                    ],
+                    "population_est": 31000,
+                    "nrw_band_kl_day": null,
+                    "most_urgent_work_order": {
+                        "wo_id": "WO-9100",
+                        "sla_hours_remaining": 120.0,
+                        "priority_hint": "low",
+                        "value": 0.291
+                    }
+                }
+            }
+        },
+        "patterns": [
+            {
+                "type": "pressure_event",
+                "role": "hydraulic",
+                "evidence": {
+                    "event_id": "PE-4403",
+                    "severity": "low",
+                    "pressure_kpa": 155.0,
+                    "ts_start": "2025-11-30T08:00:00Z",
+                    "ts_end": "2025-11-30T10:00:00Z",
+                    "state": "ended",
+                    "demand_surge_same_day": false
+                }
+            },
+            {
+                "type": "report_cluster",
+                "role": "citizen",
+                "evidence": {
+                    "raw_count": 9,
+                    "distinct_count": 3,
+                    "explicit_duplicates": 4,
+                    "inferred_duplicates": 2,
+                    "window_h": 6,
+                    "window_start": "2025-12-01T17:00:00Z",
+                    "window_end": "2025-12-01T17:18:00Z",
+                    "channel_mix": {
+                        "social": 7,
+                        "app": 1,
+                        "call_center": 1
+                    },
+                    "social_share": 0.8,
+                    "landmark": "Dhanmondi 27",
+                    "report_ids": [
+                        "RPT-B-0001",
+                        "RPT-B-0002",
+                        "RPT-B-0003",
+                        "RPT-B-0004",
+                        "RPT-B-0005",
+                        "RPT-B-0006",
+                        "RPT-B-0007",
+                        "RPT-B-0008",
+                        "RPT-B-0010"
+                    ],
+                    "categories": [
+                        "low_pressure",
+                        "no_water"
+                    ]
+                }
+            }
+        ],
+        "conflicts": [
+            "report_vs_scada_conflict"
+        ],
+        "gaps": [],
+        "policy_trace": [
+            {
+                "rule": "report_vs_scada_conflict",
+                "effect": "verification-first; Hydraulic confidence x0.5; cap 0.55; review_required",
+                "values": {
+                    "raw_supply_reports_6h": 9,
+                    "distinct_reports": 3,
+                    "report_cluster": true,
+                    "temporal_score": 0.0,
+                    "latest_night_flow_deviation_pct": 0.0,
+                    "metrics_flat": true,
+                    "recent_pressure_event": false,
+                    "hydraulic_confidence_reported": 0.9,
+                    "hydraulic_confidence_used": 0.45,
+                    "latest_check": "point-in-time check at 2025-12-01T18:00:00Z"
+                }
+            }
+        ],
+        "confidence": 0.55,
+        "confidence_band": "medium",
+        "review_required": true,
+        "review_reasons": [
+            "reports conflict with flat metrics"
+        ],
+        "degraded": false,
+        "freshness": {
+            "metrics": {
+                "status": "live",
+                "last_observation_ts": "2025-12-01T18:00:00Z",
+                "flags": [
+                    "ok"
+                ],
+                "flags_effective_at": "2025-12-01T18:00:00Z"
+            },
+            "pressure": {
+                "sensor_id": "SNS-DHN-03",
+                "status": "live",
+                "last_live_at": null
+            }
+        },
+        "frozen": {
+            "is_frozen": false,
+            "frozen_at": null,
+            "changes_since_freeze": []
+        },
+        "next_step": "verify",
+        "alternatives": [
+            {
+                "hypothesis": "physical_loss",
+                "status": "not_supported",
+                "evidence_fields": [
+                    "roles.temporal.details.deviation_pct",
+                    "roles.temporal.details.loss_widened"
+                ]
+            },
+            {
+                "hypothesis": "billing_cycle_data_artifact",
+                "status": "not_supported",
+                "evidence_fields": [
+                    "patterns.billing_artifact",
+                    "roles.temporal.details.billing_row"
+                ]
+            },
+            {
+                "hypothesis": "demand_surge_heat",
+                "status": "not_supported",
+                "evidence_fields": [
+                    "patterns.demand_surge"
+                ]
+            },
+            {
+                "hypothesis": "duplicated_or_viral_reports",
+                "status": "supported",
+                "evidence_fields": [
+                    "roles.citizen.details.raw_supply_count_6h",
+                    "roles.citizen.details.distinct_count",
+                    "roles.citizen.details.social_share",
+                    "conflicts"
+                ]
+            },
+            {
+                "hypothesis": "sensor_or_data_fault",
+                "status": "not_supported",
+                "evidence_fields": [
+                    "freshness",
+                    "frozen",
+                    "caveats"
+                ]
+            }
+        ],
+        "human_decisions": [
+            "Whether to send a crew, and which item gets a scarce slot",
+            "Whether to excavate after verification",
+            "Whether the alert is a false positive",
+            "Who owns the case"
+        ],
+        "caveats": [
+            "9 supply-complaint reports in 6 h (3 distinct) while metrics stay flat: needs verification before any field decision"
+        ],
+        "impact": {
+            "nrw_band_kl_day": null,
+            "critical_sites": [
+                {
+                    "site_id": "SITE-003",
+                    "site_type": "clinic",
+                    "distance_m": 188
+                }
+            ],
+            "population_est": 31000
+        },
+        "agreement": false,
+        "evaluation_time": "2025-12-01T18:00:00Z",
+        "rank": 3,
+        "crew": {
+            "required_crew_type": "acoustic_survey",
+            "feasible": false,
+            "crew_id": null,
+            "slot": null,
+            "slots_total": null,
+            "reason": "no crew this shift: CREW-D1 off shift; CREW-N1 slots taken by higher-ranked items"
+        },
+        "snapshot_id": "SNAP-4-00002",
+        "as_of": "2025-12-01T18:00:00Z",
+        "computed_at": "2026-12-04T08:37:56Z",
+        "policy_version": "policy-0.1.0",
+        "model_version": "roles-0.1.0"
+    },
+    "cases": [
+        {
+            "case_id": "CASE-WO-9100",
+            "epoch": 4,
+            "dma_id": "DMA-DHN-003",
+            "source": "work_order",
+            "status": "open",
+            "owner": "control_room_coordinator",
+            "assigned_to": {
+                "role": null,
+                "crew_id": null
+            },
+            "escalated_to": null,
+            "opened_by": "ingest",
+            "opened_at": "2025-11-29T14:00:00Z",
+            "updated_at": "2026-12-04T08:37:55Z",
+            "wo_id": "WO-9100",
+            "type": "meter_audit",
+            "type_label": "Meter audit",
+            "priority_hint": "low",
+            "sla_hours_remaining": 120.0,
+            "assignee_role": null,
+            "closed_at": null,
+            "resolution_code": null,
+            "notes": null,
+            "next_step": "verify",
+            "review_required": true
+        }
+    ],
+    "latest_review": null,
+    "evidence_card": {
+        "rank": "PRIORITY CASE: DMA-DHN-003 | Rank #3",
+        "pattern": "Pressure event + Report cluster",
+        "evidence": "night flow +0% vs 28d baseline (26 generated + 2 starter days); 3 distinct of 9 supply reports in 6h; pressure event PE-4403 (low, ended)",
+        "impact": "clinic within 188 m; population 31000",
+        "next_step": "Verify",
+        "caveat": "9 supply-complaint reports in 6 h (3 distinct) while metrics stay flat: needs verification before any field decision"
+    },
+    "bangla_alert": {
+        "label": "নমুনা সতর্কবার্তা (অপারেটরদের জন্য)",
+        "text": "Dhanmondi 27 এলাকায় গত ৬ ঘণ্টায় পানি সরবরাহ নিয়ে ৩টি আলাদা অভিযোগ এসেছে (মোট বার্তা ৯টি)। DMA-DHN-003 এলাকায় রাতে পানির প্রবাহ স্বাভাবিক মাত্রায় আছে। এই মূল্যায়নের ওপর আস্থা মাঝারি। পরবর্তী নিরাপদ পদক্ষেপ হলো খনন বা অন্য কোনো কাজের আগে মাঠে গিয়ে পরিস্থিতি যাচাই করা।",
+        "sentences": [
+            "Dhanmondi 27 এলাকায় গত ৬ ঘণ্টায় পানি সরবরাহ নিয়ে ৩টি আলাদা অভিযোগ এসেছে (মোট বার্তা ৯টি)।",
+            "DMA-DHN-003 এলাকায় রাতে পানির প্রবাহ স্বাভাবিক মাত্রায় আছে।",
+            "এই মূল্যায়নের ওপর আস্থা মাঝারি।",
+            "পরবর্তী নিরাপদ পদক্ষেপ হলো খনন বা অন্য কোনো কাজের আগে মাঠে গিয়ে পরিস্থিতি যাচাই করা।"
+        ],
+        "note": "Template sample; wording to be reviewed by a native Bangla speaker."
+    }
+}

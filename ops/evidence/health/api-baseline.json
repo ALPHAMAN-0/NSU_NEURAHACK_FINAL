@@ -1,0 +1,29 @@
+{
+    "status": "ok",
+    "reasons": [],
+    "components": {
+        "datastore": {
+            "status": "ok"
+        },
+        "model_service": {
+            "status": "up",
+            "roles": {
+                "temporal": "ok",
+                "hydraulic": "ok",
+                "citizen": "ok",
+                "impact": "ok"
+            }
+        },
+        "last_ingest_batch": {
+            "batch_id": "BATCH-5d63b9b5b0e3",
+            "status": "complete",
+            "entity": "dma_metrics",
+            "finished_at": "2026-12-04T08:36:45Z"
+        }
+    },
+    "ranker": "fusion",
+    "ranker_reason": null,
+    "as_of": "2025-12-01T16:14:00Z",
+    "snapshot_computed_at": "2026-12-04T08:36:45Z",
+    "snapshot_id": "SNAP-1-00001"
+}

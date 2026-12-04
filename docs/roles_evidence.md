@@ -35,7 +35,8 @@
   * **Scenario C (Composable `B+C` & Idempotent):** `DMA-GUL-014` (`stale`, `feed_age_minutes = 208.0`, `obs_ts = 2025-12-01T00:00:00Z`, `rank_frozen = True`), `DMA-MDP-007` (`offline`, `feed_age_minutes = 475.0`, `rank_frozen = True`), `DMA-DHN-003` stays `live` (`rank_frozen = False`).
   * **Scenario D:** `DMA-MDP-007` emits multi-cause pattern (`suspected physical loss + heat demand surge`) citing both `2025-12-02` and `2025-12-03`.
   * **Scenario E (`C -> E`):** `WO-8831` & `CASE-WO-8831` closed preserving `owner_role = crew_lead_night` in `case_audit` & `work_order_audit`, `DMA-GUL-014` score drops after normalized metric (`18.9 kL/h`), `CREW-N1` slot freed (`0 -> 1`), and `DMA-GUL-014` retains `stale` pressure status.
-  * **Fault Resilience:** `reports=down` surfaces `gaps=["reports"]`; `model=down` serves deterministic degraded fallback (`HTTP 200`, `review_required=True`); `db=down` serves cached snapshot (`HTTP 200`, `stale_snapshot=True`).
+  * **Fault Resilience:** `reports=down` surfaces `gaps=["reports"]` while preserving 24h DB report counts; `model=down` serves deterministic degraded fallback (`HTTP 200`, `review_required=True`); `db=down` serves cached snapshot (`HTTP 200`, `stale_snapshot=True`, `/health` `200 degraded`, `POST /cases` `503`).
+  * **Bilingual Operator Alerts (`alert_bn`):** Verified non-empty, metric-bound (digits + stored baseline ratio + feed status), and compliant with `HEDGE_BN_RE` / `BANNED_BN_RE`.
 * **Offline Holdout Self-Test (`offline_holdout`, strictly isolated from production):**
   * `DMA-BRD-005` (`night_flow_kl_h = 14.2` vs `27d` pre-event baseline `~8.5`, tagged `physical_leak_onset`) triggers robust `z >= 4.0`.
   * `DMA-UTT-011` (`11.1` vs `~11.2`, tagged `ok` negative control) remains normal (`|z| < 2.0`).

@@ -6,9 +6,9 @@
 
 ## 1. Hard Operational Boundaries (PS §§3, 15)
 The platform is an **advisory decision-support tool**, never an autonomous enforcement engine:
-* **No Theft / Fraud Verdicts:** Prohibited phrases (`theft`, `stolen`, `fraud proven`, `guilty`, `illegal use`, `stealing water`) are blocked by `app/safe_language.py::assert_safe_text()` and tested on every queue output. `work_orders.type = "illegal_connection_review"` is surfaced explicitly as *"Unaccounted connection review (needs verification — not a finding)"*.
+* **No Theft / Fraud Verdicts (Bilingual EN + BN Guard):** Prohibited English and Bengali phrases (`theft`, `stolen`, `fraud proven`, `guilty`, `illegal use`, `চুরি প্রমাণ`, `অবৈধ প্রমাণিত`, `ভালভ বন্ধ`, `বিল পরিবর্তন`) are enforced by `app/safe_language.py` (`assert_safe_text()` in tests and non-raising runtime fallback `ensure_safe_text()` in `fusion.py`). `work_orders.type = "illegal_connection_review"` is surfaced explicitly as *"Unaccounted connection review (needs verification — not a finding)"*.
 * **No Punitive / Autonomous Physical or Billing Actions:** The system never adjusts customer billing, suspends service, controls physical valves, or auto-dispatches field crews.
-* **Mandatory Uncertainty Hedging:** Every recommendation requires hedged operational language (`suspected`, `needs verification`, `unusual pattern`, `review`) and names the human owner (`control_room_coordinator`, `crew_lead_night`, `nrw_analyst`).
+* **Mandatory Uncertainty Hedging & Metric-Bound Bangla Alerts:** Every English and Bengali operator alert (`next_step` & `alert_bn`) requires explicit uncertainty hedging (`suspected`, `needs verification`, `unusual pattern`, `review`, `সন্দেহ`, `যাচাই`, `নিশ্চিত নয়`) and cites stored metrics rather than ungrounded prose, while naming the human owner (`control_room_coordinator`, `crew_lead_night`, `nrw_analyst`).
 
 ---
 

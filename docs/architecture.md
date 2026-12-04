@@ -40,24 +40,24 @@
                            • Conflict policy: reports↑ & SCADA flat → verification-first
                            • Scenario C gate: per-DMA stale/offline → rank_snapshots freeze
                              + separate feed_age_min, obs_age_min, flag_ts
-                           • Safe-wording linter (app/safe_language.py)
+                           • Bilingual safe-wording guard (`app/safe_language.py`) + `alert_bn`
                                        │
                                        ▼
-                        [Materialized `fusion_decisions` + In-Memory Snapshot]
+                     [Materialized `fusion_decisions` + In-Memory `_QUEUE_CACHE`]
                                        │
          ┌─────────────────────────────┼─────────────────────────────┐
          ▼                             ▼                             ▼
   [FastAPI (app/api.py)]     [Operator UI (app/ui/)]       [Observability & Resilience]
-  • GET /queue (read-only)   • Ranked queue + chips        • GET /health (per-component)
-  • GET /dma/{id}            • Evidence & conflict view    • GET /metrics (Prometheus)
-  • POST /cases (+audit)     • Ambiguity & Rejects tabs    • POST /admin/fault (db/role)
-  • POST /admin/replay       • Scenario A–E + Reset        • Cached snapshot fallback
+  • GET /queue (_QUEUE_CACHE)• Ranked queue + owner col    • GET /health (per-component)
+  • GET /dma/{id}            • EN / বাংলা alert toggle     • GET /metrics (Prometheus)
+  • POST /cases (+audit/409) • Ambiguity & Rejects tabs    • JSON event logs (PII-safe)
+  • POST /admin/replay       • Scenario A–E + Reset        • POST /admin/fault (db/role)
 ```
 
 ---
 
 ## 2. Key Design Decisions
-1. **Materialized Queue (`fusion_decisions`):** Role computation runs on ingest, replay, case transitions, and fault toggles—not inside `GET /queue`. `GET /queue` performs a single fast indexed SQLite read (`~1–5 ms`), sustaining high concurrent dashboard/API load.
+1. **Materialized Queue (`fusion_decisions` + `_QUEUE_CACHE`):** Role computation runs on startup, ingest, replay, case transitions, and fault toggles—not inside `GET /queue`. `GET /queue` serves directly from the in-memory `_QUEUE_CACHE` (`0` SQLite read/write lock contention on hot paths), sustaining `403.8 req/s` (`0.0%` errors across `2,000` concurrent requests).
 2. **Scenario Clock (`meta.as_of`):** All staleness (`applied_at - last_live_at`), observation age (`as_of - obs_ts`), report recency (`24h`), and crew shift windows (`16:00–02:00` UTC recurring) are evaluated strictly against `meta.as_of`, never `datetime.now()`.
 3. **Zero Silent Gap Renormalization:** 5 of 8 DMAs lack `pressure_events`. `fusion.py` keeps the denominator fixed across all 4 roles, marks missing/faulted roles in `gaps`, and discounts confidence by `(n_available / 4)^0.5`.
 4. **Offline Validation Isolation:** `ground_truth_tag` is stripped at ingest into `offline_labels`, and `holdout_injection.csv` lives in `offline_holdout`. Production serializers use explicit column allowlists (`OBS_PUBLIC_COLS`) and never `SELECT *`.

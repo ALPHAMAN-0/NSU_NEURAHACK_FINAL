@@ -65,6 +65,11 @@ services:
     command: ["locust", "-f", "ops/loadtest/locustfile.py", "--headless", "--host", "http://api:8000",
               "--csv", "ops/evidence/loadtest/queue", "--html", "ops/evidence/loadtest/queue.html",
               "--only-summary"]
+    environment:
+      GIT_COMMIT: ${GIT_COMMIT:-unknown}
+      HOST_SPEC: ${HOST_SPEC:-}
+      LOADTEST_STEPS: ${LOADTEST_STEPS:-10,25,50}
+      LOADTEST_STEP_SECONDS: ${LOADTEST_STEP_SECONDS:-60}
     volumes:
       - ./ops/evidence:/app/ops/evidence
 

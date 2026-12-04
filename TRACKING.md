@@ -90,6 +90,7 @@
 - [x] `loadtest.py` (`2000` reqs @ `c=30` → `421.7 req/s`, `p50=8.47ms`, `p95=137.74ms`, `0.0%` errors) → `outputs/loadtest_report.json` + `docs/load_test_report.md` + `docs/assets/loadtest_latency.png`
 - [x] `Dockerfile` + `compose.yaml` + `.dockerignore` (Python 3.12-slim, `uvicorn app.api:app --host 0.0.0.0 --port 8000 --workers 1`, `--reset` documented)
 - [x] `docs/architecture.md`
+- [x] `docs/roles_evidence.md`
 - [x] `docs/data_note.md`
 - [x] `docs/responsible_design.md`
 - [x] `README.md` (1-command Docker & `python -m app` equivalent launch, Data_Pack load/reset, `/health`, `/metrics`, load test instructions)
@@ -97,3 +98,36 @@
 - [ ] **90s Backup Recording:** Screen capture of **Scenario B** + **Scenario C** + **Scenario E** + fault resilience
 - [x] **Secret Hygiene:** `scan_secrets` / pre-commit scan clean across repo; `.env` excluded
 - [ ] **Live Rehearsal `×2`:** Full 7-min judge walkthrough rehearsed (`B+E` and `C+E`, queue, evidence, assign→close, reset, `/metrics`, load-test results) + 8-slide deck sync with teammates
+
+---
+
+## 5. Non-Skippable PDF Compliance Matrix (`PS §§13, 14, 15, 16`)
+
+### PS §13 Required Deliverables (10/10)
+| # | PDF Deliverable | Concrete Artifact / Route | Status |
+|---:|---|---|---:|
+| 1 | Working end-to-end application | `app/api.py`, `app/__main__.py`, `app/ui/index.html`, `roles/*` | `[x]` |
+| 2 | Setup & deployment instructions | `README.md`, `requirements.txt`, `Dockerfile`, `compose.yaml` | `[x]` |
+| 3 | Architecture diagram (`ingest -> roles -> fusion -> app -> monitoring`) | `docs/architecture.md` | `[x]` |
+| 4 | Evidence for `>=3` intelligence roles & validation approach | `docs/roles_evidence.md` + `tests/test_scenarios.py` | `[x]` |
+| 5 | Operator UI (queue/map, cases, explanations) | `app/ui/index.html` (`GET /`) | `[x]` |
+| 6 | Data note & responsible-design note (human review boundaries) | `docs/data_note.md`, `docs/responsible_design.md` | `[x]` |
+| 7 | Observability evidence (metrics/logs/dashboards) | `GET /health`, `GET /metrics` (Prometheus), JSON logs | `[x]` |
+| 8 | Resilience demonstration | `POST /admin/fault` (`reports`, `hydraulic`, `model`, `db` snapshot) | `[x]` |
+| 9 | Load-test method and results | `loadtest.py`, `docs/load_test_report.md`, `docs/assets/loadtest_latency.png` | `[x]` |
+| 10 | Live demonstration ready (Rehearse B & C + E) | Live browser walkthrough + 90s backup recording | `[ ]` |
+
+### PS §14 Pre-Demo Checklist (13/13 — Never Skip Before Presenting)
+- [x] `>=2` ingest source types operational (`8` entity types + scenarios A–E)
+- [x] `>=3` intelligence roles named and demonstrated (`temporal`, `hydraulic`, `reports`, `impact`)
+- [x] Fusion policy shown on conflicting or multi-role signals (`Scenario B`, `Scenario D`, `gaps`)
+- [x] Ranked queue with visible factors (`factors` chips in `/queue` & UI)
+- [x] `>=2` risk pattern types with evidence (`suspected physical loss`, `billing artifact`, `report-driven suspicion`, `combined heat surge + physical loss`)
+- [x] Case: owner, status, at least one transition (`assign/ack/act/escalate/close` + `case_audit`)
+- [x] Stale or missing data handled safely (**rehearse C** live)
+- [x] Report flood without over-certainty (**rehearse B** live)
+- [ ] Deploy steps verified on a clean start (`python -m app.ingest --reset` + `python -m app` + browser check; Docker build on Docker-capable machine if available)
+- [x] Architecture diagram & load-test results showing latency and errors
+- [x] Operator-facing application (not notebook-only demo)
+- [x] Safe language; no theft-proof claims (`app/safe_language.py` enforced)
+- [x] Resilience and load-test evidence available for live demonstration

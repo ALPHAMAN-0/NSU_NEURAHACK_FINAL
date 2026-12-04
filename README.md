@@ -67,7 +67,8 @@ python -m app.ingest --replay C
 
 ## 4. Required Documentation Index
 * [Architecture & Data Flow](docs/architecture.md)
+* [Intelligence Roles & Validation Evidence](docs/roles_evidence.md)
 * [Data Methodology & Assumptions Note](docs/data_note.md)
 * [Responsible Design & Human Review Boundaries](docs/responsible_design.md)
 * [Load Test Evidence](docs/load_test_report.md)
-* [Master Tracking Checklist](TRACKING.md)
+* [Master Tracking & PDF Compliance Checklist](TRACKING.md)

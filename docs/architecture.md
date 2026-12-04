@@ -48,10 +48,10 @@
          ┌─────────────────────────────┼─────────────────────────────┐
          ▼                             ▼                             ▼
   [FastAPI (app/api.py)]     [Operator UI (app/ui/)]       [Observability & Resilience]
-  • GET /queue (_QUEUE_CACHE)• Ranked queue + owner col    • GET /health (per-component)
-  • GET /dma/{id}            • EN / বাংলা alert toggle     • GET /metrics (Prometheus)
-  • POST /cases (+audit/409) • Ambiguity & Rejects tabs    • JSON event logs (PII-safe)
-  • POST /admin/replay       • Scenario A–E + Reset        • POST /admin/fault (db/role)
+  • GET /queue (_QUEUE_CACHE)• Ranked queue + Dark/Light   • GET /health (per-component)
+  • GET /dma/{id}            • EN / বাংলা + Ambig/Rejects  • GET /metrics (Prometheus)
+  • POST /cases (+audit/409) • Case workflow + Audit trail • JSON event logs (PII-safe)
+  • POST /admin/replay       • Bottom Demo & Fault dock    • POST /admin/fault (db/role)
 ```
 
 ---

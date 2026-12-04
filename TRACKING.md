@@ -93,8 +93,9 @@
 - [x] `docs/roles_evidence.md`
 - [x] `docs/data_note.md`
 - [x] `docs/responsible_design.md`
+- [x] `docs/PROJECT_FULL_CONTEXT.md` (complete end-to-end project context: what, how, why)
 - [x] `README.md` (1-command Docker & `python -m app` equivalent launch, Data_Pack load/reset, `/health`, `/metrics`, load test instructions)
-- [ ] **Clean-start verification:** Fresh start from zero DB (`--reset` + `python -m app`) + browser UI click-through
+- [ ] **Clean-start verification:** Fresh start CLI `--reset` verified (`0.42s`); remaining: fresh `python -m app` restart + browser click-through (`Dockerfile`/`compose.yaml` untested locally without Docker CLI)
 - [ ] **90s Backup Recording:** Screen capture of **Scenario B** + **Scenario C** + **Scenario E** + fault resilience
 - [x] **Secret Hygiene:** `scan_secrets` / pre-commit scan clean across repo; `.env` excluded
 - [ ] **Live Rehearsal `×2`:** Full 7-min judge walkthrough rehearsed (`B+E` and `C+E`, queue, evidence, assign→close, reset, `/metrics`, load-test results) + 8-slide deck sync with teammates

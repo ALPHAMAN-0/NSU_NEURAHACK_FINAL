@@ -31,7 +31,7 @@ docker compose up --build
 
 ## 2. Reproducing & Replaying Scenarios (UI, API, or CLI)
 
-Use the top bar buttons in the Operator UI (`http://127.0.0.1:8000/`), `POST /admin/replay`, or CLI:
+Use the bottom **Demo Scenarios** bar in the Operator UI (`http://127.0.0.1:8000/`), `POST /admin/replay`, or CLI:
 
 ```powershell
 # Fast reset to clean baseline (<2s)

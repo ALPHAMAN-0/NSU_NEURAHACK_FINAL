@@ -686,15 +686,61 @@ def index() -> Any:
 
 
 def serve() -> None:
-    """Launch the API server."""
+    """Launch the API server.
+
+    MEASURED on this host: a single socket cannot cover both address
+    families. Binding ``127.0.0.1`` is IPv4-only, so a browser that
+    resolves ``localhost`` to ``::1`` cannot connect -- the request fails
+    before IPv4 is tried. Binding ``::`` is IPv6-only here, so
+    ``127.0.0.1`` is then refused. Neither single bind serves both.
+
+    So the default is to open **two** listening sockets -- one on each
+    family -- in the same process. ``localhost`` then works whichever way
+    the browser resolves it, and ``127.0.0.1`` keeps working for the
+    health check and the load harness.
+
+    ``NRW_HOST`` still overrides everything: set it to ``127.0.0.1`` to
+    keep the server off the network, or to ``0.0.0.0`` to expose it.
+    """
+    import socket
+    import threading
+
     import uvicorn
 
-    uvicorn.run(
-        "app.api.main:app",
-        host=os.environ.get("NRW_HOST", "127.0.0.1"),
-        port=int(os.environ.get("NRW_PORT", "8000")),
-        log_level=os.environ.get("NRW_LOG_LEVEL", "info").lower(),
-    )
+    port = int(os.environ.get("NRW_PORT", "8000"))
+    log_level = os.environ.get("NRW_LOG_LEVEL", "info").lower()
+    override = os.environ.get("NRW_HOST")
+
+    def _run(host: str) -> None:
+        uvicorn.run(
+            "app.api.main:app",
+            host=host,
+            port=port,
+            log_level=log_level,
+        )
+
+    if override:
+        _run(override)
+        return
+
+    # Does this host have a usable IPv6 loopback?
+    have_v6 = False
+    try:
+        with socket.socket(socket.AF_INET6, socket.SOCK_STREAM) as probe:
+            probe.bind(("::1", 0))
+        have_v6 = True
+    except OSError:
+        have_v6 = False
+
+    if not have_v6:
+        _run("127.0.0.1")
+        return
+
+    # Two servers, one process: the IPv4 one in the foreground so Ctrl+C
+    # stops the whole thing, the IPv6 one on a daemon thread.
+    v6 = threading.Thread(target=_run, args=("::1",), daemon=True)
+    v6.start()
+    _run("127.0.0.1")
 
 
 if __name__ == "__main__":

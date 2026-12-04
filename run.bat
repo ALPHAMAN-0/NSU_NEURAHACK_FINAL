@@ -55,9 +55,9 @@ if /i "%CMD%"=="serve" (
     echo ==^> loading the baseline if the database is empty
     python -m app.ingest.loader
     echo.
-    echo ==^> starting the platform on http://127.0.0.1:%NRW_PORT%
+    echo ==^> starting the platform on http://localhost:%NRW_PORT%
+    echo     operator UI:  http://localhost:%NRW_PORT%
     echo     health check:  curl http://127.0.0.1:%NRW_PORT%/api/health
-    echo     operator UI:  http://127.0.0.1:%NRW_PORT%
     echo.
     set "NRW_PORT=%NRW_PORT%"
     python -m app.api.main

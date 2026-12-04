@@ -22,6 +22,13 @@ PORT="${NRW_PORT:-8000}"
 
 export NRW_DATA_PACK NRW_DB_PATH NRW_PORT
 
+# Inside a container the server must listen on every interface, because
+# Docker publishes the port from the container's network namespace --
+# binding the loopback address would make the published port dead. The
+# native launcher leaves NRW_HOST unset so it can serve both IPv4 and
+# IPv6 loopback; here we want all interfaces, so set it explicitly.
+export NRW_HOST=0.0.0.0
+
 mkdir -p "$(dirname "$DB_PATH")"
 
 # Wait for the database to be usable. On a first run with a fresh volume

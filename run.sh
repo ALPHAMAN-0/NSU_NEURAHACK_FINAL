@@ -60,9 +60,9 @@ case "$CMD" in
         say "loading the baseline if the database is empty"
         python -m app.ingest.loader
 
-        say "starting the platform on http://127.0.0.1:$PORT"
+        say "starting the platform on http://localhost:$PORT"
+        echo "    operator UI:  http://localhost:$PORT"
         echo "    health check:  curl http://127.0.0.1:$PORT/api/health"
-        echo "    operator UI:  http://127.0.0.1:$PORT"
         echo ""
         NRW_PORT="$PORT" python -m app.api.main
         ;;

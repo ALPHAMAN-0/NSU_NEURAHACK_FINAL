@@ -1,5 +1,5 @@
 # Pinned CPU-only runtime dependencies for Water Loss & Leak Prioritization Command Platform
-# Tested on CPython 3.14 (Windows) and compatible with Python 3.12 Docker images
+# Verified on CPython 3.14 (Windows) and matches Python 3.14-slim Docker base image
 fastapi==0.136.1
 uvicorn==0.46.0
 jinja2==3.1.6

@@ -5,10 +5,10 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - NRW_DB_PATH=/app/outputs/nrw_command.db
+      - NRW_DB_PATH=/app/var/nrw.db
     volumes:
-      - nrw_outputs:/app/outputs
+      - nrw_var:/app/var
     restart: unless-stopped
 
 volumes:
-  nrw_outputs:
+  nrw_var:

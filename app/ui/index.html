@@ -11,7 +11,7 @@
       --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444; --info: #a78bfa;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: 13px; }
+    body { margin: 0; font-family: 'Nirmala UI', 'Kalpurush', system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: 13px; }
     header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; background: var(--panel); border-bottom: 1px solid var(--border); }
     .title { font-size: 16px; font-weight: 700; letter-spacing: .2px; }
     .sub { color: var(--muted); font-size: 12px; }
@@ -108,7 +108,7 @@
 </div>
 
 <script>
-let state = { queue: [], health: {}, ambig: [], rejects: [], tab: 'queue', selectedDma: null, faults: {}, busy: false };
+let state = { queue: [], health: {}, ambig: [], rejects: [], tab: 'queue', selectedDma: null, faults: {}, busy: false, lang: 'en' };
 
 function showErr(msg) {
   const eb = document.getElementById('errBanner');
@@ -194,13 +194,15 @@ function renderLeft() {
 
   const rows = state.tab === 'review' ? state.queue.filter(x => x.review_required) : state.queue;
   box.innerHTML = `<table>
-    <tr><th>#</th><th>DMA</th><th>Pattern &amp; Next Step</th><th>Conf</th><th>Freshness</th><th>Factors</th><th>Capacity / Case</th></tr>` +
+    <tr><th>#</th><th>DMA</th><th>Pattern &amp; Next Step</th><th>Conf</th><th>Freshness</th><th>Factors</th><th>Owner &amp; Capacity</th></tr>` +
     rows.map(it => {
       const confCls = it.confidence >= 0.65 ? 'ok' : (it.confidence >= 0.40 ? 'warn' : 'bad');
       const feedCls = it.freshness.feed_status === 'live' ? 'ok' : (it.freshness.feed_status === 'stale' ? 'warn' : 'bad');
       const chips = it.factors.map(f => `<span class="chip">${f.label}:${f.value.toFixed(2)}</span>`).join('');
       const sel = state.selectedDma === it.dma_id ? 'selected' : '';
-      const caseTxt = it.case ? `<span class="pill info">${it.case.case_id} (${it.case.status})</span>` : (it.capacity.blocked ? '<span class="pill warn">queued — no crew capacity</span>' : `<span class="pill ok">${it.capacity.slots_free}/2 crew free</span>`);
+      const caseTxt = it.case
+        ? `<span class="pill info">${it.case.case_id} (${it.case.status})</span><div class="sub">owner: ${it.case.owner_role}${it.case.assigned_crew_id ? ' · ' + it.case.assigned_crew_id : ''}</div>`
+        : (it.capacity.blocked ? '<span class="pill warn">queued — no crew capacity</span><div class="sub">owner: unassigned</div>' : `<span class="pill ok">${it.capacity.slots_free}/2 crew free</span><div class="sub">owner: unassigned</div>`);
       return `<tr class="clickable ${sel}" onclick="selectDma('${it.dma_id}')">
         <td><b>#${it.rank}</b>${it.rank_frozen ? ' <span class="pill warn">FROZEN</span>' : ''}</td>
         <td><b>${it.dma_id}</b><div class="sub">${it.name}</div><div class="sub">${it.has_geometry ? 'polygon' : 'centroid-only'}</div></td>
@@ -232,9 +234,11 @@ async function loadDmaDetail(dmaId) {
 
   const evHtml = (dec.evidence || []).map(e => `<li><b>[${e.kind}]</b> ${e.text}</li>`).join('') || '<li class="muted">No anomaly evidence logged.</li>';
   const altHtml = (dec.alternatives || []).map(a => `<span class="chip">${a}</span>`).join('') || '<span class="muted">None</span>';
+  const roleContrib = (dec.factors || []).map(f => `<span class="chip">${f.label}: ${f.value.toFixed(2)} × ${f.weight.toFixed(2)} = +${f.contribution.toFixed(3)}</span>`).join('');
   const obsHtml = (d.observations || []).slice(0, 6).map(o =>
     `<tr><td>${o.ts}</td><td>${o.night_flow_kl_h}</td><td>${o.inflow_kl}</td><td>${o.metered_consumption_kl}</td><td>${o.flags_json}</td><td><span class="pill ${o.is_synthetic ? 'info' : 'ok'}">${o.is_synthetic ? 'synthetic' : o.source}</span></td></tr>`
   ).join('');
+  const alertText = state.lang === 'bn' ? (dec.alert_bn || dec.next_step || '-') : (dec.next_step || '-');
 
   const cObj = dec.case;
   const caseControls = cObj
@@ -256,11 +260,19 @@ async function loadDmaDetail(dmaId) {
        </div>`;
 
   document.getElementById('rightBody').innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <span class="sub">Alert Language:</span>
+      <div style="display:flex; gap:6px;">
+        <button class="${state.lang==='en'?'primary':''}" onclick="setLang('en')">EN</button>
+        <button class="${state.lang==='bn'?'primary':''}" onclick="setLang('bn')">বাংলা</button>
+      </div>
+    </div>
     <div class="kv">
       <div>Pattern</div><div><b>${dec.pattern || '-'}</b></div>
-      <div>Next Safe Step</div><div>${dec.next_step || '-'}</div>
+      <div>Operator Alert</div><div>${alertText}</div>
       <div>Confidence</div><div>${fmtPct(dec.confidence || 0)} (review_required=${dec.review_required})</div>
       <div>Pressure Feed</div><div>${ps.feed_status || 'live'} | last_live_at=${ps.last_live_at || '--'} | flag_ts=${ps.applied_at || '--'}</div>
+      <div>Role Contributions</div><div>${roleContrib}</div>
       <div>Alternatives</div><div>${altHtml}</div>
     </div>
     <h3 style="margin:10px 0 4px; font-size:13px;">Evidence &amp; Role Signals</h3>
@@ -291,12 +303,17 @@ async function toggleFault(comp) {
   } catch (e) { showErr(e.message); } finally { setBusy(false); }
 }
 
+function setLang(l) {
+  state.lang = l;
+  if (state.selectedDma) loadDmaDetail(state.selectedDma);
+}
+
 async function newCase(dmaId, withCrew) {
   if (state.busy) return;
   setBusy(true); showErr(null);
   const actor = document.getElementById('roleSelect').value;
   try {
-    await api('/cases', {
+    const r = await fetch('/cases', {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
       body: JSON.stringify({
@@ -306,6 +323,11 @@ async function newCase(dmaId, withCrew) {
         next_step: 'Acoustic survey — verify suspected loss before excavation'
       })
     });
+    if (r.status === 409) {
+      await refreshAll();
+      return;
+    }
+    if (!r.ok) throw new Error(r.status + ': ' + (await r.text()).slice(0, 220));
     await refreshAll();
   } catch (e) { showErr(e.message); } finally { setBusy(false); }
 }

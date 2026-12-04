@@ -34,6 +34,8 @@ def _check_all_queue_wording(items: list[dict]) -> None:
     for it in items:
         assert_safe_text(it["pattern"])
         assert_safe_text(it["next_step"])
+        assert it.get("alert_bn") and any(ch.isdigit() or "\u09e6" <= ch <= "\u09ef" for ch in it["alert_bn"])
+        assert_safe_text(it["alert_bn"])
         raw_blob = json.dumps(it, ensure_ascii=False)
         assert "ground_truth_tag" not in raw_blob
         assert "physical_leak_onset" not in raw_blob
@@ -78,6 +80,8 @@ def test_safe_language_guard() -> None:
     ):
         assert check_safe_text(unsafe), f"Expected violation for: {unsafe!r}"
     assert_safe_text(sanitize_work_order_type_label("illegal_connection_review"))
+    assert_safe_text("সন্দেহজনক পানি অপচয় — যাচাই প্রয়োজন। রাতের প্রবাহ 21.5 কি.লি./ঘণ্টা।")
+    assert check_safe_text("চুরি প্রমাণিত — ভালভ বন্ধ করুন।")
 
 
 def test_full_end_to_end_scenarios() -> None:
@@ -218,6 +222,8 @@ def test_full_end_to_end_scenarios() -> None:
         assert q_fdb["stale_snapshot"] is True and len(q_fdb["items"]) == 8
         h_fdb = client.get("/health").json()
         assert h_fdb["status"] == "degraded" and h_fdb["db_writable"] is False
+        c_503 = client.post("/cases", json={"dma_id": "DMA-UTT-011", "owner_role": "nrw_analyst", "next_step": "Verify"})
+        assert c_503.status_code == 503
 
         client.post("/admin/fault", json={"component": "db", "mode": "up"})
         client.post("/admin/fault", json={"component": "reports", "mode": "up"})

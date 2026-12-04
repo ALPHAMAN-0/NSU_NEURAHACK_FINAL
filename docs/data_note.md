@@ -35,7 +35,26 @@
 
 ---
 
-## 4. Known Limitations
+## 4. Schema & Field Extensions Table (`PS §12`)
+
+| Official Field / Addition | Transformation / Schema Extension | Reason |
+|---|---|---|
+| `dma_metrics.data_quality_flags` | Pipe-separated string (`stale|estimated`) → JSON array | Reconciles CSV string convention with JSON schema `array` |
+| `work_orders.assignee_role` | Literal `"null"` → SQL `NULL` | Normalizes CSV literal string encoding |
+| `citizen_reports.text` / `landmark` | Bengali digit fold (`০–৯ → 0–9`) + `light_canon` | Enables cross-lingual gazetteer & burst clustering (`ধানমন্ডি ২৭ ↔ Dhanmondi 27`) |
+| `observations.source`, `observations.is_synthetic` | Added provenance columns | Keeps starter rows (`is_synthetic=0`) cleanly separated from `extended_baseline` (`is_synthetic=1`) and prevents scenario overlays from polluting baseline statistics |
+| `reports.cluster_id`, `ambiguity_flag`, `semantic_ambiguous` | Added NLP & safety columns | Tracks deduplication clusters, `"Mirpur"` location ambiguity, and `না` negation traps |
+| `offline_labels`, `offline_holdout` | Isolated tables | Strips `ground_truth_tag` at ingest and stores `holdout_injection.csv` strictly offline |
+
+### Holdout Completion Self-Test (`samples/holdout_injection.csv`)
+* `holdout_injection.csv` provides partial records (`dma_id`, `ts`, `night_flow_kl_h`, `ground_truth_tag`, `notes_for_team_validation`), omitting `inflow_kl`, `metered_consumption_kl`, and `data_quality_flags`.
+* In our documented self-test (`tests/test_scenarios.py`), `night_flow_kl_h` is evaluated against each DMA's own `27`-day pre-event baseline median/MAD (equivalent to supplying baseline `inflow_kl`, `metered_consumption_kl`, and `["ok"]` flags):
+  * `DMA-BRD-005` (`14.2` kL/h vs `~8.5` baseline, `physical_leak_onset`) triggers robust `z >= 4.0` (ranked `#1` of `2`, `precision@1 = 1.0`).
+  * `DMA-UTT-011` (`11.1` kL/h vs `~11.2` baseline, negative control `ok`) stays normal (`|z| < 2.0`).
+
+---
+
+## 5. Known Limitations
 * Baseline seasonality (`±3%`) and 27-day variance are synthetic approximations until real multi-week utility telemetry is connected.
 * Cross-lingual clustering uses curated BN/Banglish/EN water-loss & low-pressure alias axes plus MinHash rather than live multilingual neural embeddings (deliberately avoided for CPU latency and offline resilience).
 * `pressure_events.csv` covers 3 of 8 DMAs; the remaining 5 DMAs operate with `hydraulic` marked unavailable in `gaps` and appropriately discounted confidence.

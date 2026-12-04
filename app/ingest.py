@@ -95,6 +95,15 @@ def _build_format_checker() -> jsonschema.FormatChecker:
 
 _FORMAT_CHECKER = _build_format_checker()
 _SCHEMA_CACHE: dict[str, dict[str, Any]] = {}
+_LOG = None
+
+
+def _get_ingest_log():
+    import logging
+    global _LOG
+    if _LOG is None:
+        _LOG = logging.getLogger("nrw_ingest")
+    return _LOG
 
 
 def _load_schema(name: str) -> dict[str, Any]:
@@ -243,6 +252,7 @@ def ingest_metrics_csv(
                 rej += 1
                 _log_rejection(con, rel_name, row_no, str(exc), r)
     con.commit()
+    _get_ingest_log().info(json.dumps({"evt": "ingest_complete", "source": source, "file": rel_name, "ok": ok, "rejected": rej}))
     return ok, rej
 
 
@@ -413,6 +423,7 @@ def ingest_reports_csv(
                 rej += 1
                 _log_rejection(con, rel_name, row_no, str(exc), r)
     con.commit()
+    _get_ingest_log().info(json.dumps({"evt": "ingest_complete", "source": source, "file": rel_name, "ok": ok, "rejected": rej}))
     return ok, rej
 
 

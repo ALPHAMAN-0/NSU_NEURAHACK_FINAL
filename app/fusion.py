@@ -40,6 +40,54 @@ _LAST_GOOD_TS: float | None = None
 _FUSION_METRICS: dict[str, int] = {"conflicts": 0, "role_failures": 0}
 
 
+_LOG_FUSION = None
+
+
+def _emit_event(evt: str, **fields: Any) -> None:
+    import logging
+
+    global _LOG_FUSION
+    if _LOG_FUSION is None:
+        _LOG_FUSION = logging.getLogger("nrw_events")
+    _LOG_FUSION.info(json.dumps({"evt": evt, **fields}, ensure_ascii=False))
+
+
+def _build_bangla_alert(
+    dma_id: str,
+    pattern: str,
+    nf_latest: float,
+    nf_base: float,
+    feed_status: str,
+    feed_age_min: float | None,
+    rep_unique: int,
+) -> str:
+    status_bn = {"live": "সচল", "stale": "পুরনো", "offline": "বন্ধ"}.get(feed_status, "অনিশ্চিত")
+    ratio = nf_latest / max(0.5, nf_base)
+    age_txt = f" ({feed_age_min:.0f} মিনিট পুরনো)" if feed_age_min is not None and feed_status != "live" else ""
+    if "billing artifact" in pattern:
+        raw = (
+            f"{dma_id}: বিলিং ব্যাচ সংক্রান্ত অসঙ্গতি সন্দেহ — যাচাই প্রয়োজন। "
+            f"রাতের প্রবাহ স্বাভাবিকের কাছাকাছি ({nf_latest:.1f} বনাম {nf_base:.1f} কি.লি./ঘণ্টা)। "
+            f"মাঠপর্যায়ে দল পাঠানোর আগে এনআরডব্লিউ বিশ্লেষকের পর্যালোচনা প্রয়োজন।"
+        )
+    elif "report-driven" in pattern:
+        raw = (
+            f"{dma_id}: নাগরিক অভিযোগের ঘনত্ব ({rep_unique}টি স্বতন্ত্র দল), তবে মিটারের রাতের প্রবাহ "
+            f"{nf_latest:.1f} কি.লি./ঘণ্টা (স্বাভাবিক {nf_base:.1f})। চাপ ফিড: {status_bn}{age_txt}। "
+            f"নিশ্চিত নয় — আগে অ্যাকোস্টিক যাচাই প্রয়োজন।"
+        )
+    else:
+        raw = (
+            f"{dma_id}: সন্দেহজনক পানি অপচয় — যাচাই প্রয়োজন। "
+            f"রাতের প্রবাহ {nf_latest:.1f} কি.লি./ঘণ্টা, স্বাভাবিক {nf_base:.1f} (প্রায় {ratio:.1f} গুণ)। "
+            f"চাপ ফিড: {status_bn}{age_txt}। নিশ্চিত নয় — যাচাই ছাড়া খনন করবেন না।"
+        )
+    return ensure_safe_text(
+        raw,
+        fallback=f"{dma_id}: অস্বাভাবিক প্রবাহ প্যাটার্ন সন্দেহ — যাচাই প্রয়োজন।",
+    )
+
+
 def _minutes_between(t_old: str | None, t_new: str | None) -> float | None:
     if not t_old or not t_new:
         return None
@@ -203,6 +251,7 @@ def _safe_eval_role(
 ) -> RoleOut:
     if faults.get(role_name) == "down" or faults.get("model") == "down":
         _FUSION_METRICS["role_failures"] += 1
+        _emit_event("role_failure", role=role_name, dma_id=dma_id, reason="fault_down")
         return {
             "role": role_name,
             "dma_id": dma_id,
@@ -217,6 +266,7 @@ def _safe_eval_role(
         return fn()
     except Exception as exc:
         _FUSION_METRICS["role_failures"] += 1
+        _emit_event("role_failure", role=role_name, dma_id=dma_id, reason=type(exc).__name__)
         return {
             "role": role_name,
             "dma_id": dma_id,
@@ -298,10 +348,12 @@ def recompute_and_persist(con: sqlite3.Connection) -> list[QueueItem]:
             (did,),
         ).fetchone()
         obs_row = con.execute(
-            "SELECT ts FROM observations WHERE dma_id = ? AND source != 'extended_baseline' ORDER BY ts DESC LIMIT 1",
+            "SELECT ts, night_flow_kl_h FROM observations WHERE dma_id = ? AND source != 'extended_baseline' ORDER BY ts DESC LIMIT 1",
             (did,),
         ).fetchone()
         obs_ts = obs_row["ts"] if obs_row else None
+        nf_latest = float(obs_row["night_flow_kl_h"]) if obs_row else 0.0
+        nf_base = float(t_out["meta"].get("baseline_nf_median", nf_latest)) if t_out["available"] else nf_latest
         feed_status = pstat["feed_status"] if pstat else "live"
         last_live_at = pstat["last_live_at"] if pstat else obs_ts
         flag_ts = pstat["applied_at"] if pstat else None
@@ -339,6 +391,7 @@ def recompute_and_persist(con: sqlite3.Connection) -> list[QueueItem]:
         fused = fuse(did, role_outs, freshness, has_open_case=bool(case_row and case_row["status"] != "closed"))
         if fused["conflict"]:
             _FUSION_METRICS["conflicts"] += 1
+            _emit_event("fusion_conflict", dma_id=did, pattern=fused["pattern"], confidence=fused["confidence"])
 
         all_ev = [e for ro in role_outs for e in ro["evidence"]]
         if r_out["available"]:
@@ -378,6 +431,15 @@ def recompute_and_persist(con: sqlite3.Connection) -> list[QueueItem]:
             "gaps": fused["gaps"],
             "alternatives": fused["alternatives"],
             "next_step": fused["next_step"],
+            "alert_bn": _build_bangla_alert(
+                did,
+                fused["pattern"],
+                nf_latest,
+                nf_base,
+                feed_status,
+                feed_age,
+                int(rep_meta.get("unique", 0)),
+            ),
             "capacity": {
                 "slots_free": slots_free,
                 "available_crews": avail_crew_ids,

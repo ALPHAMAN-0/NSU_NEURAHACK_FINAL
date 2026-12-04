@@ -87,8 +87,8 @@
 - [x] **Resilience Test:** `/admin/fault` (`reports=down`, `model=down`, `db=down`) returns HTTP 200 with `gaps` / `degraded fallback` / `stale_snapshot=True` + `review_required=True`
 
 ### Deployment, Load Test, Docs & Pre-Demo (`PS §§11, 13, 14`)
-- [x] `loadtest.py` (`2000` reqs @ `c=30` → `421.7 req/s`, `p50=8.47ms`, `p95=137.74ms`, `0.0%` errors) → `outputs/loadtest_report.json` + `docs/load_test_report.md` + `docs/assets/loadtest_latency.png`
-- [x] `Dockerfile` + `compose.yaml` + `.dockerignore` (Python 3.12-slim, `uvicorn app.api:app --host 0.0.0.0 --port 8000 --workers 1`, `--reset` documented)
+- [x] `loadtest.py` (`2000` reqs @ `c=30`, 50-req warm-up → `403.8 req/s`, `p50=53.25ms`, `p95=190.45ms`, `p99=281.41ms`, `0.0%` errors) → `outputs/loadtest_report.json` + `docs/load_test_report.md` + `docs/assets/loadtest_latency.png`
+- [x] `Dockerfile` + `compose.yaml` + `.dockerignore` (Python 3.14-slim, `--only-binary=:all:`, `NRW_DB_PATH=/app/var/nrw.db` volume separated from `/app/data`, `--workers 1`)
 - [x] `docs/architecture.md`
 - [x] `docs/roles_evidence.md`
 - [x] `docs/data_note.md`

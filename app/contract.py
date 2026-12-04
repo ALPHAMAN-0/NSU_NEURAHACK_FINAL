@@ -115,6 +115,7 @@ class QueueItem(TypedDict):
     gaps: list[str]
     alternatives: list[str]
     next_step: str
+    alert_bn: str
     capacity: CapacityInfo
     report_summary: ReportSummary
     case: CaseSummary | None

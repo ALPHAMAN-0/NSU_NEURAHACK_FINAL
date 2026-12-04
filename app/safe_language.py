@@ -20,6 +20,10 @@ BANNED_PHRASE_RE = re.compile(
     r")\b"
 )
 
+BANNED_BN_RE = re.compile(
+    r"(চুরি\s*প্রমাণ|অবৈধ\s*প্রমাণিত|ভালভ\s*বন্ধ|বিল\s*পরিবর্তন|স্বয়ংক্রিয়\s*পাঠান)"
+)
+
 HEDGE_RE = re.compile(
     r"(?i)\b("
     r"suspected|needs\s+verification|verify|verification|unusual\s+pattern|"
@@ -27,18 +31,20 @@ HEDGE_RE = re.compile(
     r")\b"
 )
 
+HEDGE_BN_RE = re.compile(r"(সন্দেহ|যাচাই|নিশ্চিত\s*নয়|অনিশ্চিত|পর্যালোচনা|সতর্কতা)")
+
 
 def check_safe_text(text: str, require_hedge: bool = True) -> list[str]:
-    """Return list of wording policy violations; empty list means compliant."""
+    """Return list of bilingual wording policy violations; empty list means compliant."""
     violations: list[str] = []
     s = (text or "").strip()
     if not s:
         return ["empty explanation/alert text"]
-    m_bad = BANNED_PHRASE_RE.search(s)
+    m_bad = BANNED_PHRASE_RE.search(s) or BANNED_BN_RE.search(s)
     if m_bad:
         violations.append(f"banned punitive/autonomous phrase: {m_bad.group(0)!r}")
-    if require_hedge and not HEDGE_RE.search(s):
-        violations.append("missing uncertainty/verification hedge (e.g. 'suspected', 'needs verification', 'unusual pattern')")
+    if require_hedge and not (HEDGE_RE.search(s) or HEDGE_BN_RE.search(s)):
+        violations.append("missing uncertainty/verification hedge (EN/BN)")
     return violations
 
 

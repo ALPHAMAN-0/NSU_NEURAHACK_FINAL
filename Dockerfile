@@ -4,7 +4,10 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     NRW_HOST=0.0.0.0 \
-    NRW_PORT=8000
+    NRW_PORT=8000 \
+    NRW_DB_PATH=/app/var/nrw.db
+
+RUN mkdir -p /app/var
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir --only-binary=:all: -r requirements.txt

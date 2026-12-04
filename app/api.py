@@ -17,10 +17,11 @@ from pydantic import BaseModel
 
 from app.cases import DuplicateCaseError, case_metrics, create_case, export_all_audit, get_case_audit, list_cases, transition_case
 from app.contract import OBS_PUBLIC_COLS, POLICY_VERSION
-from app.db import as_of, get_connection, init_schema, set_fault
+from app.db import as_of, get_connection, get_faults, init_schema, set_fault
 from app.fusion import fusion_metrics, recompute_and_persist
 from app.ingest import ingest_counts, replay_scenario, reset_and_load_baseline
 from app.resilience import build_health_report, read_materialized_queue
+from app.safe_language import sanitize_work_order_type_label
 from roles.impact import get_crew_capacity_snapshot
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -278,14 +279,15 @@ def get_dma_detail(dma_id: str) -> dict[str, Any]:
                 (dma_id,),
             ).fetchall()
         ]
-        wos = [
-            dict(r)
-            for r in con.execute(
-                "SELECT wo_id, dma_id, opened_at, type, status, priority_hint, sla_hours_remaining, assignee_role, assigned_crew_id, closed_at, resolution_code, notes "
-                "FROM work_orders WHERE dma_id = ? ORDER BY opened_at DESC",
-                (dma_id,),
-            ).fetchall()
-        ]
+        wos = []
+        for r in con.execute(
+            "SELECT wo_id, dma_id, opened_at, type, status, priority_hint, sla_hours_remaining, assignee_role, assigned_crew_id, closed_at, resolution_code, notes "
+            "FROM work_orders WHERE dma_id = ? ORDER BY opened_at DESC",
+            (dma_id,),
+        ).fetchall():
+            wd = dict(r)
+            wd["type_label"] = sanitize_work_order_type_label(wd["type"])
+            wos.append(wd)
         reps = [
             dict(r)
             for r in con.execute(
@@ -366,6 +368,8 @@ def api_list_cases() -> dict[str, Any]:
 def api_create_case(req: CaseCreateReq) -> dict[str, Any]:
     con = _get_db()
     try:
+        if get_faults(con).get("db") == "down":
+            raise HTTPException(status_code=503, detail="Database unavailable (simulated fault) — read-only snapshot active")
         res = create_case(
             con,
             dma_id=req.dma_id,
@@ -375,6 +379,7 @@ def api_create_case(req: CaseCreateReq) -> dict[str, Any]:
             notes=req.notes,
         )
         _refresh_queue_cache(con)
+        _LOG.info(json.dumps({"evt": "case_transition", "case_id": res["case_id"], "from": None, "to": res["status"], "actor": req.owner_role}))
         return res
     except DuplicateCaseError as exc:
         raise HTTPException(status_code=409, detail={"error": str(exc), "existing_case_id": exc.existing_case_id})
@@ -388,8 +393,13 @@ def api_create_case(req: CaseCreateReq) -> dict[str, Any]:
 def api_transition_case(case_id: str, req: CaseTransitionReq) -> dict[str, Any]:
     con = _get_db()
     try:
+        if get_faults(con).get("db") == "down":
+            raise HTTPException(status_code=503, detail="Database unavailable (simulated fault) — read-only snapshot active")
+        prev = con.execute("SELECT status FROM cases WHERE case_id = ?", (case_id,)).fetchone()
+        from_st = prev["status"] if prev else None
         res = transition_case(con, case_id=case_id, action=req.action, actor=req.actor, payload=req.payload)
         _refresh_queue_cache(con)
+        _LOG.info(json.dumps({"evt": "case_transition", "case_id": case_id, "from": from_st, "to": res["status"], "actor": req.actor}))
         return res
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))

@@ -39,3 +39,14 @@ __pycache__/
 *.pyc
 dist/
 build/
+
+# Runtime state: the SQLite database is rebuilt from the Data_Pack on
+# every start, so it must never be committed.
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Local virtualenvs
+.venv/
+venv/

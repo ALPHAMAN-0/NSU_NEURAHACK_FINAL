@@ -80,7 +80,7 @@ Limits of the pack that shape the design:
 | `ingest_rejections` | One row per rejected item | (`batch_id`, `row_number`) | `reason_code`, `field`. Never the raw row or the offending value (OPS-09) |
 | `ranking_snapshots` | One per recompute | `snapshot_id` | See [05-fusion-and-ranking.md](05-fusion-and-ranking.md) |
 | `fusion_records` | One per DMA per snapshot | (`snapshot_id`, `dma_id`) | Kept for every snapshot, never overwritten |
-| `audit_events` | Append-only | `event_id` | Triggers will abort any UPDATE or DELETE; a planned test attempts both. See [06-case-workflow.md](06-case-workflow.md) |
+| `audit_events` | Append-only | `event_id` | Triggers abort any UPDATE or DELETE; `test_ingest.py::test_history_tables_are_append_only` attempts both and passes. See [06-case-workflow.md](06-case-workflow.md) |
 
 There is no stored entity or column for `ground_truth_tag` (section 12).
 
@@ -348,8 +348,8 @@ The Data_Pack schema files are used unmodified. The design adds the items below.
 The generated history, in short (details and limitations in [12-data-note.md](12-data-note.md)):
 
 - 28 daily rows per DMA, ending the day before that DMA's first starter row: 2025-10-31 to 2025-11-27 for `DMA-GUL-014`, `DMA-DHN-003`, `DMA-MDP-007`; 2025-11-03 to 2025-11-30 for the other five. 224 rows by design.
-- The CSV is planned at `data/generated/dma_metrics_history.csv`. It holds the `dma_metrics` schema columns plus `generator_version`. It has no `row_origin` column: ingest sets `row_origin = generated` from the file's location. It is loaded through the same validator as every other file.
-- Generated dates never overlap starter or scenario dates. Starter rows are never edited. A planned test compares the stored starter rows with the Data_Pack files (NO-11).
+- The CSV is planned at `data/generated/dma_metrics_history.csv`. It holds the `dma_metrics` schema columns plus `generator_version`, and a `row_origin` column with the value `generated` as a visible label. Ingest does not trust that column: it sets `row_origin = generated` from the file's location. It is loaded through the same validator as every other file.
+- Generated dates never overlap starter or scenario dates. Starter rows are never edited. A test compares the stored starter rows with the Data_Pack files (NO-11; `test_ingest.py::test_starter_rows_stored_unchanged`, passes).
 
 Other differences from the pack, stated for completeness: work orders are stored as cases ([ADR 0005](adr/0005-work-orders-stored-as-cases.md)); `ground_truth_tag` is not stored (section 12); `epochs`, `ingest_batches` and `ingest_rejections` are the platform's own records.
 
@@ -392,7 +392,7 @@ Idempotency and order (EVT-06):
 - The natural-key comparison ignores it, so a tagged and an untagged copy of the same row count as identical.
 - Dropping it keeps the record schema-valid: the schema lists the field as optional.
 - The offline validation harness reads the tag straight from the Data_Pack files. It is not part of the running system (see [04-intelligence-roles.md](04-intelligence-roles.md)).
-- Planned guard: a test fails if any module of the running system refers to `ground_truth_tag` outside the single line that drops it.
+- Guard: a test fails if any module of the running system refers to `ground_truth_tag` outside the single line that drops it (`test_ingest.py::test_ground_truth_tag_only_named_where_it_is_dropped`, passes).
 
 ## 13. Planned ingest tests (DLV-11)
 

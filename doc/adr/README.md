@@ -1,7 +1,7 @@
 # Architecture Decision Records
 
 > **Status:** Built (2026-12-04). The design below is implemented and tested. Results of the recorded run are in
-> [`ops/evidence/`](../ops/evidence/) and are linked where a section asked for them; [15](15-requirements-traceability.md) maps every requirement to its tests and evidence.
+> [`ops/evidence/`](../../ops/evidence/) and are linked where a section asked for them; [15](../15-requirements-traceability.md) maps every requirement to its tests and evidence.
 > **Requirements source:** [`CLAUDE.md`](../../CLAUDE.md). IDs in brackets, such as (AI-05), refer to it.
 
 ## What this document covers
@@ -36,7 +36,7 @@ An ADR is written only for a choice that `CLAUDE.md` leaves open. In the other d
 | `deprecated` | No longer relevant, for example because the feature was removed |
 | `superseded by ADR-NNNN` | Replaced by a newer record, which is always linked |
 
-The records describe a design. No record claims that something is built, run or measured.
+Each record notes that its decision is implemented (2026-12-04). Measured results are kept in [`ops/evidence/`](../../ops/evidence/), not in the records; only [ADR 0012](0012-locust-load-test-on-queue-endpoint.md) links its results.
 
 ## How the decisions were reached
 

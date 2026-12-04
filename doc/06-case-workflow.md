@@ -172,7 +172,7 @@ The platform never assigns, dispatches or closes on its own (NO-05). Low-confide
 
 | Guarantee | How |
 |---|---|
-| No code path | Ingest, fusion and replay code cannot reach the case-transition functions, apart from the file-driven work-order update. A planned test checks this |
+| No code path | Ingest, fusion and replay code cannot reach the case-transition functions, apart from the file-driven work-order update. A test checks this (`test_no_auto_dispatch_code_path`, passes) |
 | The file-driven update only records | It copies the status, `closed_at`, `resolution_code` and `notes` supplied in the file. It never sets `assigned_to` or `owner`, and it is always audited with `source = ingest:<file>` |
 | A stored work order is a record | Creating a case from a work order sends nothing to anyone |
 | The crew plan is advice | It is shown next to the rank, for example "CREW-N1, slot 1 of 2 – coordinator decides". It does not reorder the queue and never creates an assignment |
@@ -229,7 +229,7 @@ One append-only table, `audit_events`, records every case transition and every a
 
 For events with `source = ingest:<file>` or `system`, the actor fields, `evidence_ref` and the two "at action" fields are empty.
 
-**Append-only.** Rows are only ever inserted. The table will have triggers that abort any UPDATE or DELETE, and a planned test attempts both. See [ADR 0002](adr/0002-sqlite-datastore-single-api-process.md).
+**Append-only.** Rows are only ever inserted. The table has triggers that abort any UPDATE or DELETE, and a test attempts both (`test_history_tables_are_append_only` in `tests/test_ingest.py`, passes). See [ADR 0002](adr/0002-sqlite-datastore-single-api-process.md).
 
 **Epochs.** **Decision:** `reset-baseline` starts a new epoch and rebuilds the cases from the files, but audit events are kept and carry their epoch number. The audit log is therefore never deleted, not even by a reset. See [ADR 0015](adr/0015-baseline-epochs-keep-audit-append-only.md). The case timeline and `GET /api/v1/cases/{case_id}/events` show the current epoch.
 
@@ -323,11 +323,16 @@ Planned acceptance checks:
 - One new metrics row exists for `DMA-GUL-014`, and the stored starter rows still match the Data_Pack files.
 - A new snapshot exists, and the normalised row raises no `night_flow_uplift` pattern.
 
-Evidence: Pending: recorded after the run.
+Evidence (recorded run, 2026-12-04, as the end of flow 1 on a fresh baseline, after the UI assign and acknowledge of section 10). Tests `test_scn_e1_e2_merge_by_wo_id_keeps_owner`, `test_scn_e3_one_audit_event_even_after_a_second_replay`, `test_scn_e4_new_row_and_starter_rows_unchanged` and `test_scn_e5_rank_refresh` in `tests/test_scenarios.py` pass.
+
+- `CASE-WO-8831` is `closed` with `closed_at` 2025-12-01T20:15:00Z, `resolution_code` `leak_repaired` and the crew's note as in the file. `owner` (`crew_lead_night`), `assigned_to` (`crew_lead_night`, crew `CREW-N1`, set by the earlier UI assign) and `assignee_role` (`crew_lead_night`) are unchanged ([closed case](../ops/evidence/flows/1-05-case-closed.json)).
+- The audit holds one `work_order_update` event, `in_progress → closed`, source `ingest:work_order_update.json`, with the closure fields in `details`. A second replay of E reports every row `unchanged`, adds no event and keeps the same snapshot; the audit export of the whole run holds exactly one `work_order_update` event ([events](../ops/evidence/flows/1-06-case-events.json), [second replay](../ops/evidence/flows/1-04-replay-e-again.txt), [audit export](../ops/evidence/audit/audit-all-epochs.csv)).
+- One metrics row was accepted for `DMA-GUL-014` ([replay](../ops/evidence/flows/1-03-replay-e.txt)). The starter rows are checked unchanged by the test only.
+- The new snapshot `SNAP-6-00004` has `as_of` 2025-12-02T00:00:00Z. Its `DMA-GUL-014` row has no `night_flow_uplift` (deviation 3.85 %), a work-order component of 0 and no open case: #1 (70.73) before, #2 (24.05) after, next step `verify` for the ongoing pressure event ([queue after](../ops/evidence/flows/1-07-queue-after-e.txt)). The case page shows `closed`, the closure fields and the crew's note marked "human field note, quoted" ([case page](../ops/evidence/flows/1-08-case-page.html)).
 
 ## 10. Ownership walk-through on `CASE-WO-8831` (planned demo path)
 
-This is the planned live case flow for the demo (USR-03, CASE-03). It describes what the design should show. It claims no outcome.
+This is the planned live case flow for the demo (USR-03, CASE-03). The table describes what the design should show; the recorded outcome is under "Evidence" at the end of this section.
 
 Why this case: `WO-8831` has `priority_hint = high` and `sla_hours_remaining = 36` in `samples/work_orders.csv`. It was opened on 2025-11-18T08:00:00Z for `DMA-GUL-014`, so it has been open 13 whole days at the baseline data clock.
 
@@ -340,13 +345,23 @@ Why this case: `WO-8831` has `priority_hint = high` and `sla_hours_remaining = 3
 
 What each step is meant to show:
 
-- **Step 1.** The server runs the guards of section 5. From `samples/crews.csv`, `CREW-N1` is `available` and its shift starts at 2025-12-01T16:00:00Z, before the baseline data clock of 2025-12-01T16:14:00Z. No platform assignment exists on a fresh baseline. The crew check should therefore pass; this is to be confirmed in the run. The demo enters a review note either way; the server requires it only when the item is flagged "Needs human review" at that moment. The audit event stores `details.assigned_to`, `details.review_note`, `confidence_at_action` as `<0-0.90>` and `review_required_at_action` as `<true|false>`.
+- **Step 1.** The server runs the guards of section 5. From `samples/crews.csv`, `CREW-N1` is `available` and its shift starts at 2025-12-01T16:00:00Z, before the baseline data clock of 2025-12-01T16:14:00Z. No platform assignment exists on a fresh baseline. The crew check should therefore pass; it did in the recorded run, both on a fresh baseline and after B and C. The demo enters a review note either way; the server requires it only when the item is flagged "Needs human review" at that moment. The audit event stores `details.assigned_to`, `details.review_note`, `confidence_at_action` as `<0-0.90>` and `review_required_at_action` as `<true|false>`.
 - **Step 2.** The status becomes `in_progress`: the "act" step. In this case the owner value is the same before and after, because the work order already named `crew_lead_night`. The owner field visibly changes on a case whose owner was defaulted, or after an `escalate`.
 - **Step 3.** The case page shows who the case was sent to, who owns it, the next step and the status, with the audit timeline below (USR-03). The next step is read from the fusion record: `<verify|acoustic_survey|dma_review>`.
 
 Steps 1 and 2 are two live transitions; CASE-03 needs at least one. The full demo order is in [09-scenarios-and-demo.md](09-scenarios-and-demo.md).
 
-Evidence: Pending: recorded after the run.
+Evidence (recorded run, 2026-12-04). The capture script drove the UI's HTTP forms with `curl` under each UI role; a browser click-through is not part of the record. Tests `test_walkthrough_case_wo_8831` (`tests/test_api.py`) and `test_assign_then_acknowledge_through_forms` (`tests/test_ui.py`) pass.
+
+- **Walk-through after B and C** (data clock 2025-12-01T18:00:00Z; `DMA-GUL-014` frozen at 0.60 and flagged "Needs human review: degraded feed"). Before: `open`, owner `crew_lead_night`, no crew ([case before](../ops/evidence/cases/01-case-before.json)). The four form posts ([transitions](../ops/evidence/cases/02-ui-transitions.txt)):
+  1. Coordinator assigns to `CREW-N1` without a review note: refused with `review_note_required` (field `review_note`), nothing written.
+  2. Coordinator assigns with a review note: `assigned`. The crew check passed.
+  3. Analyst tries to acknowledge: refused with `role_not_allowed`, nothing written.
+  4. Crew lead acknowledges: `in_progress`.
+- The audit holds exactly the two accepted transitions ([events](../ops/evidence/cases/04-case-events.json)): `assigned` by "Coordinator A" (coordinator, source `ui`) with `details.assigned_to` (`CREW-N1`, `crew_lead_night`), the review note, `evidence_ref` `SNAP-5-00003/DMA-GUL-014`, `confidence_at_action` 0.6 and `review_required_at_action` true; then `acknowledged` by "Crew Lead B" (crew lead) with `evidence_ref` `SNAP-5-00004/DMA-GUL-014`. The owner stays `crew_lead_night` ([case after](../ops/evidence/cases/03-case-after.json)).
+- The case page shows "Sent to: Crew lead (night) · crew CREW-N1", "Owner: Crew lead (night)", "Next step: Acoustic crew – verify before excavation", "Status: in progress", confidence 0.60 with "Needs human review: degraded feed", and the audit timeline (USR-03) ([case page](../ops/evidence/cases/05-case-page.html)).
+- **The same walk-through on a fresh baseline** (flow 1, data clock 16:14Z, confidence 0.90, no review needed): assign with a note and acknowledge both accepted, `confidence_at_action` 0.9 and `review_required_at_action` false ([transitions](../ops/evidence/flows/1-02-ui-transitions.txt), [events](../ops/evidence/flows/1-06-case-events.json)).
+- Resets keep the audit: the export of the whole run covers epochs 1 to 8 ([audit export](../ops/evidence/audit/audit-all-epochs.csv)).
 
 ## 11. Open questions
 

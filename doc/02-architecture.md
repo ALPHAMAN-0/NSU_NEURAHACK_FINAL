@@ -6,7 +6,7 @@
 
 ## What this document covers
 
-This document describes the planned architecture of the Water Loss & Leak Prioritization Command Platform: the required diagram (DLV-03), the containers, the modules, the data flow of one ranking run, the clock, the technology choices and the planned repository layout. Together with the documents it links to, it is the "architecture and data flow" part of the documentation (DLV-14). Details of each part live in the sibling documents; this one shows how the parts fit.
+This document describes the architecture of the Water Loss & Leak Prioritization Command Platform: the required diagram (DLV-03), the containers, the modules, the data flow of one ranking run, the clock, the technology choices and the repository layout. Together with the documents it links to, it is the "architecture and data flow" part of the documentation (DLV-14). Details of each part live in the sibling documents; this one shows how the parts fit.
 
 Terms used throughout:
 
@@ -104,6 +104,14 @@ The design covers every part the core goal requires (EVT-08):
 
 The design does not rely on anything listed as not sufficient (NO-13). There is no single global anomaly score: four roles produce separate outputs and the fusion policy combines them with fixed, documented weights. Every colour and badge in the UI will come from a fusion-record value, never from a static threshold. The design contains no chatbot.
 
+**Checked against the build (DLV-03, PDC-10).** The diagram above and the deployment view of section 9 were compared with commit `503554e` on 2026-12-04, and they match:
+
+- `docker-compose.yml` starts `api` (port 8000 on 127.0.0.1, no `depends_on` on `intelligence`) and `intelligence` (port 8001 exposed on the internal network only); `prometheus` is in profile `obs` (9090 on 127.0.0.1, scraping both services from `ops/prometheus.yml`) and `loadtest` in profile `loadtest`.
+- Ingest and replay are in `nrw/ingest/`; the four roles are one file each in `nrw/intelligence/roles/`, behind `POST /v1/score` in `nrw/intelligence/app.py`; fusion, ranking, crew plan, rank freeze, fallback ranker, recompute and the explanation templates are in `nrw/fusion/`; cases and audit in `nrw/cases/`; the UI and the JSON API in `nrw/api/`; health, JSON logs and metrics in `nrw/common/`.
+- The recorded run shows each stage working end to end: the `intelligence` `/health` reports a status per role ([health](../ops/evidence/health/intelligence-baseline.json)), the queue served by fusion and by the fallback ranker ([fusion](../ops/evidence/scenarios/00-queue-baseline.txt), [fallback](../ops/evidence/resilience/04-queue-fallback.txt)), and `/metrics` and JSON logs of both services ([metrics](../ops/evidence/metrics/), [logs](../ops/evidence/logs/)).
+
+Four details differed from the written design and are corrected in place: the `loadtest` container is a separate build target (the app image plus Locust), not the app image itself (sections 2 and 9); `.env.example` also lists `MAX_UPLOAD_BYTES` (section 9); no map library is vendored, because the map is an inline SVG drawn on the server (section 11); and the repository holds `config/`, `nrw/contracts/`, `ops/evidence/`, `tools/generate_restore.py`, `tools/trace_requirements.py` and `ops/loadtest/steps.py`, which the planned layout did not list (section 10).
+
 ## 2. Runtime containers
 
 **Decision:** two backend services, `api` and one stateless `intelligence` service ([ADR 0001](adr/0001-api-plus-stateless-intelligence-service.md)). **Decision:** one SQLite file, opened only by `api` ([ADR 0002](adr/0002-sqlite-datastore-single-api-process.md)).
@@ -113,9 +121,9 @@ The design does not rely on anything listed as not sufficient (NO-13). There is 
 | `api` | default `docker compose up` | ingest, fusion policy, ranking, fallback ranker, cases, audit, explain templates, operator UI, JSON API, `nrwctl` | one port, default 8000, bound to 127.0.0.1 |
 | `intelligence` | default `docker compose up` | the four roles behind `POST /v1/score` | internal network only |
 | `prometheus` | profile `obs` | scrapes `/metrics` of both services | default 9090, bound to 127.0.0.1 |
-| `loadtest` | profile `loadtest`, one-off run | Locust script, same image as the app | none |
+| `loadtest` | profile `loadtest`, one-off run | Locust script; a separate build target: the app image plus Locust | none |
 
-`nrwctl` is the planned command-line tool. It is a thin client over the same API and runs inside the `api` container.
+`nrwctl` is the command-line tool. It is a thin client over the same API and runs inside the `api` container.
 
 Rules for the containers:
 
@@ -162,7 +170,7 @@ How this structure meets the three intelligence requirements and the CPU-only co
 - **Fusion is its own layer (AI-04).** It is a separate module from the roles and lives in `api`, not in `intelligence`, so it still produces an outcome when the roles cannot be reached (RES-01).
 - **CPU only (EVT-02).** Roles are pure functions of their input and an evaluation time: no stored state, no database access, no network calls, no GPU.
 
-**Import rule.** Code in `api` (ingest, fusion, ranking, cases) never imports the role code. A planned test will enforce this. The rule is what makes the fallback ranker truly independent of the model service.
+**Import rule.** Code in `api` (ingest, fusion, ranking, cases) never imports the role code. `tests/test_fusion.py::test_import_rule_app_side_never_imports_roles` enforces this. The rule is what makes the fallback ranker truly independent of the model service.
 
 ## 5. Data flow of one recompute
 
@@ -240,7 +248,7 @@ Serialisation:
 - A trigger that arrives while one is running sets a flag, and one more recompute runs afterwards.
 - The status strip on every page will show the snapshot's `computed_at` and age, "recompute pending" while a committed scoring input (any ingested record or case change) is newer than the snapshot, and "recompute failed: `<reason>`" if the last attempt failed. Analyst reviews do not count as a scoring input.
 
-Why this matters for the tie-break (EVT-06): scoring, the rank freeze and the crew plan are functions of the stored data only. Scenario B then C is therefore designed to give the same queue as C then B on the same baseline. Planned tests compare the two orders. See [09-scenarios-and-demo.md](09-scenarios-and-demo.md).
+Why this matters for the tie-break (EVT-06): scoring, the rank freeze and the crew plan are functions of the stored data only. Scenario B then C is therefore designed to give the same queue as C then B on the same baseline. `tests/test_scenarios.py::test_b_then_c_equals_c_then_b_through_the_api` compares the two orders, and the recorded run found them equal for every DMA ([comparison](../ops/evidence/scenarios/bc-08-order-comparison.json)). See [09-scenarios-and-demo.md](09-scenarios-and-demo.md).
 
 ## 7. Evaluation clock
 
@@ -261,13 +269,13 @@ The `as_of` values below are read from the timestamps in the Data_Pack files. Th
 |---|---|---|---|
 | Baseline | 2025-12-01T16:14:00Z | 2025-12-01 22:14 | `RPT-1003` in `samples/citizen_reports.csv`, the latest starter report |
 | After Scenario B, C, or both | 2025-12-01T18:00:00Z | 2025-12-02 00:00 | B: the intraday check row for `DMA-DHN-003` in `scenario_b_report_flood/dma_metrics_overlay.csv`. C: the overlay `ts` and the `last_live_at` of `SNS-DHN-03` in `scenario_c_stale_pressure/pressure_feed_status.json` |
-| After `c-restore` | 2025-12-01T19:00:00Z | 2025-12-02 01:00 | The planned generated file `data/generated/scenario_c_restore/pressure_feed_status.json` |
+| After `c-restore` | 2025-12-01T19:00:00Z | 2025-12-02 01:00 | The generated file `data/generated/scenario_c_restore/pressure_feed_status.json` |
 | After Scenario A or E | 2025-12-02T00:00:00Z | 2025-12-02 06:00 | A: the `DMA-JTR-002` daily row in `scenario_a_billing_spike/dma_metrics_overlay.csv`. E: the `DMA-GUL-014` daily row in `scenario_e_case_closure/dma_metrics_normalize.csv` |
 | After Scenario D | 2025-12-03T00:00:00Z | 2025-12-03 06:00 | The `DMA-MDP-007` daily row for 2025-12-03 in `scenario_d_combined_stress/dma_metrics_overlay.csv` |
 
 Rules:
 
-- Roles, fusion and the fallback ranker never read the wall clock. A planned test will enforce this.
+- Roles, fusion and the fallback ranker never read the wall clock. `tests/test_fusion.py::test_clock_guard_scoring_never_reads_wall_clock` enforces this.
 - Feed status itself is the supplied status in the data. It is not inferred from time.
 - Each audit event stores both the wall-clock `ts` and the `as_of` in force.
 - Whenever `as_of` moves, `clock.advanced` is logged with the old and new value. The page header will show "Data time" (`as_of`) and "System time" separately.
@@ -314,7 +322,7 @@ flowchart LR
     end
 
     subgraph lt["Profile loadtest (one-off run)"]
-        locust["loadtest: Locust, headless, same image"]
+        locust["loadtest: Locust, headless, app image plus Locust"]
     end
 
     client -->|"HTTP"| api
@@ -331,37 +339,39 @@ flowchart LR
 | Launch (OPS-01) | One command: `docker compose up --build`. Start-up then follows section 3 |
 | Prerequisites | Docker Engine or Docker Desktop with the Compose plugin; one free port (default 8000); internet for the first build only |
 | State | The named volume keeps state between `docker compose down` and `up`. `Data_Pack/` is never written to |
-| Settings | Environment variables with defaults, listed in `.env.example`: `API_PORT`, `BIND_ADDRESS`, `LOG_LEVEL`, `INTELLIGENCE_URL`, `INTELLIGENCE_TIMEOUT_S`, `DISABLED_ROLES` |
+| Settings | Environment variables with defaults, listed in `.env.example`: `API_PORT`, `BIND_ADDRESS`, `LOG_LEVEL`, `INTELLIGENCE_URL`, `INTELLIGENCE_TIMEOUT_S`, `DISABLED_ROLES`, `MAX_UPLOAD_BYTES` |
 | Ports | Published ports bind to 127.0.0.1 by default. **Decision:** there is no authentication, only a role switch ([ADR 0013](adr/0013-no-authentication-role-switch.md)); this is stated as a limitation in [14-assumptions-and-limitations.md](14-assumptions-and-limitations.md) |
 | Paths | The repository path contains a space, so the compose file will use relative paths only |
 
 Commands, health checks, observability and the load-test method are in [11-deployment-observability-load-test.md](11-deployment-observability-load-test.md).
 
-## 10. Planned repository layout
+## 10. Repository layout
 
 ```text
 NSU_NURO_Final/
-├── CLAUDE.md, README.md, .gitignore
+├── CLAUDE.md, README.md, .gitignore, .dockerignore
 ├── Data_Pack/                  provided files; mounted read-only; never edited (NO-11)
 ├── doc/                        this documentation
-├── docker-compose.yml, Dockerfile, .env.example, requirements.txt
+├── docker-compose.yml, Dockerfile, .env.example, pyproject.toml, requirements*.txt
+├── config/                     policy-0.1.0.yaml: every weight, threshold and cap of the roles, fusion and fallback ranker
 ├── nrw/
 │   ├── api/                    operator API and server-rendered UI (routes, templates, static)
 │   ├── ingest/                 normalise, validate, reject log, baseline, replay
 │   ├── fusion/                 policy, ranking, crew plan, freeze, fallback ranker, explain templates
 │   ├── cases/                  state machine, audit events, export
 │   ├── intelligence/           model service app and roles/{temporal,hydraulic,citizen,impact}.py
+│   ├── contracts/              data-only types shared by both services: role input and output, fusion record
 │   ├── common/                 clock, config, logging with the PII filter, metrics
 │   └── cli.py                  nrwctl
-├── tools/                      generate_history.py, validate_offline.py
+├── tools/                      generate_history.py, generate_restore.py, validate_offline.py, trace_requirements.py
 ├── data/generated/             dma_metrics_history.csv, scenario_c_restore/pressure_feed_status.json
-├── ops/                        prometheus.yml, loadtest/locustfile.py
+├── ops/                        prometheus.yml, loadtest/{locustfile,steps}.py, evidence/ (capture.sh and the recorded run)
 └── tests/                      ingest, quirks, invalid rows, fusion policy, replay order, wording lint, NO-08 guard, clock guard
 ```
 
-How the logical modules of section 4 map to the planned folders:
+How the logical modules of section 4 map to the folders:
 
-| Logical module | Planned folder |
+| Logical module | Folder |
 |---|---|
 | `ingest`, `scenarios` | `nrw/ingest/` |
 | `fusion`, `ranking`, `explain` | `nrw/fusion/` |
@@ -376,8 +386,8 @@ How the logical modules of section 4 map to the planned folders:
 |---|---|
 | Versions (DLV-12) | `policy_version` identifies the fusion policy file (initial value `policy-0.1.0`). `model_version` identifies the role code and parameters (initial value `roles-0.1.0`). Both will appear in `GET /api/v1/version`, in every fusion record, in `fusion.decision` log events and in every audit event |
 | Time display (CNV-03) | Store and compute in UTC. Display UTC and Bangladesh time (UTC+6), with the zone label on every timestamp |
-| Wording | System-generated text says "suspected loss", "needs verification" and "unusual pattern". It never states a verdict about a customer or an account and never claims certainty. The work-order type `illegal_connection_review` is displayed as "Connection review – needs verification". A planned wording lint test covers templates and UI copy |
-| No network at run time | All static files (HTMX, the map library, a Bengali font) are vendored into the image. No CDN, no map tiles, no external service. Internet is needed for the first build only |
+| Wording | System-generated text says "suspected loss", "needs verification" and "unusual pattern". It never states a verdict about a customer or an account and never claims certainty. The work-order type `illegal_connection_review` is displayed as "Connection review – needs verification". The wording lint `tests/test_wording_lint.py` covers templates and UI copy |
+| No network at run time | All static files (HTMX and a Bengali font, listed with their hashes in `nrw/api/static/VENDORED.md`) are vendored into the image. The map is an inline SVG drawn on the server, so no map library is needed. No CDN, no map tiles, no external service. Internet is needed for the first build only |
 | No silent failure (CAP-08) | Every fallback, gap, default and degraded state will be visible in the fusion record, in the UI, in a log event and in a metric. `/health`, logs and `/metrics` stay available when ingest rejects a file or the model service is down. See [10-resilience.md](10-resilience.md) |
 
 Illustration of the time display rule (the timestamp is `last_live_at` of `SNS-GUL-14A` in the Scenario C file):

@@ -6,7 +6,7 @@
 
 ## What this document covers
 
-This document says how the design in the other documents is planned to be built inside the 7 hours of the final (EVT-01). It gives the build order, the dependencies between the parts, three parallel workstreams, a proposed schedule, the integration checkpoints, the cut order, the build risks, and the list of evidence that must be written into the documents at the end. It is a plan, not a record: no step below has been started. The design itself is in [02-architecture.md](02-architecture.md) and the documents it links to.
+This document says how the design in the other documents is planned to be built inside the 7 hours of the final (EVT-01). It gives the build order, the dependencies between the parts, three parallel workstreams, a proposed schedule, the integration checkpoints, the cut order, the build risks, and the list of evidence that must be written into the documents at the end. It was written as a plan before the build. What actually happened is recorded at the end, under section 9. The design itself is in [02-architecture.md](02-architecture.md) and the documents it links to.
 
 Terms used below:
 
@@ -311,4 +311,27 @@ Every item below is written today as "Pending: recorded after the run". Slot 7 f
 | [15-requirements-traceability.md](15-requirements-traceability.md) | Any change caused by a cut | Section 7.1 |
 | [02-architecture.md](02-architecture.md) | The architecture diagram checked against the built system (DLV-03, PDC-10) | The built stack |
 
-Evidence for this document: Pending: recorded after the run. At the end, the schedule actually followed, the cuts made and the checkpoint outcomes are noted here.
+### 9.1 What actually happened (2026-12-04)
+
+**Schedule followed.** The build did not use the three parallel workstreams or the branch split of section 4.1. It ran as one stream on the branch `siam`, in ten milestones (M0 to M9), each committed when its tests passed. The milestone order kept the dependency order of section 3: contracts first, then ingest, roles, fusion, cases and API, UI, scenario tests, observability and load test, and evidence last. Commit times (UTC+6) from `git log`:
+
+| Milestone | What it added | Commit | Time |
+|---|---|---|---|
+| M0 | Design documents and ADRs | `1b2cb8c`, `6f76722` | 13:30, 13:34 |
+| M1 | Service skeleton, shared contracts, compose file, policy file | `9565154` | 13:40 |
+| M2 | Validated ingest, generated history (224 rows), baseline epochs | `e3d8723` | 13:46 |
+| M3 | The four intelligence roles and the scoring request builder | `5464d88` | 13:51 |
+| M4 | Fusion policy, ranking, crew plan, rank freeze, fallback ranker, recompute, probe | `0d91137`, `fd3e626` | 13:57, 13:58 |
+| M5 | Cases, transitions, analyst reviews, audit export, operator API, `nrwctl`, scenario replays | `60658a2`, `7291c0e` | 14:03, 14:08 |
+| M6 | Operator UI, wording lint | `3806d05` | 14:24 |
+| M7 | Scenario acceptance tests, one per check of [09](09-scenarios-and-demo.md) | `b0a6a7f` | 14:26 |
+| M8 | Log catalogue, PII test, load test, offline validation harness | `4fc0f2d`, `a1b0114` | 14:34, 14:36 |
+| M9 | Probe fix, evidence capture script, recorded run, results in the documents | `cf9ba7d` to `503554e` and later | 14:41 onward |
+
+The design documents took most of the time before 13:30. The commit times show when each milestone was finished, not how long its work took.
+
+**Checkpoint outcomes.** The checkpoints of section 6 were replaced by the test suite, which grew at every milestone and was run before every commit. At the end it has 243 tests, and all of them pass. The recorded run of 2026-12-04 (08:43Z to 08:51Z, commit `1df8b97`) took the place of checkpoints 3 to 6 on the running stack: B, C and B+C in both orders, the case flow, the model-service stop and start, one role down, both end-to-end flows, A, D, the load test and the validation harness ([step log](../ops/evidence/run/steps.log)). One defect was found in a live run of the stack and fixed before the recorded run: the model-service probe thread stopped on its first status change, so stopping the model service did not engage the fallback ranker. The tests had run with the probe disabled. The fix added a test that drives the probe through a model service that goes down and comes back (`cf9ba7d`).
+
+**Cuts.** Only the first item of the cut order, the CI workflow, was not built. Everything else in section 7.1 is in the build. The list is recorded in [14](14-assumptions-and-limitations.md), section 6.2.
+
+**Not done.** The clean-machine run on a second machine (slot 8, PDC-09) has not happened. The recorded run started from an empty volume but used the local image cache ([11](11-deployment-observability-load-test.md)). No rehearsal in a browser is recorded either: the evidence run drove the UI through its HTTP forms.

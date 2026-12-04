@@ -19,7 +19,7 @@ Terms used here:
 | Evaluation time | The time a DMA is scored at. Normally the data clock `as_of` (the latest event time in the stored data); for a DMA with a stale or offline feed it is the freeze time `frozen_at` |
 | Pattern | A named unusual pattern with its evidence. It is a reason to look, not a statement about the cause |
 
-All weights, thresholds and caps in this document are **initial policy parameters** (version `policy-0.1.0`). They are tunable, they will be fixed before the validation run, and they are not validated yet.
+All weights, thresholds and caps in this document are **initial policy parameters** (version `policy-0.1.0`). They are tunable. They were fixed in `config/policy-0.1.0.yaml` before the validation run and have not changed since (the file's only commit is `9565154`). The validation run (section 9) shows that they agree with the tags in the Data_Pack; they are not validated against field data.
 
 ## 1. Overview
 
@@ -81,7 +81,7 @@ Every role follows the same contract. This makes each role easy to identify in t
 Input rules:
 
 - **Point in time.** A role uses only records observed up to the DMA's evaluation time. Nothing newer can enter a score.
-- **No wall clock.** Roles never read the system clock. A planned test enforces this. **Decision:** see [ADR 0006](adr/0006-data-clock-as-of.md) for the data clock and [ADR 0014](adr/0014-rank-freeze-score-as-of-freeze-time.md) for the freeze time.
+- **No wall clock.** Roles never read the system clock. A test enforces this (`test_fusion.py::test_clock_guard_scoring_never_reads_wall_clock`). **Decision:** see [ADR 0006](adr/0006-data-clock-as-of.md) for the data clock and [ADR 0014](adr/0014-rank-freeze-score-as-of-freeze-time.md) for the freeze time.
 - **No `ground_truth_tag`.** The role input type has no such field, because the tag is for offline validation only (NO-08). **Decision:** it is dropped at ingest and stored nowhere. See [ADR 0011](adr/0011-ground-truth-tag-dropped-at-ingest.md).
 
 ### 2.2 Output shape
@@ -180,18 +180,18 @@ Evidence text always states the baseline mix from the rows actually used, for ex
 | `inflow_kl` is missing | × 0.7 |
 | The newest daily row is more than one day older than the evaluation time | × 0.7 |
 
-**Planned checks against Data_Pack rows.** The figures are read or calculated from the files. The outcome column is the planned acceptance check. Results: Pending: recorded after the run.
+**Planned checks against Data_Pack rows.** The figures are read or calculated from the files. The outcome column is the planned acceptance check. The last column is the role output from the recorded run (2026-12-04) and the role test that checks it; all the tests pass.
 
-| Check | Row | Figures from the file | Planned outcome |
-|---|---|---|---|
-| Billing artifact, starter | `samples/dma_metrics.csv`, `DMA-DHN-003`, 2025-11-30, flag `billing_batch` | 391.5 − 520.8 = −129.3 kL | `billing_artifact` |
-| Billing artifact, Scenario A | `scenario_a_billing_spike/dma_metrics_overlay.csv`, `DMA-JTR-002`, 2025-12-02, flag `billing_batch` | 462.0 − 612.0 = −150.0 kL | `billing_artifact` |
-| Demand surge, starter | `DMA-MDP-007`, 2025-11-29 vs 2025-11-28 | Metered 510.0 → 548.0 (+7.5 %), inflow 520.0 → 558.0 (+7.3 %), night flow 15.0 → 15.2 (+1.3 %) | Meets the `demand_surge` condition |
-| Demand surge, Scenario D | `DMA-MDP-007`, 2025-12-03 vs 2025-12-02 | Metered 562.0 → 598.0 (+6.4 %), inflow 725.0 → 765.0 (+5.5 %), night flow 24.1 → 24.3 (+0.8 %) | Meets the `demand_surge` condition |
-| No demand surge, Scenario D | `DMA-MDP-007`, 2025-12-02 vs 2025-12-01 | Metered 555.0 → 562.0 (+1.3 %), inflow 715.0 → 725.0 (+1.4 %) | Does not meet it |
-| Uplift | `DMA-GUL-014`, 2025-12-01, night flow 21.5 | Close to +18 % against the 18.2 anchor (its first starter row). Expected, to be confirmed when the generator runs | `night_flow_uplift` |
-| No uplift after normalising, Scenario E | `scenario_e_case_closure/dma_metrics_normalize.csv`, `DMA-GUL-014`, 2025-12-02, night flow 18.9 | About +3.8 % against the 18.2 anchor. Expected, to be confirmed when the generator runs | Must not raise `night_flow_uplift` |
-| Intraday check, Scenario B | `scenario_b_report_flood/dma_metrics_overlay.csv`, `DMA-DHN-003`, 2025-12-01T18:00:00Z | Night flow 12.4, the same as the daily row for 2025-12-01. Apparent loss 391.5 − 382.0 = 9.5 kL, the same as the daily row (392.0 − 382.5) | Reported as "point-in-time check at <ts>"; not added to the daily series |
+| Check | Row | Figures from the file | Planned outcome | Result (recorded run, 2026-12-04) |
+|---|---|---|---|---|
+| Billing artifact, starter | `samples/dma_metrics.csv`, `DMA-DHN-003`, 2025-11-30, flag `billing_batch` | 391.5 − 520.8 = −129.3 kL | `billing_artifact` | `billing_artifact` at the row's `ts` ([validation](../ops/evidence/validation/validation.md)); the row is left out of the DMA's baseline (`excluded_rows` in the [B record](../ops/evidence/scenarios/b-03-dhn-003-record.json)). `test_billing_artifact_starter_dhn_2025_11_30` |
+| Billing artifact, Scenario A | `scenario_a_billing_spike/dma_metrics_overlay.csv`, `DMA-JTR-002`, 2025-12-02, flag `billing_batch` | 462.0 − 612.0 = −150.0 kL | `billing_artifact` | `billing_artifact`, apparent loss −150.0 kL, Temporal score 0, confidence 0.7264 ([A record](../ops/evidence/scenarios/a-02-jtr-002-record.json)). Found from the signature, not the DMA id: `test_billing_artifact_scenario_a_detected_from_signature` |
+| Demand surge, starter | `DMA-MDP-007`, 2025-11-29 vs 2025-11-28 | Metered 510.0 → 548.0 (+7.5 %), inflow 520.0 → 558.0 (+7.3 %), night flow 15.0 → 15.2 (+1.3 %) | Meets the `demand_surge` condition | `demand_surge` ([validation](../ops/evidence/validation/validation.md)). `test_demand_surge_starter_mdp_2025_11_29` |
+| Demand surge, Scenario D | `DMA-MDP-007`, 2025-12-03 vs 2025-12-02 | Metered 562.0 → 598.0 (+6.4 %), inflow 725.0 → 765.0 (+5.5 %), night flow 24.1 → 24.3 (+0.8 %) | Meets the `demand_surge` condition | `demand_surge` (metered +6.4 %, inflow +5.5 %, night flow +0.8 %), together with `night_flow_uplift` (24.3 vs the 28-day median 15.15 kL/h, +60.4 %) ([D record](../ops/evidence/scenarios/d-02-mdp-007-record.json)). `test_demand_surge_scenario_d` |
+| No demand surge, Scenario D | `DMA-MDP-007`, 2025-12-02 vs 2025-12-01 | Metered 555.0 → 562.0 (+1.3 %), inflow 715.0 → 725.0 (+1.4 %) | Does not meet it | No `demand_surge`; only `night_flow_uplift` on this row ([validation](../ops/evidence/validation/validation.md)) |
+| Uplift | `DMA-GUL-014`, 2025-12-01, night flow 21.5 | Close to +18 % against the 18.2 anchor (its first starter row). Expected, to be confirmed when the generator runs | `night_flow_uplift` | `night_flow_uplift`: 21.5 vs the 28-day median 18.2 kL/h, +18.1 %; CUSUM alarm; 3 days rising; apparent loss up 36.9 kL; baseline of 25 generated and 3 starter days; Temporal score 0.9044 ([baseline queue](../ops/evidence/scenarios/00-queue-baseline.json)). `test_uplift_gul_014_on_2025_12_01` |
+| No uplift after normalising, Scenario E | `scenario_e_case_closure/dma_metrics_normalize.csv`, `DMA-GUL-014`, 2025-12-02, night flow 18.9 | About +3.8 % against the 18.2 anchor. Expected, to be confirmed when the generator runs | Must not raise `night_flow_uplift` | No `night_flow_uplift`: +3.85 % against the median, no CUSUM alarm, Temporal score 0.1282 ([queue after E](../ops/evidence/flows/1-07-queue-after-e.json)). `test_no_uplift_after_normalising_scenario_e` |
+| Intraday check, Scenario B | `scenario_b_report_flood/dma_metrics_overlay.csv`, `DMA-DHN-003`, 2025-12-01T18:00:00Z | Night flow 12.4, the same as the daily row for 2025-12-01. Apparent loss 391.5 − 382.0 = 9.5 kL, the same as the daily row (392.0 − 382.5) | Reported as "point-in-time check at <ts>"; not added to the daily series | `latest_intraday` labelled "point-in-time check at 2025-12-01T18:00:00Z" (night flow 12.4, apparent loss 9.5 kL); the daily evaluation stays on the 2025-12-01 row, deviation 0.0 % ([B record](../ops/evidence/scenarios/b-03-dhn-003-record.json)). `test_intraday_check_is_point_in_time_not_daily` |
 
 ## 4. Hydraulic / stress role
 
@@ -222,7 +222,7 @@ Absolute kPa values are not interpreted. The role uses the supplied `severity`, 
 | `meter_audit` | 0.3 |
 | `illegal_connection_review` | 0 |
 
-The last type adds nothing to any score and raises no pattern. It appears only on the case panel under its neutral label "Connection review – needs verification" (NO-15). Planned test: ingesting one changes no score and no pattern.
+The last type adds nothing to any score and raises no pattern. It appears only on the case panel under its neutral label "Connection review – needs verification" (NO-15). Test: ingesting one changes no score and no pattern (`test_roles.py::test_illegal_connection_review_changes_no_score_or_pattern`, passes).
 
 **Patterns and evidence.**
 
@@ -233,17 +233,17 @@ The last type adds nothing to any score and raises no pattern. It appears only o
 
 **Confidence.** From the effective feed status: `live` 0.9, `stale` 0.5, `offline` 0.2. A DMA with no pressure sensor gets 0.4 with the note "no pressure telemetry".
 
-**Data_Pack rows this role reads.** Facts from the files; the last column applies the rules above at the baseline data time 2025-12-01T16:14:00Z. Role outputs: Pending: recorded after the run.
+**Data_Pack rows this role reads.** Facts from the files; the third column applies the rules above at the baseline data time 2025-12-01T16:14:00Z. The last column is the role output from the recorded run (2026-12-04, [baseline queue](../ops/evidence/scenarios/00-queue-baseline.json)); `test_roles.py::test_hydraulic_rule_branches_at_baseline` checks the same branches and passes.
 
-| Row | Facts from the file | Rule branch at the baseline data time |
-|---|---|---|
-| `PE-4401`, `DMA-GUL-014` | `medium`, 142 kPa, started 2025-12-01T14:00:00Z, no `ts_end`, sensor `SNS-GUL-14A`, `live` | Counts as ongoing |
-| `PE-4402`, `DMA-MDP-007` | `high`, 128 kPa, ended 2025-11-30T22:00:00Z, sensor `SNS-MDP-07B`, `live` | Ended less than 24 h ago |
-| `PE-4403`, `DMA-DHN-003` | `low`, 155 kPa, ended 2025-11-30T10:00:00Z, sensor `SNS-DHN-03`, `live` | Ended 24 to 72 h ago |
-| `WO-8831`, `DMA-GUL-014` | `suspected_leak`, `open`, opened 2025-11-18T08:00:00Z | 13 whole days: meets the 7-day condition |
-| `WO-9012`, `DMA-MDP-007` | `pressure_survey`, `assigned`, opened 2025-11-25T10:00:00Z | 6 whole days |
-| `WO-9100`, `DMA-DHN-003` | `meter_audit`, `open`, opened 2025-11-29T14:00:00Z | 2 whole days |
-| `WO-9155`, `DMA-JTR-002` | `suspected_leak`, `open`, opened 2025-11-30T06:00:00Z | 1 whole day |
+| Row | Facts from the file | Rule branch at the baseline data time | Recorded output |
+|---|---|---|---|
+| `PE-4401`, `DMA-GUL-014` | `medium`, 142 kPa, started 2025-12-01T14:00:00Z, no `ts_end`, sensor `SNS-GUL-14A`, `live` | Counts as ongoing | Pressure component 0.6 (0.6 × 1.0); `pressure_event` shown as ongoing |
+| `PE-4402`, `DMA-MDP-007` | `high`, 128 kPa, ended 2025-11-30T22:00:00Z, sensor `SNS-MDP-07B`, `live` | Ended less than 24 h ago | Pressure component 0.63 (0.9 × 0.7); `pressure_event` shown as ended |
+| `PE-4403`, `DMA-DHN-003` | `low`, 155 kPa, ended 2025-11-30T10:00:00Z, sensor `SNS-DHN-03`, `live` | Ended 24 to 72 h ago | Pressure component 0.12 (0.3 × 0.4) |
+| `WO-8831`, `DMA-GUL-014` | `suspected_leak`, `open`, opened 2025-11-18T08:00:00Z | 13 whole days: meets the 7-day condition | Work-order component 0.9286; `long_open_work_order` (13 days). `DMA-GUL-014` Hydraulic score 0.7314, confidence 0.9 (feed `live`) |
+| `WO-9012`, `DMA-MDP-007` | `pressure_survey`, `assigned`, opened 2025-11-25T10:00:00Z | 6 whole days | Work-order component 0.3; no `long_open_work_order`. `DMA-MDP-007` Hydraulic score 0.498 |
+| `WO-9100`, `DMA-DHN-003` | `meter_audit`, `open`, opened 2025-11-29T14:00:00Z | 2 whole days | Work-order component 0.0429. `DMA-DHN-003` Hydraulic score 0.0891 |
+| `WO-9155`, `DMA-JTR-002` | `suspected_leak`, `open`, opened 2025-11-30T06:00:00Z | 1 whole day | Work-order component 0.0714. `DMA-JTR-002` Hydraulic score 0.0286, confidence 0.4 with "no pressure telemetry" ([A record](../ops/evidence/scenarios/a-02-jtr-002-record.json)) |
 
 Only three sensors exist in the data. The other five DMAs have no pressure sensor, so they take the "no pressure telemetry" confidence.
 
@@ -293,17 +293,17 @@ Windows chain: a report within 60 minutes of any group member joins the group. R
 
 **Privacy.** Report text is shown to operators in the UI but is never written to logs or error messages.
 
-**Planned checks against Data_Pack rows.** Facts from the files. Role outputs, including any deduplicated count: Pending: recorded after the run.
+**Planned checks against Data_Pack rows.** Facts from the files. The last column is the role output from the recorded run (2026-12-04) or, where the live data cannot exercise the check, the role test that does; all the tests pass.
 
-| Check | Facts from the file | Planned outcome |
-|---|---|---|
-| Scenario B burst, `citizen_reports_burst.csv` | 10 reports from 17:00Z to 17:18Z on 2025-12-01, all with landmark "Dhanmondi 27". Channels: `social` 8, `app` 1, `call_center` 1. 4 have `duplicate_of` → `RPT-B-0001`. 3 have no `dma_id_hint` (`RPT-B-0005`, `RPT-B-0007`, `RPT-B-0009`). 7 have no coordinates. Labels: `bn` 6, `en` 4 | Reports without a hint are located through the gazetteer; duplicates are grouped by rules (a), (b), (c) |
-| Category, `RPT-B-0006` | Text "ধানমন্ডি ২৭ জলাবদ্ধতা না পানি নেই" | `no_water`, not `waterlogging` |
-| Category, `RPT-B-0004` | Text "চাপ একদম কম" | `low_pressure` |
-| Category, `RPT-1003` | Text "বেড়িবাধে পানি আসে না পুরো রাত" | `no_water` |
-| Category test table | All 10 burst texts and the 5 starter texts | Each text has an expected category, written down with the keyword list before the run |
-| Vague location | The text "Mirpur" alone. The gazetteer has "Mirpur 10" (`DMA-MDP-007`) and "Mirpur 12" (`DMA-MDP-019`) but no alias "Mirpur" | `needs_review`; counts toward no DMA |
-| Wrong language label | `RPT-1010` "Mirpur 10 e shower e pani kom" and `RPT-1020` "Dhanmondi road e matro trickle", both labelled `en` | Detected as `banglish` |
+| Check | Facts from the file | Planned outcome | Result |
+|---|---|---|---|
+| Scenario B burst, `citizen_reports_burst.csv` | 10 reports from 17:00Z to 17:18Z on 2025-12-01, all with landmark "Dhanmondi 27". Channels: `social` 8, `app` 1, `call_center` 1. 4 have `duplicate_of` → `RPT-B-0001`. 3 have no `dma_id_hint` (`RPT-B-0005`, `RPT-B-0007`, `RPT-B-0009`). 7 have no coordinates. Labels: `bn` 6, `en` 4 | Reports without a hint are located through the gazetteer; duplicates are grouped by rules (a), (b), (c) | All 10 located to `DMA-DHN-003`; the 3 without a hint through the landmark and an alias in the text. 9 supply complaints (`RPT-B-0009` "help dhanmondi water" is `other`) in 3 distinct groups: one social group of 7 (`RPT-B-0001`; 4 joined by rule (a), `RPT-B-0005` and `RPT-B-0006` by rule (b)), `RPT-B-0004` (`app`) and `RPT-B-0007` (`call_center`). Rule (c) joined none. `RPT-B-0003` (English) is in the same group as the Bangla `RPT-B-0001`. U = 2.5, score 0.5, social share 0.8, confidence 0.66, `report_cluster` raised ([B record](../ops/evidence/scenarios/b-03-dhn-003-record.json)). `test_scenario_b_burst_dedup_and_cluster` |
+| Category, `RPT-B-0006` | Text "ধানমন্ডি ২৭ জলাবদ্ধতা না পানি নেই" | `no_water`, not `waterlogging` | `no_water` ([B record](../ops/evidence/scenarios/b-03-dhn-003-record.json)) |
+| Category, `RPT-B-0004` | Text "চাপ একদম কম" | `low_pressure` | `low_pressure` ([B record](../ops/evidence/scenarios/b-03-dhn-003-record.json)) |
+| Category, `RPT-1003` | Text "বেড়িবাধে পানি আসে না পুরো রাত" | `no_water` | `no_water` (`test_category_table`). At the baseline `DMA-GUL-014` has 3 raw supply complaints and 2 distinct ones, because `RPT-1003` joins `RPT-1001` by its explicit link ([baseline queue](../ops/evidence/scenarios/00-queue-baseline.json)) |
+| Category test table | All 10 burst texts and the 5 starter texts | Each text has an expected category, written down with the keyword list before the run | `test_roles.py::test_category_table` holds the 12 distinct texts of the 15 reports (`RPT-B-0001`, `-0002`, `-0008` and `-0010` share one text) with their expected categories; every case passes |
+| Vague location | The text "Mirpur" alone. The gazetteer has "Mirpur 10" (`DMA-MDP-007`) and "Mirpur 12" (`DMA-MDP-019`) but no alias "Mirpur" | `needs_review`; counts toward no DMA | `test_vague_location_mirpur_alone_needs_review`: the report is listed in `unresolved_reports` and counts toward neither Mirpur DMA. No Data_Pack report is vague: the recorded queues list no unresolved report |
+| Wrong language label | `RPT-1010` "Mirpur 10 e shower e pani kom" and `RPT-1020` "Dhanmondi road e matro trickle", both labelled `en` | Detected as `banglish` | Both detected as `banglish` ([validation](../ops/evidence/validation/validation.md)); `test_banglish_detected_despite_en_label` |
 
 `RPT-1010` (2025-11-30T09:00:00Z) and `RPT-1020` (2025-11-28T11:30:00Z) are older than the 24 h window at every `as_of`, so the offline harness exercises them, not the live queue.
 
@@ -339,7 +339,7 @@ Defaults, each listed in `assumptions[]` and documented in [12-data-note.md](12-
 
 **Confidence.** 0.9; × 0.8 when the NRW band is unknown because the Temporal role is unavailable.
 
-**Data_Pack rows this role reads.** Facts from the files. Role outputs: Pending: recorded after the run.
+**Data_Pack rows this role reads.** Facts from the files. Role outputs are in the table after this one.
 
 | Fact | Detail |
 |---|---|
@@ -347,6 +347,19 @@ Defaults, each listed in `assumptions[]` and documented in [12-data-note.md](12-
 | Distance to the DMA centroid | All five sites are within 250 m (roughly 130 m to 240 m by great-circle distance), so all fall in the ≤ 400 m band |
 | DMAs with no critical site | `DMA-BRD-005`, `DMA-MDP-019`, `DMA-MOT-012`, `DMA-UTT-011` |
 | Work orders, 4 rows | All four carry `sla_hours_remaining` (36, 72, 120, 48) and `priority_hint`. Four of the eight DMAs have no work order and take the default |
+
+Recorded outputs at the baseline (2026-12-04, [baseline queue](../ops/evidence/scenarios/00-queue-baseline.json)). The measured distances are 147 m (`SITE-001`), 240 m (`SITE-002`), 129 m (`SITE-004`), 143 m (`SITE-005`) and 188 m (`SITE-003`), all in the ≤ 400 m band. The NRW band comes from the Temporal role. Confidence is 0.9 for every DMA, with the assumption "SLA as supplied" where a work order exists. `test_roles.py::test_impact_criteria_and_defaults` and `test_impact_band_unknown_when_temporal_disabled` pass.
+
+| DMA | `critical_sites` | `population` | `loss_volume` (NRW band, kL/day) | `sla_urgency` | Impact score |
+|---|---|---|---|---|---|
+| `DMA-GUL-014` | 0.8 (clinic) | 0.6885 | 0.3146 (36.9 to 79.2) | 0.8714 | 0.6651 |
+| `DMA-MDP-007` | 0.6 (school) | 0.9016 | 1.0 (149.8 to 200.4) | 0.5829 | 0.772 |
+| `DMA-JTR-002` | 1.0 (hospital) | 0.7705 | 0 (no band) | 0.6686 | 0.6263 |
+| `DMA-DHN-003` | 0.8 (clinic) | 0.5082 | 0 (no band) | 0.2914 | 0.4253 |
+| `DMA-MDP-019` | 0 | 1.0 | 0 | 0 (no work order) | 0.25 |
+| `DMA-UTT-011` | 0 | 0.623 | 0 | 0 (no work order) | 0.1557 |
+| `DMA-BRD-005` | 0 | 0.4754 | 0 | 0 (no work order) | 0.1188 |
+| `DMA-MOT-012` | 0 | 0.1967 | 0 | 0 (no work order) | 0.0492 |
 
 ## 7. The six pattern types
 
@@ -395,9 +408,9 @@ Every role moves rank (AI-01):
 
 ## 9. Validation approach
 
-This section is the method only (AI-08, DLV-04). The thresholds will be fixed before the run. **Results: Pending: recorded after the run.**
+This section gives the method and the results (AI-08, DLV-04). The thresholds were fixed in `config/policy-0.1.0.yaml` before the run; the file has not changed since commit `9565154`. **Results (recorded run, 2026-12-04, commit `1df8b97`):** [validation](../ops/evidence/validation/validation.md), raw output in [validation.json](../ops/evidence/validation/validation.json). `tests/test_validate_offline.py` runs the same harness and passes.
 
-**Harness.** An offline tool, `tools/validate_offline.py`, will run as a one-off container with the Data_Pack mounted read-only. It reads `ground_truth_tag` directly from the Data_Pack CSV files. Nothing in the running system stores the tag (NO-08).
+**Harness.** An offline tool, `tools/validate_offline.py`, runs as a one-off container with the Data_Pack mounted read-only. It reads `ground_truth_tag` directly from the Data_Pack CSV files. Nothing in the running system stores the tag (NO-08).
 
 **Tagged rows.** Eight metric rows carry a tag: five in `samples/dma_metrics.csv`, one in Scenario A and two in Scenario D. Each is evaluated with the evaluation time set to that row's `ts`.
 
@@ -412,27 +425,27 @@ Output: detected vs expected per tagged row, plus the count of patterns raised o
 
 | What is validated | Method | Result |
 |---|---|---|
-| Temporal patterns | The tagged-row comparison above, and the checks in section 3 | Pending: recorded after the run |
-| Holdout (DAT-04) | `samples/holdout_injection.csv` supplies only `dma_id`, `ts`, `night_flow_kl_h`. The test fills `metered_consumption_kl` and `inflow_kl` from the DMA's 2025-12-01 starter row, sets flags `ok`, and documents that. `DMA-BRD-005` (14.2 vs 8.5 kL/h) should raise `night_flow_uplift`. `DMA-UTT-011` (11.1 vs 11.2 kL/h) is the negative control. The holdout is never loaded into the running system | Pending: recorded after the run |
-| Citizen dedup and location | Hide the explicit `duplicate_of` links and the `dma_id_hint` values, then count how many the role recovers, and how many duplicates each of rules (a), (b), (c) found | Pending: recorded after the run |
-| Citizen language (Q-03) | `RPT-1010` and `RPT-1020` must be detected as `banglish` | Pending: recorded after the run |
-| Hydraulic and Impact | They have no ground truth in the Data_Pack. Their evidence is the ablation: the harness recomputes the order with each role's term removed and reports the change (AI-01) | Pending: recorded after the run |
-| Fusion acceptance checks | The scenario checks listed below this table | Pending: recorded after the run |
-| NO-08 guard | The role input type has no `ground_truth_tag` field. A test fails if any module of the running system refers to the tag outside the single line that drops it | Pending: recorded after the run |
-| Data quirks and invalid rows | One test per data quirk (Q-01 to Q-08) and per invalid row (INV-01 to INV-06); see [03-data-and-ingest.md](03-data-and-ingest.md) | Pending: recorded after the run |
+| Temporal patterns | The tagged-row comparison above, and the checks in section 3 | Expected pattern on **8 of 8** tagged rows. No pattern on any of the 224 generated rows, the 8 other untagged rows, or the 4 untagged rows in the 3 days before a `physical_leak_onset` tag. The section 3 checks: see its last column |
+| Holdout (DAT-04) | `samples/holdout_injection.csv` supplies only `dma_id`, `ts`, `night_flow_kl_h`. The test fills `metered_consumption_kl` and `inflow_kl` from the DMA's 2025-12-01 starter row, sets flags `ok`, and documents that. `DMA-BRD-005` (14.2 vs 8.5 kL/h) should raise `night_flow_uplift`. `DMA-UTT-011` (11.1 vs 11.2 kL/h) is the negative control. The holdout is never loaded into the running system | Both completed rows accepted into an in-memory store (`row_origin = upload`), never the running system. Fills used: `DMA-BRD-005` metered 378.0 / inflow 400.0, `DMA-UTT-011` 398.0 / 405.0, from their 2025-12-01 starter rows. `DMA-BRD-005`: `night_flow_uplift` raised, fused rank #3, confidence 0.694. `DMA-UTT-011`: nothing raised, rank #7. `test_holdout_leak_found_and_negative_control_clean` |
+| Citizen dedup and location | Hide the explicit `duplicate_of` links and the `dma_id_hint` values, then count how many the role recovers, and how many duplicates each of rules (a), (b), (c) found | Links recovered: **4 of 5**. The 4 burst links to `RPT-B-0001` were recovered by rule (b). `RPT-1003` → `RPT-1001` was not: `RPT-1001` is a `low_pressure` complaint and `RPT-1003` a `no_water` one, so rule (b) does not join them, and rule (c) did not join them either. Duplicates per rule with the links visible: (a) 5, (b) 2, (c) 0; hidden: (b) 6, (c) 0. Hints recovered: **12 of 12** (0 to review, 0 to another DMA). `test_citizen_recovery_and_language` |
+| Citizen language (Q-03) | `RPT-1010` and `RPT-1020` must be detected as `banglish` | Both detected as `banglish` (label `en`). The detected language differs from the supplied label on 3 of the 15 reports |
+| Hydraulic and Impact | They have no ground truth in the Data_Pack. Their evidence is the ablation: the harness recomputes the order with each role's term removed and reports the change (AI-01) | Every role changes the order in at least one state. Baseline: removing Hydraulic or Citizen swaps `DMA-GUL-014` and `DMA-MDP-007` (the two crew slots go to the same DMAs in the other order); removing Impact swaps `DMA-JTR-002` and `DMA-DHN-003`; removing Temporal changes no position, although it lowers scores by up to 35.0. After B and C: removing Temporal or Impact swaps the top two; removing Citizen swaps `DMA-DHN-003` and `DMA-JTR-002`; removing Hydraulic changes no position. `test_every_role_moves_the_order_somewhere`, `test_fusion.py::test_all_roles_affect_rank` |
+| Fusion acceptance checks | The scenario checks listed below this table | All met; see the last column of the next table |
+| NO-08 guard | The role input type has no `ground_truth_tag` field. A test fails if any module of the running system refers to the tag outside the single line that drops it | Pass: `test_ingest.py::test_ground_truth_tag_only_named_where_it_is_dropped` (exactly one literal, in `nrw/ingest/entities.py`), `test_ground_truth_tag_never_stored`, `test_skeleton.py::test_intelligence_rejects_ground_truth_tag` (the model service refuses the field with 422), `test_validate_offline.py::test_harness_is_outside_the_running_system` |
+| Data quirks and invalid rows | One test per data quirk (Q-01 to Q-08) and per invalid row (INV-01 to INV-06); see [03-data-and-ingest.md](03-data-and-ingest.md) | All pass (list in [03-data-and-ingest.md](03-data-and-ingest.md), section 13). Recorded run of `invalid_ingest.csv`: 0 accepted, 6 rejected with the expected reason codes ([response](../ops/evidence/ingest/01-invalid-ingest-response.json)) |
 
 With the holdout fills, both rows still keep night flow below `inflow_kl / 24` (RDM-06): 14.2 is below 400.0 / 24, and 11.1 is below 405.0 / 24.
 
-Fusion acceptance checks. These describe behaviour to check, not values. The rules they refer to are in [05-fusion-and-ranking.md](05-fusion-and-ranking.md); the replays are in [09-scenarios-and-demo.md](09-scenarios-and-demo.md).
+Fusion acceptance checks. These describe behaviour to check, not values; the last column is what the recorded run showed (2026-12-04). Each check is also an automated test in `tests/test_scenarios.py` and `tests/test_fusion.py`, and all of them pass. The rules they refer to are in [05-fusion-and-ranking.md](05-fusion-and-ranking.md); the replays are in [09-scenarios-and-demo.md](09-scenarios-and-demo.md).
 
-| Scenario | Check |
-|---|---|
-| A | `billing_artifact` is raised for `DMA-JTR-002`, while `WO-9155` and the hospital still count toward rank |
-| B | `report_vs_scada_conflict` for `DMA-DHN-003` and for no other DMA; next step `verify`; confidence not above the conflict cap |
-| C | `DMA-GUL-014` and `DMA-MDP-007` are degraded and capped; `DMA-DHN-003` is untouched |
-| D | Both `demand_surge` and `night_flow_uplift` are reported |
-| E | No `night_flow_uplift` on the normalised row |
-| All | No DMA with a gap, a degraded feed or missing data is ever in the high confidence band |
+| Scenario | Check | Result (recorded run) |
+|---|---|---|
+| A | `billing_artifact` is raised for `DMA-JTR-002`, while `WO-9155` and the hospital still count toward rank | `billing_artifact` on `DMA-JTR-002`; its score stays 19.36 (rank #3) because `sla_urgency` 0.6686 and `critical_sites` 1.0 still count; confidence 0.567, review required, next step `dma_review` ([A queue](../ops/evidence/scenarios/a-03-queue.txt)) |
+| B | `report_vs_scada_conflict` for `DMA-DHN-003` and for no other DMA; next step `verify`; confidence not above the conflict cap | Conflict on `DMA-DHN-003` only; next step `verify`; confidence 0.55; Hydraulic confidence used 0.45 instead of 0.9 ([B queue](../ops/evidence/scenarios/b-02-queue.txt), [record](../ops/evidence/scenarios/b-03-dhn-003-record.json)) |
+| C | `DMA-GUL-014` and `DMA-MDP-007` are degraded and capped; `DMA-DHN-003` is untouched | `DMA-GUL-014` 0.60, frozen at 14:32Z; `DMA-MDP-007` 0.40, frozen at 10:05Z; `DMA-DHN-003` not degraded, 0.797 as at the baseline ([C queue](../ops/evidence/scenarios/c-02-queue.txt)) |
+| D | Both `demand_surge` and `night_flow_uplift` are reported | `DMA-MDP-007` shows `night_flow_uplift`, `demand_surge`, `pressure_event` and `long_open_work_order` ([D queue](../ops/evidence/scenarios/d-03-queue.txt)) |
+| E | No `night_flow_uplift` on the normalised row | `DMA-GUL-014` raises only `pressure_event`; score 24.05, rank #2 ([queue after E](../ops/evidence/flows/1-07-queue-after-e.txt)) |
+| All | No DMA with a gap, a degraded feed or missing data is ever in the high confidence band | `test_fusion.py::test_no_high_band_with_gap_degraded_or_late` passes. In the recorded run such items were low or medium: Scenario C 0.60 and 0.40, Citizen role down at most 0.70 ([queue](../ops/evidence/resilience/13-queue-role-down.txt)), fallback 0.30 |
 
 ## 10. Reproducibility and versions
 
@@ -460,4 +473,4 @@ Fusion acceptance checks. These describe behaviour to check, not values. The rul
 - **Report cluster threshold.** A burst of reposts can stay below the cluster threshold after dedup. The fusion conflict rule therefore also accepts a raw-count spike; see [05-fusion-and-ranking.md](05-fusion-and-ranking.md).
 - **SLA.** `sla_hours_remaining` is used as supplied (**Open**, section 6).
 - **False positives.** Billing spikes, demand surges, duplicated or viral reports, a stale or offline sensor and the flat synthetic baseline can all produce a flag that is not a physical loss. They are documented in [14-assumptions-and-limitations.md](14-assumptions-and-limitations.md).
-- **Time pressure.** If the build runs short, the ablation run, the holdout test, dedup rule (c) and the CUSUM are on the cut list in [16-build-plan.md](16-build-plan.md). The percentage deviation alone still raises `night_flow_uplift`, and rules (a) and (b) still cover the partial `duplicate_of` links.
+- **Time pressure.** The ablation run, the holdout test, dedup rule (c) and the CUSUM were on the cut list in [16-build-plan.md](16-build-plan.md). None was cut: all four were built and run (section 9). Rule (c) joined no report on this data, with or without the explicit links.

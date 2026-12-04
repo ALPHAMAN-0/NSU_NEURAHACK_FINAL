@@ -109,7 +109,7 @@ The Temporal role compares each day with a baseline made from the 28 daily rows 
 
 **Decision** (data design, no separate ADR): a 28-day window, a stable shape and anchoring on the first starter row. CLAUDE.md asks only for a meaningful, clearly labelled window (DAT-06). The reference card in CLAUDE.md uses a "28d baseline", which is why 28 days was chosen.
 
-**Open:** the exact noise distribution is not fixed in the design. It will be recorded with the `generator_version`.
+**Resolved during the build:** the noise is Gaussian, with a standard deviation of 1.5 % for metered consumption, 2 % for night flow and 5 % for the apparent loss added on top of metered consumption, each clipped at 3 standard deviations. It is recorded in `tools/generate_history.py` with `generator_version` `gen-0.1.0`.
 
 ### 3.3 Anchor rows
 
@@ -132,20 +132,20 @@ For the five DMAs with one starter day, the anchor row is also the only observed
 
 | Item | Value |
 |---|---|
-| Location | `data/generated/dma_metrics_history.csv`. It will be committed to the repository so that it can be inspected, and copied into the image |
+| Location | `data/generated/dma_metrics_history.csv`. It is committed to the repository so that it can be inspected, and copied into the image |
 | Grain | One row per DMA per day |
 | Natural key | (`dma_id`, `ts`), the same key as every metrics row |
-| Columns | The `dma_metrics` schema fields `dma_id`, `ts`, `metered_consumption_kl`, `night_flow_kl_h`, `inflow_kl`, `data_quality_flags`, plus `generator_version` |
+| Columns | The `dma_metrics` schema fields `dma_id`, `ts`, `metered_consumption_kl`, `night_flow_kl_h`, `inflow_kl`, `data_quality_flags`, plus `generator_version` and a `row_origin` column with the value `generated`. That column is a visible label for a reader of the file; ingest does not trust it and sets `row_origin` from the file's location |
 | Units | As in the Data_Pack: kL per day for consumption and inflow, kL/h for night flow |
 | Validation | Loaded through the same validator as every other file, against the unmodified `dma_metrics` schema |
 | Load | Part of the baseline load, after the starter files |
 
 ### 3.5 Labelling
 
-- Every generated row will be stored with `row_origin = generated` and its `generator_version` (DAT-07). **Decision:** the label is an extension field, not a sixth `data_quality_flags` token; see [ADR 0010](adr/0010-row-origin-label-for-generated-rows.md).
+- Every generated row is stored with `row_origin = generated` and its `generator_version` (DAT-07). **Decision:** the label is an extension field, not a sixth `data_quality_flags` token; see [ADR 0010](adr/0010-row-origin-label-for-generated-rows.md).
 - `row_origin` is set from where the file came from, never from the file's content. A file cannot label itself as starter data.
 - Evidence text will always state the baseline mix from the rows actually used and name any excluded row. Example for `DMA-GUL-014` on 2025-12-01: "28-day baseline: 25 generated days + 3 starter days". For the five single-day DMAs on 2025-12-01, all 28 baseline days are generated.
-- Generated days will be marked in the operator UI ([07-operator-ui.md](07-operator-ui.md)).
+- Generated days are marked in the operator UI: the daily-rows table of the DMA page marks them "G = generated history (labelled)" ([07-operator-ui.md](07-operator-ui.md)).
 - The share of generated rows in a baseline lowers the Temporal role's confidence ([04-intelligence-roles.md](04-intelligence-roles.md)).
 
 ### 3.6 Reproducibility and run record
@@ -164,7 +164,7 @@ The generator ran with `python tools/generate_history.py`; it checks its own out
 | Test: stored starter rows equal the Data_Pack files (NO-11) | Must hold | Passes (`tests/test_ingest.py::test_starter_rows_stored_unchanged`) |
 | Deviation of `DMA-GUL-014` on 2025-12-01 against its baseline | Expected close to +18 % (21.5 kL/h against an anchor of 18.2 kL/h) | +18.1 % against a baseline median of 18.2 kL/h (25 generated days + 3 starter days); CUSUM alarm, 3 days rising ([baseline queue](../ops/evidence/scenarios/00-queue-baseline.json)) |
 
-Roles and fusion contain no randomness, so the generator seed is the only random input in the design. Thresholds are fixed before the validation run; any change made after seeing results will be recorded ([04-intelligence-roles.md](04-intelligence-roles.md)).
+Roles and fusion contain no randomness, so the generator seed is the only random input in the design. Thresholds are fixed before the validation run; any change made after seeing results will be recorded ([04-intelligence-roles.md](04-intelligence-roles.md)). None was made: `config/policy-0.1.0.yaml` has not changed since commit `9565154`, which is earlier than the validation run (commit `1df8b97`).
 
 ## 4. What we add, part 2: the generated feed-restored file
 
@@ -174,14 +174,14 @@ CLAUDE.md asks, where possible, for an end-to-end flow that ends with "recover" 
 |---|---|
 | Location | `data/generated/scenario_c_restore/pressure_feed_status.json` |
 | Made by | This project. It is a fixed document with no random part |
-| Shape | The same as the Scenario C file. Planned to be valid against the unmodified `pressure_feed_status` schema |
+| Shape | The same as the Scenario C file. Valid against the unmodified `pressure_feed_status` schema (result below) |
 | Content | All three sensors `live` with `last_live_at` 2025-12-01T19:00:00Z. Flags `ok` for `DMA-GUL-014` and `DMA-MDP-007`, effective 19:00Z. `global_ingest_status` `ok`. No metric values |
 | Label | `row_origin = generated_restore` |
 | How it is applied | `nrwctl replay c-restore`, through the same ingest path as Scenario C |
 | Effect on the data clock | Its latest timestamp is 2025-12-01T19:00:00Z, one hour after the Scenario C flag time. The data clock moves to that time |
 | Designed effect | The two degraded DMAs are scored at the data clock again, the rank freeze ends, and confidence is restored ([05-fusion-and-ranking.md](05-fusion-and-ranking.md), [10-resilience.md](10-resilience.md)) |
 
-Planned content:
+Content of the committed file. It also carries a `_note` field that says it is generated and not part of the Data_Pack; the schema allows `_note`.
 
 ```json
 {
@@ -214,7 +214,7 @@ Every event the system reacts to therefore comes from an organiser file.
 
 ## 5. How the holdout file is completed for the offline test (DAT-04)
 
-`samples/holdout_injection.csv` has 2 rows and 5 columns: `dma_id`, `ts`, `night_flow_kl_h`, `ground_truth_tag`, `notes_for_team_validation`. The `dma_metrics` schema also requires `metered_consumption_kl` and `data_quality_flags`, so a holdout row is a partial input. The planned test completes it as follows.
+`samples/holdout_injection.csv` has 2 rows and 5 columns: `dma_id`, `ts`, `night_flow_kl_h`, `ground_truth_tag`, `notes_for_team_validation`. The `dma_metrics` schema also requires `metered_consumption_kl` and `data_quality_flags`, so a holdout row is a partial input. The test completes it as follows.
 
 | Field | `DMA-BRD-005` | `DMA-UTT-011` | Source |
 |---|---|---|---|
@@ -231,15 +231,15 @@ Every event the system reacts to therefore comes from an organiser file.
 - Each row is evaluated with the evaluation time set to its own `ts`.
 - Expected behaviour: `DMA-BRD-005` (14.2 kL/h against 8.5 kL/h on its starter day) should raise `night_flow_uplift`. `DMA-UTT-011` (11.1 against 11.2) is the negative control and should raise nothing.
 - Limit of this completion: the copied values keep apparent loss the same as on the day before. The test therefore exercises the night-flow signal only.
-- Result: Pending: recorded after the run. The holdout test is optional (DAT-04) and is on the cut list in [16-build-plan.md](16-build-plan.md).
+- Result (recorded run, 2026-12-04): the test was kept and run; it was on the cut list in [16-build-plan.md](16-build-plan.md) because it is optional (DAT-04). Both completed rows were accepted (0 rejected) into an in-memory store with `row_origin = upload`, never into the running system, and both keep RDM-06. `DMA-BRD-005` raised `night_flow_uplift` (fused rank #3, confidence 0.694). `DMA-UTT-011` raised nothing (rank #7) ([validation](../ops/evidence/validation/validation.md), section 2). `tests/test_validate_offline.py::test_holdout_leak_found_and_negative_control_clean` passes.
 
 ## 6. What we never do
 
 | Rule | How the design keeps it | IDs |
 |---|---|---|
-| Never edit a starter row | `Data_Pack/` is mounted read-only. The generator writes only under `data/generated/`. Generated dates never overlap starter or scenario dates. At ingest, a row that has the key of a stored row but different values is rejected as `conflicting_duplicate`. A flags-only overlay (Scenario C) never changes a stored metric value. A planned test compares the stored starter rows with the Data_Pack files | NO-11, DAT-07 |
-| Never use `ground_truth_tag` in the running system | Ingest removes the column and stores it nowhere; only a count per batch is logged. The role input type has no such field. A planned test fails if any module of the running system refers to it outside the single line that drops it. Only the offline harness reads it, straight from the Data_Pack files. **Decision:** [ADR 0011](adr/0011-ground-truth-tag-dropped-at-ingest.md) | NO-08, CNV-02 |
-| Never read a zone code as a place | Zone codes are stored and shown as supplied and are never expanded into a place name. The pack itself shows why: `DMA-GUL-014` has zone code `GUL` and the name "Mohammadpur Beribadh". The planned map has no basemap and is labelled "synthetic coordinates" | RDM-01 |
+| Never edit a starter row | `Data_Pack/` is mounted read-only. The generator writes only under `data/generated/`. Generated dates never overlap starter or scenario dates. At ingest, a row that has the key of a stored row but different values is rejected as `conflicting_duplicate`. A flags-only overlay (Scenario C) never changes a stored metric value. A test compares the stored starter rows with the Data_Pack files (`test_ingest.py::test_starter_rows_stored_unchanged`, and the replay tests listed in [03-data-and-ingest.md](03-data-and-ingest.md), section 13; all pass) | NO-11, DAT-07 |
+| Never use `ground_truth_tag` in the running system | Ingest removes the column and stores it nowhere; only a count per batch is logged. The role input type has no such field. A test fails if any module of the running system refers to it outside the single line that drops it (`test_ingest.py::test_ground_truth_tag_only_named_where_it_is_dropped`, passes). Only the offline harness reads it, straight from the Data_Pack files. **Decision:** [ADR 0011](adr/0011-ground-truth-tag-dropped-at-ingest.md) | NO-08, CNV-02 |
+| Never read a zone code as a place | Zone codes are stored and shown as supplied and are never expanded into a place name. The pack itself shows why: `DMA-GUL-014` has zone code `GUL` and the name "Mohammadpur Beribadh". The map has no basemap and is labelled "synthetic coordinates" | RDM-01 |
 
 ## 7. Assumptions
 
@@ -283,7 +283,7 @@ Reasons: the coordinates in the pack are synthetic, so real map data would sugge
 1. **The baseline is synthetic and flat by construction.** A percentage deviation is measured against an assumed-stable history with no weekly pattern and no seasonality. It is not a deviation from observed behaviour.
 2. **Five DMAs have a single observed day.** Their whole baseline is generated and anchored on that same day. The design cannot show whether that day was itself unusual.
 3. **Three DMAs have four observed days.** Their history is anchored on the first of them, which is treated as a normal day.
-4. **Validation shows consistency, not field accuracy.** The planned offline checks show that the rules agree with the tags in a small synthetic pack. With eight tagged metrics rows and two holdout rows, they say nothing about accuracy on a real network.
+4. **Validation shows consistency, not field accuracy.** The offline checks show that the rules agree with the tags in a small synthetic pack (8 of 8 tagged rows, holdout as expected; [validation](../ops/evidence/validation/validation.md)). With eight tagged metrics rows and two holdout rows, they say nothing about accuracy on a real network.
 5. **Noise levels are initial values.** They were chosen to keep the history stable, not taken from a real network.
 6. **Two roles have no ground truth in the pack.** The Hydraulic and Impact roles are checked by an ablation and by acceptance checks only ([04-intelligence-roles.md](04-intelligence-roles.md)).
 7. **Coverage is partial.** A DMA without a pressure sensor has its confidence capped below the high band ([05-fusion-and-ranking.md](05-fusion-and-ranking.md)). Crew data covers one night only.
@@ -305,6 +305,6 @@ A false positive here is an alert that looks like a suspected loss but has anoth
 | Stale or offline sensor | Scenario C: `SNS-GUL-14A` `stale` (last live 14:32Z), `SNS-MDP-07B` `offline` (last live 10:05Z), `SNS-DHN-03` `live`; flags-only overlays for `DMA-GUL-014` and `DMA-MDP-007` | An old reading can be mistaken for a current one, in either direction | Per-DMA degraded mode: the rank is frozen, confidence is capped below the high band, the item needs human review, and the last known readings are shown with their own timestamps (RES-06, NO-04). `DMA-DHN-003` is not affected. **Decision:** [ADR 0014](adr/0014-rank-freeze-score-as-of-freeze-time.md) |
 | Synthetic flat baseline | The 224 generated rows (section 3) | A real network has weekday and seasonal changes. Against a flat history, such a normal change would look like a deviation | The generated share lowers the Temporal role's confidence. Evidence text states the baseline mix. Generated days are marked in the UI. The limit is stated in section 10 |
 
-In the application, the NRW analyst will be able to mark an alert as a false positive with a reason (`billing_spike`, `demand_surge`, `duplicate_reports`, `sensor_or_data_fault`, `other`). The mark is recorded in the audit history ([06-case-workflow.md](06-case-workflow.md)).
+In the application, the NRW analyst can mark an alert as a false positive with a reason (`billing_spike`, `demand_surge`, `duplicate_reports`, `sensor_or_data_fault`, `other`). The mark is recorded in the audit history and changes no score ([06-case-workflow.md](06-case-workflow.md)). Tests: `test_api.py::test_analyst_review_changes_nothing` and `test_ui.py::test_analyst_review_through_form_changes_no_score` pass. The recorded run did not include a false-positive mark.
 
 No system text presents any of these cases as a finding. The wording is "suspected loss", "needs verification" and "unusual pattern". The human review boundaries are in [13-responsible-design-note.md](13-responsible-design-note.md), and the full list of limitations is in [14-assumptions-and-limitations.md](14-assumptions-and-limitations.md).

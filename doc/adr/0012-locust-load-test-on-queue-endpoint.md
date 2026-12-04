@@ -29,7 +29,7 @@ Reported per step: requests per second, p50 / p95 / p99 latency, error count and
 
 No latency target is set, because CLAUDE.md asks for reported numbers, not a threshold. An optional extra run with the model service stopped is planned.
 
-Results: Pending: recorded after the run.
+Results (recorded run, 2026-12-04, commit `1df8b97`): p95 12.5 / 15.2 / 13.9 ms and 0 errors at 10 / 25 / 50 users; the extra run with the model service stopped also had 0 errors. Full tables in [steps.md](../../ops/evidence/loadtest/steps.md) and [model-down/steps.md](../../ops/evidence/loadtest/model-down/steps.md).
 
 ## Alternatives Considered
 

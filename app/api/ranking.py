@@ -67,6 +67,7 @@ class Snapshot:
             "computed_at": self.computed_at,
             "age_seconds": round(self.age_seconds(), 3),
             "queue": [a.to_dict() for a in self.assessments],
+            "names": self.names(),
             "summary": self.summary(),
         }
 
@@ -78,6 +79,15 @@ class Snapshot:
             "conflicted": sum(1 for a in self.assessments if a.conflicts),
             "top_dma_id": self.assessments[0].dma_id if self.assessments else "",
         }
+
+    def names(self) -> dict[str, str]:
+        """DMA id -> human name, so the queue can label every row.
+
+        The names live in the master table, so the UI needs one extra
+        query rather than a lookup per row.
+        """
+        rows = storage.query("SELECT dma_id, name FROM dma_master")
+        return {r["dma_id"]: r["name"] or "" for r in rows}
 
 
 class RankingService:

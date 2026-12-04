@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NRW Command Platform</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">NRW</span>
+    <div>
+      <div class="brand-title">Water Loss &amp; Leak Prioritisation</div>
+      <div class="brand-sub" id="brand-sub">Control room &middot; Dhaka zone</div>
+    </div>
+  </div>
+
+  <div class="topbar-status">
+    <div class="mode-badge" id="mode-badge" title="Which path produced the ranking">
+      <span class="mode-dot"></span><span id="mode-text">connecting</span>
+    </div>
+    <div class="clock" id="platform-clock">&mdash;</div>
+    <button class="btn btn-ghost" id="btn-refresh" title="Recompute the ranking now">Refresh</button>
+  </div>
+</header>
+
+<div class="banner" id="mode-banner" hidden></div>
+
+<nav class="tabs" role="tablist">
+  <button class="tab is-active" data-view="queue" role="tab">Queue</button>
+  <button class="tab" data-view="map" role="tab">Map</button>
+  <button class="tab" data-view="cases" role="tab">Cases</button>
+  <button class="tab" data-view="scenarios" role="tab">Scenarios</button>
+  <button class="tab" data-view="observability" role="tab">Health</button>
+</nav>
+
+<main>
+  <!-- ================= QUEUE ================= -->
+  <section class="view is-active" id="view-queue">
+    <div class="view-head">
+      <h1>Ranked investigation queue</h1>
+      <p class="view-sub">
+        Ordered by <strong>priority</strong> &mdash; how worth investigating this DMA is.
+        <strong>Confidence</strong> is a separate number: it gates whether a case can be
+        dispatched automatically. A high-priority, low-confidence item needs a person.
+      </p>
+    </div>
+
+    <div class="queue-layout">
+      <div class="queue-list" id="queue-list">
+        <div class="loading">Loading the queue&hellip;</div>
+      </div>
+
+      <aside class="drawer" id="drawer">
+        <div class="drawer-empty">
+          <p>Select a DMA to inspect its evidence.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= MAP ================= -->
+  <section class="view" id="view-map">
+    <div class="view-head">
+      <h1>DMA map</h1>
+      <p class="view-sub">
+        Boundary polygons from the Data_Pack, shaded by priority score. Click a DMA to
+        open its evidence.
+      </p>
+    </div>
+    <div class="map-layout">
+      <div class="map-wrap">
+        <svg id="map-svg" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="map-legend">
+          <span class="legend-title">Priority</span>
+          <span class="legend-bar"></span>
+          <span class="legend-min">low</span>
+          <span class="legend-max">high</span>
+          <span class="legend-note">Only 2 of 8 DMAs have polygons in the starter pack.</span>
+        </div>
+      </div>
+      <aside class="drawer" id="map-drawer">
+        <div class="drawer-empty"><p>Click a DMA on the map.</p></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= CASES ================= -->
+  <section class="view" id="view-cases">
+    <div class="view-head">
+      <h1>Cases</h1>
+      <p class="view-sub">
+        Every case has an owner and a status. Nothing is dispatched automatically: a
+        person opens, assigns and closes.
+      </p>
+    </div>
+    <div class="cases-layout">
+      <div class="cases-list" id="cases-list">
+        <div class="loading">Loading cases&hellip;</div>
+      </div>
+      <aside class="drawer" id="case-drawer">
+        <div class="drawer-empty"><p>Select a case to see its audit trail.</p></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= SCENARIOS ================= -->
+  <section class="view" id="view-scenarios">
+    <div class="view-head">
+      <h1>Scenario replay</h1>
+      <p class="view-sub">
+        The judge picks B (report flood) or C (stale pressure). Both replay against the
+        same baseline, and the overlays can be removed again.
+      </p>
+    </div>
+    <div class="scenario-grid" id="scenario-grid"></div>
+    <div class="scenario-result" id="scenario-result" hidden></div>
+  </section>
+
+  <!-- ================= OBSERVABILITY ================= -->
+  <section class="view" id="view-observability">
+    <div class="view-head">
+      <h1>Health &amp; observability</h1>
+      <p class="view-sub">What the platform can see about itself.</p>
+    </div>
+    <div class="obs-grid" id="obs-grid"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

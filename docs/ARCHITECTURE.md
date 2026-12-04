@@ -454,7 +454,7 @@ rewards a working queue with visible factors, evidence and audit — not compone
 architecture — and a Vite/npm toolchain is pure demo-day risk against C9.
 
 Files: `app/web/index.html`, `app/web/app.css`, `app/web/app.js`. Two gates
-guard it: `app.web.verify_ui` (87 checks — asset wiring, DOM ids, the endpoint
+guard it: `app.web.verify_ui` (89 checks — asset wiring, DOM ids, the endpoint
 contract, every payload field the UI renders) and `app.web.verify_browser`
 (30 checks — a real Chromium drives the whole operator path and any console
 error fails the run).
@@ -465,8 +465,9 @@ Five tabs (`data-view` in `app/web/index.html`):
    channels, the `review_required` pill, per-role factor bars, next step.
    Clicking a row opens the **evidence drawer**: the four roles with
    `score × weight = contribution`, the alternatives that were considered and
-   rejected, the review reason, and the Bangla operator alert — every claim
-   built from a stored measurement by template, never generated.
+   rejected, the review reason, what the machine did **not** decide, and the
+   Bangla operator alert — every claim built from a stored measurement by
+   template, never generated.
 2. **Map** — SVG from `dma_boundaries.geojson` (polygons for the 2 DMAs that
    have them) **plus centre markers for all 8**, with critical-site pins.
 3. **Cases** — list, detail, assign, acknowledge, escalate, resolve, close;
@@ -628,14 +629,14 @@ measured output is the acceptance criterion.
 |---|---|---|---|
 | **1** | Extension generator | `app.ingest.verify_phase1` | 23/23 |
 | **2** | Strict ingest + reject log + SQLite | (same gate) | 23/23 |
-| **3** | 4 roles + fusion policy | `app.fusion.verify_fusion` | 23/23 |
+| **3** | 4 roles + fusion policy | `app.fusion.verify_fusion` | 25/25 |
 | **4** | NLP role + lexicon | `app.roles.verify_nlp` | 14/14 |
 | **5** | API + case workflow + scenario replay | `app.api.verify_api` | 72/72 |
-| **6** | Operator UI | `app.web.verify_ui` · `app.web.verify_browser` | 87/87 · 30/30 |
+| **6** | Operator UI | `app.web.verify_ui` · `app.web.verify_browser` | 89/89 · 30/30 |
 | **7** | Resilience demonstration | `app.resilience.verify_resilience` | 42/42 |
 | **8** | Load test + deployment artefacts + docs | (measured, not gated) | 600 requests, 0 errors |
 
-**291 checks in total, all passing.**
+**295 checks in total, all passing.**
 
 **Gate discipline:** phase N+1 did not start until phase N's gate passed. The
 UI was not started until ranking and confidence caps were correct — cosmetics

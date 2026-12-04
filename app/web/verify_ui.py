@@ -218,6 +218,7 @@ def main() -> int:
         for field in (
             "dma_id", "rank", "priority_score", "confidence", "next_step",
             "review_required", "degraded", "conflicts", "alternatives",
+            "human_decisions",
             "factor_breakdown", "evidence", "risk_patterns", "suggested_owner_role",
             "alert_bn", "alert_en", "review_reason", "data_state",
         ):
@@ -229,6 +230,10 @@ def main() -> int:
         check(
             all("label" in e and "value" in e for e in first["evidence"]),
             "each evidence item carries a label and a value",
+        )
+        check(
+            len(first["human_decisions"]) > 0,
+            "the assessment states what was left for a person to decide",
         )
     check("mode" in payload, "the queue response carries its mode")
     check("note" in payload, "the queue response carries a note")

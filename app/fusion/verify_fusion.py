@@ -227,6 +227,16 @@ def main() -> int:
         "alternative explanations are offered",
         f"{len(dhn.alternatives)} alternatives",
     )
+    check(
+        len(dhn.human_decisions) > 0,
+        "the assessment states what was left for a person to decide",
+        f"{len(dhn.human_decisions)} decisions",
+    )
+    check(
+        any("side" in d for d in dhn.human_decisions),
+        "a conflicted assessment says the platform refuses to pick a side",
+        "; ".join(dhn.human_decisions[:1]),
+    )
     print()
 
     # -- 6: Scenario C (stale feed) ----------------------------------------

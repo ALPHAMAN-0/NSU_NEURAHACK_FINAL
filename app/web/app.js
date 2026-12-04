@@ -363,6 +363,20 @@
       });
     }
 
+    // -- what the machine did NOT decide -------------------------------------
+    if (a.human_decisions && a.human_decisions.length) {
+      drawer.appendChild(el("h3", { text: "Decided by a person, not by the platform" }));
+      drawer.appendChild(el("p", {
+        class: "small faint",
+        text: "These parts of the judgement were never the platform's to make. It ranks, explains and holds — a person acts.",
+      }));
+      const list = el("ul", { class: "human-decisions" });
+      a.human_decisions.forEach((d) => {
+        list.appendChild(el("li", { text: d }));
+      });
+      drawer.appendChild(list);
+    }
+
     // -- the metric series --------------------------------------------------
     const series = detail.series || [];
     if (series.length) {

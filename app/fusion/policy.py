@@ -209,6 +209,54 @@ def _alternatives(
     return alts
 
 
+def _human_decisions(
+    signals: list[RoleSignal],
+    conflict: bool,
+    degraded_roles: list[str],
+    next_step: str,
+) -> list[str]:
+    """What the platform did NOT decide, and left to a person.
+
+    This is the machine/human boundary, written out. It is shown in the
+    evidence drawer so the operator can see, before acting, exactly which
+    parts of the judgement were never the platform's to make.
+
+    The platform never dispatches a crew, never authorises an excavation and
+    never rules on a citizen complaint being about this DMA. Those are
+    decisions, and they belong to people. Listing them is a way of saying
+    so on screen rather than only in a policy document.
+    """
+    decisions: list[str] = [
+        "Whether to send a crew to this DMA, and which one",
+        "Whether a complaint cluster is about this DMA's mains or a single "
+        "service line",
+        "Whether an apparent loss is a physical leak or a billing artefact",
+    ]
+
+    if conflict:
+        decisions.append(
+            "Which reading of a disputed signal to act on -- the platform "
+            "refuses to pick a side"
+        )
+    if degraded_roles:
+        decisions.append(
+            "Whether to accept an assessment that rests on partial evidence: "
+            + ", ".join(degraded_roles)
+            + " could not see its data"
+        )
+    if next_step in ("verify_first", "manual_review", "meter_audit"):
+        decisions.append(
+            "Whether the suggested next step is proportionate, or whether a "
+            "different check is wanted first"
+        )
+    if any(s.role == "impact_ranker" for s in signals):
+        decisions.append(
+            "Whether a critical site nearby justifies displacing another DMA "
+            "from the queue"
+        )
+    return decisions
+
+
 def _alerts(signals: list[RoleSignal], conflicts: list[str]) -> tuple[str, str]:
     """Short operator-facing alert lines in Bangla and English."""
     by_role = {s.role: s for s in signals}
@@ -482,7 +530,9 @@ def fuse_dma(dma_id: str) -> FusedAssessment:
         next_step_reason=next_step_reason,
         suggested_owner_role=owner,
         alternatives=_alternatives(signals),
-        human_decisions=[],
+        human_decisions=_human_decisions(
+            signals, conflict, degraded_roles, next_step
+        ),
         alert_bn=alert_bn,
         alert_en=alert_en,
     )

@@ -670,7 +670,28 @@ rejected, the review reason, what the machine did **not** decide, and the
 Bangla operator alert — every claim built from a stored measurement by
 template.
 
-Two gates guard the UI: `app.web.verify_ui` (87 checks — asset wiring, DOM
+The drawer's **"Decided by a person, not by the platform"** block is the
+machine/human boundary written on screen. It is generated per assessment by
+`app/fusion/policy.py:_human_decisions()`, and it changes with the state of
+the assessment:
+
+- always — whether to send a crew and which one; whether a complaint cluster
+  is about the DMA's mains or one service line; whether an apparent loss is a
+  physical leak or a billing artefact;
+- on **conflict** — which reading of a disputed signal to act on ("the
+  platform refuses to pick a side");
+- on **degradation** — whether to accept an assessment that rests on partial
+  evidence, naming the roles that could not see their data;
+- on a **conservative next step** (`verify_first`, `manual_review`,
+  `meter_audit`) — whether that step is proportionate or a different check is
+  wanted first;
+- always, when `impact_ranker` contributed — whether a critical site nearby
+  justifies displacing another DMA from the queue.
+
+The platform ranks, explains and holds. It does not dispatch. This block is
+where that promise stops being a slogan and becomes a list.
+
+Two gates guard the UI: `app.web.verify_ui` (89 checks — asset wiring, DOM
 ids, the endpoint contract, every payload field the UI renders) and
 `app.web.verify_browser` (30 checks — a **real Chromium** drives the whole
 operator path, and any console error fails the run).
@@ -815,14 +836,14 @@ Run **every** gate:
 | Gate | Checks | What it proves |
 |---|---:|---|
 | `app.ingest.verify_phase1` | 23 | Schema validation, referential integrity, the reject log, the generated history's invariants |
-| `app.fusion.verify_fusion` | 23 | The policy: weights, conflict detection, confidence caps, the review gate |
+| `app.fusion.verify_fusion` | 25 | The policy: weights, conflict detection, confidence caps, the review gate |
 | `app.roles.verify_nlp` | 14 | Symptom classification, landmark resolution, deduplication |
 | `app.api.verify_api` | 72 | Every endpoint, the case workflow's legal **and illegal** transitions, scenario replay and reset |
-| `app.web.verify_ui` | 87 | Asset wiring, DOM ids, the endpoint contract, every payload field the UI renders |
+| `app.web.verify_ui` | 89 | Asset wiring, DOM ids, the endpoint contract, every payload field the UI renders |
 | `app.web.verify_browser` | 30 | A real Chromium drives the whole operator path; any console error fails the run |
 | `app.resilience.verify_resilience` | 42 | All five failure conditions induced on a live database and measured, with a no-residue proof |
 
-**291 checks. All passing.**
+**295 checks. All passing.**
 
 The browser gate needs Chromium:
 

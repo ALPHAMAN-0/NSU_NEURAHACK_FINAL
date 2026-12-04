@@ -109,10 +109,10 @@ a description. Run them all:
 | Gate | Checks | What it proves |
 |---|---:|---|
 | `app.ingest.verify_phase1` | 23 | Schema validation, referential integrity, the reject log, the generated history's invariants |
-| `app.fusion.verify_fusion` | 23 | The policy: weights, conflict detection, confidence caps, the review gate |
+| `app.fusion.verify_fusion` | 25 | The policy: weights, conflict detection, confidence caps, the review gate |
 | `app.roles.verify_nlp` | 14 | Symptom classification, landmark resolution, deduplication |
 | `app.api.verify_api` | 72 | Every endpoint, the case workflow's legal and illegal transitions, scenario replay and reset |
-| `app.web.verify_ui` | 87 | Asset wiring, DOM ids, the endpoint contract, every payload field the UI renders |
+| `app.web.verify_ui` | 89 | Asset wiring, DOM ids, the endpoint contract, every payload field the UI renders |
 | `app.web.verify_browser` | 30 | A real Chromium drives the whole operator path; any console error fails the run |
 | `app.resilience.verify_resilience` | 42 | All five failure conditions induced on a live database and measured |
 

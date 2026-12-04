@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-04  
 **Status**: proposed  
-**Deciders**: Project team — proposed in the architecture design session, pending team confirmation
+**Deciders**: Project team — proposed, pending team confirmation
 
 ## Context
 
@@ -17,7 +17,7 @@ The question is where the "this row is generated" mark lives.
 
 ## Decision
 
-In this design, stored rows carry a separate extension field, `row_origin`. The committed generated CSV, `data/generated/dma_metrics_history.csv`, also has a `row_origin` column, so the label is visible when the file is inspected.
+In this design, stored rows carry a separate extension field, `row_origin`. The committed generated CSV, `data/generated/dma_metrics_history.csv`, holds the `dma_metrics` schema columns plus `generator_version`. It has no `row_origin` column: ingest sets `row_origin = generated` from the file's location, so a file cannot label itself.
 
 Ingest sets the stored value from where the file comes from, never from the file's content.
 
@@ -31,17 +31,17 @@ Ingest sets the stored value from where the file comes from, never from the file
 ## Alternatives Considered
 
 ### Alternative 1: A new flag token `generated`
-- **Pros**: No new field.
+- **Pros**: None recorded.
 - **Cons**: It breaks the closed five-token enum (CNV-01).
 - **Why not**: The row would be rejected by the platform's own validator, exactly as the INV-04 row is.
 
 ### Alternative 2: Reusing `estimated` or `interpolated`
-- **Pros**: No new field and no new token.
+- **Pros**: None recorded.
 - **Cons**: It changes what those flags mean.
 - **Why not**: It would lower confidence for the wrong reason.
 
 ### Alternative 3: A separate table for generated rows
-- **Pros**: Generated rows are kept apart from starter rows.
+- **Pros**: None recorded.
 - **Cons**: Every baseline query would need a union of two tables.
 - **Why not**: The union cost is paid on every baseline read, and a field gives the same separation.
 

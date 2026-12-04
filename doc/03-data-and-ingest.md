@@ -30,7 +30,7 @@ Row counts are data rows (the header is not counted). They are read from the fil
 | `samples/work_orders.csv` | 4 | `WO-8831`, `WO-9012`, `WO-9100`, `WO-9155`, one each for 4 DMAs |
 | `samples/pressure_events.csv` | 3 | One event each for 3 DMAs; names the 3 sensors `SNS-GUL-14A`, `SNS-MDP-07B`, `SNS-DHN-03` |
 | `samples/critical_sites.csv` | 5 | Clinics, schools and one hospital in 4 DMAs |
-| `samples/crews.csv` | 5 | Crew shifts and availability for one night |
+| `samples/crews.csv` | 5 | Crew shifts and availability: 2 night-shift crews and 3 off-shift day crews |
 | `samples/landmark_gazetteer.csv` | 8 | Landmark and alias to DMA lookup, one landmark per DMA |
 | `samples/dma_boundaries.geojson` | 2 features | Polygons for `DMA-GUL-014` and `DMA-MDP-007` only |
 | `samples/invalid_ingest.csv` | 6 | Rows that must be rejected and logged (section 6) |
@@ -88,8 +88,9 @@ There is no stored entity or column for `ground_truth_tag` (section 12).
 **Decision:** the system uses a data clock, not the wall clock ([ADR 0006](adr/0006-data-clock-as-of.md)). The data is dated 2025 and the demo runs later, so "now" must come from the data.
 
 - `as_of` is the latest event time among the records stored in the current epoch. It is derived at every recompute. No operator types it.
-- Timestamps that count: `dma_metrics.ts`, overlay `ts`, `citizen_reports.ts`, `pressure_events.ts_start` and `ts_end`, sensor `last_live_at`, work-order `opened_at` and `closed_at`. Crew shift bounds do not count: they are a schedule, not an observation.
-- A daily row counts as available at its own `ts` (RDM-02). The pack itself does this: the starter row for 2025-12-01T00:00:00Z sits beside reports from that evening.
+- Only data-supplied timestamps count: `dma_metrics.ts` (daily rows and intraday checks), metric-flag-overlay `ts`, `citizen_reports.ts`, `pressure_events.ts_start` and `ts_end`, sensor `last_live_at`, and work-order `opened_at` and `closed_at` as supplied in a work-order file or a work-order update (cases with `source = work_order` only). Crew shift bounds do not count: they are a schedule, not an observation.
+- Human case actions never move the data clock. An operator-opened case and a human `close` record the wall-clock time only in the audit `ts`, together with the `as_of` in force.
+- A daily row describes the day starting at its `ts` (RDM-02). By design it counts as available at that `ts`. The pack itself does this: the starter row for 2025-12-01T00:00:00Z sits beside reports from that evening.
 - On the baseline, `as_of` is 2025-12-01T16:14:00Z, the `ts` of `RPT-1003`, the latest starter report.
 
 Rules for the entities that change over time:
@@ -97,7 +98,7 @@ Rules for the entities that change over time:
 | Question | Rule |
 |---|---|
 | What is `effective_at`? | It comes from the data, never from the wall clock. For a feed-status document it is the latest timestamp inside the document: 2025-12-01T18:00:00Z for Scenario C. It applies to that document's sensor rows and to its `global_ingest_status` |
-| Baseline sensor rows | A row derived from `pressure_events.csv` takes `effective_at` = that event's `ts_start` and `last_live_at` = null. It is shown as "no feed timestamp" and no delay is computed |
+| Baseline sensor rows | A row derived from `pressure_events.csv` takes `effective_at` = that event's `ts_start` and `last_live_at` = null. It is shown as "no feed timestamp" and no delay is computed. The `effective_at` of such a row only orders the rows; it is not an observation time and is not used for the one-day late-data test of the `missing_or_late_data` rule, which uses `last_live_at` and skips a null value (see [05-fusion-and-ranking.md](05-fusion-and-ranking.md)) |
 | Effective sensor status | The row with the greatest `effective_at` that is not later than `as_of`. The status is the supplied one; it is not inferred from time |
 | Effective metric flags of a DMA | The flags of whichever is newer: its newest daily row up to `as_of`, or its newest overlay with `effective_at` up to `as_of`. A later overlay replaces an earlier one. A later daily row replaces an earlier overlay |
 | Last known reading | The newest daily row. It keeps its own `ts` as the observation time (SCN-C3, SCN-C4) |
@@ -140,11 +141,12 @@ flowchart TD
 
 Notes on the diagram:
 
+- The numbers 1 to 9 are the diagram's own. Sections 4 and 5 number the normalisation steps and the validation checks separately.
 - Each row gets one reason code: the code of the first check that fails.
 - Within a CSV file, valid rows are accepted and invalid rows are rejected one by one (RES-02).
 - Each batch is one transaction. A batch that fails as a whole writes no data and is recorded as `failed`.
-- A scenario JSON file takes the same steps with one difference. Step 4 validates the whole document. A document that fails is rejected as one item and nothing from it is applied. A valid document is then split into items (each sensor, each overlay, the global status) for steps 5 and 6.
-- Inside a baseline load, a reset or a replay, the files do not recompute on their own. The whole operation triggers one recompute (section 11).
+- A scenario JSON file takes the same steps with one difference. Diagram step 4 validates the whole document. A document that fails is rejected as one item and nothing from it is applied. A valid document is then split into items (each sensor, each overlay, the global status) for diagram steps 5 and 6.
+- Inside a baseline load, a reset or a replay, the files do not recompute on their own. The whole operation is followed by one recompute (section 11).
 
 ## 4. Normalisation steps
 
@@ -267,7 +269,7 @@ The planned result is a batch with 6 rejected and 0 accepted, six `ingest_reject
 | ID | Line | Row as it is in the file | Rule it breaks | Reason code | Caught at |
 |---|---|---|---|---|---|
 | INV-01 | 2 | `DMA-GUL-014,2025-12-02T00:00:00Z,-50.0,18.9,745.0,ok,` | `metered_consumption_kl` below the schema `minimum: 0` | `schema_violation` | Validation 2 (schema) |
-| INV-02 | 3 | `DMA-GUL-014,not-a-timestamp,707.0,18.9,745.0,ok,` | `ts` is not a UTC timestamp | `invalid_timestamp` | Normalisation 6 |
+| INV-02 | 3 | `DMA-GUL-014,not-a-timestamp,707.0,18.9,745.0,ok,` | `ts` is not a UTC timestamp (schema `format: date-time`) | `invalid_timestamp` | Normalisation 6 |
 | INV-03 | 4 | `DMA-XXX-999,2025-12-02T00:00:00Z,707.0,18.9,745.0,ok,` | `dma_id` is not in `dma_master.csv` | `unknown_dma_id` | Validation 3 (referential) |
 | INV-04 | 5 | `DMA-DHN-003,2025-12-02T00:00:00Z,382.5,12.4,392.0,unknown_flag,` | Flag is not one of the five allowed tokens (CNV-01) | `schema_violation` | Validation 2 (schema), after the split of normalisation 5 |
 | INV-05 | 6 | `DMA-MDP-007,2025-12-02T00:00:00Z,abc,23.4,715.0,ok,` | `metered_consumption_kl` is not a number | `not_a_number` | Normalisation 4 |
@@ -304,7 +306,7 @@ The natural-key check runs last. So the reason code of each of the six rows does
 |---|---|---|
 | CNV-01 | `data_quality_flags` is one token or pipe-separated tokens. Only `ok`, `estimated`, `stale`, `interpolated`, `billing_batch` are allowed | Normalisation step 5 splits the string. The schema enum rejects any other token (INV-04). Generated rows are not marked with a new flag token; they use `row_origin` (section 10) |
 | CNV-02 | `ground_truth_tag` is for offline validation only | Dropped in normalisation step 7 and stored nowhere (section 12, NO-08) |
-| CNV-03 | All timestamps are UTC (`Z`). Bangladesh local time is UTC+6 | Step 6 accepts only the `Z` form. Storage and computation are in UTC. Display shows UTC and UTC+6 with the zone label (see [07-operator-ui.md](07-operator-ui.md)) |
+| CNV-03 | All timestamps are UTC (`Z`). Bangladesh local time is UTC+6 | Normalisation step 6 accepts only the `Z` form. Storage and computation are in UTC. Display shows UTC and UTC+6 with the zone label (see [07-operator-ui.md](07-operator-ui.md)) |
 | CNV-04 | All values are synthetic. Measure change against each DMA's own baseline | Ingest applies no rule based on real-network levels to the metric values; their only limit is the schema minimum of 0. The roles compare each DMA with its own baseline (see [04-intelligence-roles.md](04-intelligence-roles.md)) |
 
 ## 9. Data_Pack README facts (RDM-01 to RDM-12)
@@ -343,7 +345,7 @@ The Data_Pack schema files are used unmodified. The design adds the items below.
 The generated history, in short (details and limitations in [12-data-note.md](12-data-note.md)):
 
 - 28 daily rows per DMA, ending the day before that DMA's first starter row: 2025-10-31 to 2025-11-27 for `DMA-GUL-014`, `DMA-DHN-003`, `DMA-MDP-007`; 2025-11-03 to 2025-11-30 for the other five. 224 rows by design.
-- The CSV is planned at `data/generated/dma_metrics_history.csv`. It is loaded through the same validator as every other file.
+- The CSV is planned at `data/generated/dma_metrics_history.csv`. It holds the `dma_metrics` schema columns plus `generator_version`. It has no `row_origin` column: ingest sets `row_origin = generated` from the file's location. It is loaded through the same validator as every other file.
 - Generated dates never overlap starter or scenario dates. Starter rows are never edited. A planned test compares the stored starter rows with the Data_Pack files (NO-11).
 
 Other differences from the pack, stated for completeness: work orders are stored as cases ([ADR 0005](adr/0005-work-orders-stored-as-cases.md)); `ground_truth_tag` is not stored (section 12); `epochs`, `ingest_batches` and `ingest_rejections` are the platform's own records.
@@ -354,7 +356,7 @@ Other differences from the pack, stated for completeness: work orders are stored
 
 | Operation | What it does |
 |---|---|
-| Baseline load | Runs automatically when no committed epoch exists, and as part of `reset-baseline`. One transaction: the 8 files of DAT-01 in dependency order (`dma_master` first), then `dma_boundaries.geojson`, then the generated history; one case is created per work order; the new epoch row is committed last. Then one recompute |
+| Baseline load | Runs automatically when no committed epoch exists, and as part of `reset-baseline`. One transaction: the 8 files of DAT-01 in dependency order (`dma_master` first), then `dma_boundaries.geojson`, then the generated history; one case is created per work order; the new epoch row is committed last. `reset-baseline` is followed by one recompute (trigger `cli` or `api`). On first start the automatic baseline load is followed only by the start-up recompute (trigger `startup`): one recompute, one snapshot |
 | `reset-baseline` | Starts a new epoch. The state tables are rebuilt from the files. Audit events, ingest rejections, batches and snapshots are kept and carry their epoch number, so the audit log is never deleted (CASE-04). If the reset fails, the old epoch stays current. Logged as `baseline.reset` |
 | `replay <scenario>` | Reads the scenario folder from the read-only Data_Pack mount (and `data/generated/` for `c-restore`) in a fixed file order (E: the work-order update first, then the metrics), through the same ingest path, in one transaction. Either the whole scenario is applied or nothing is, and the failing file is reported. Then one recompute if at least one item was accepted |
 
@@ -394,7 +396,7 @@ All tests are planned as automated tests under `tests/`. Results: **Pending: rec
 
 | Group | Planned assertions | IDs |
 |---|---|---|
-| Baseline load | Stored counts equal the file counts of section 1; 2 polygons; 3 baseline sensor rows; 4 cases; the generated rows carry `row_origin = generated` | DAT-01, DAT-02, DAT-07 |
+| Baseline load | Stored starter-row counts equal the file counts of section 1, with generated rows counted separately; 2 polygons; 3 baseline sensor rows; 4 cases; the generated rows carry `row_origin = generated` | DAT-01, DAT-02, DAT-07 |
 | Starter rows unchanged | Stored starter rows equal the Data_Pack files, after the baseline and after every replay | NO-11, DAT-07 |
 | Invalid rows | One test per row of section 6: line number, reason code, field. 6 rejected, 0 accepted, no recompute | INV-01 to INV-06, DAT-03, RES-02, Q-08 |
 | Quirks | One test per quirk, as listed in section 7 | Q-01 to Q-08 |

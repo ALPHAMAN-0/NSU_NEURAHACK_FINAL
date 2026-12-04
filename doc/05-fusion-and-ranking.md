@@ -16,7 +16,7 @@ Terms used below:
 | Evaluation time | The time a DMA is scored at: `as_of`, or its freeze time when it is degraded |
 | Snapshot | The result of one recompute: one fusion record per DMA, in rank order |
 | Fusion record | The single record per DMA that holds everything the policy decided (section 9) |
-| Degraded | A DMA whose pressure feed or metric flags are stale or offline |
+| Degraded | A DMA whose effective sensor status is `stale` or `offline`, or whose effective metric flags include `stale` |
 
 ## 1. Why fusion is a separate layer and where it lives
 
@@ -27,7 +27,7 @@ Each role looks at one kind of evidence and does not know about the other roles.
 | Location | The `fusion` and `ranking` modules run inside the `api` service, not inside the `intelligence` (model) service. **Decision:** [ADR 0001](adr/0001-api-plus-stateless-intelligence-service.md) | The policy still produces an outcome when the roles are unavailable (RES-01) |
 | Single outcome | Every recompute writes one ranking snapshot with one fusion record per DMA. The queue always has 8 items | All roles feed one fusion and ranking outcome (AI-03) |
 | Pure function | The result depends only on the stored data, `as_of` and the policy file. It never depends on which earlier snapshots exist | The same data gives the same queue, whatever order the scenarios were replayed in (EVT-06) |
-| No wall clock | Fusion, ranking and the fallback ranker never read the wall clock. **Decision:** [ADR 0006](adr/0006-data-clock-as-of.md) | The data is dated 2025; a wall clock would make every record look stale |
+| No wall clock | Fusion, ranking and the fallback ranker never read the wall clock. The snapshot's `computed_at` is stamped from the wall clock and is never used in scoring. **Decision:** [ADR 0006](adr/0006-data-clock-as-of.md) | The data is dated 2025; a wall clock would make every record look stale |
 | Independence | Code in `api` will never import the role code. A planned test enforces this | The fallback ranker is truly independent of the model service (RES-01) |
 | Fixed rules | Weights and rules are fixed and documented. No learned model. **Decision:** [ADR 0008](adr/0008-fixed-weights-transparent-impact-score.md) | Every ranking factor can be shown and explained (FN-03) |
 
@@ -96,7 +96,7 @@ Each rule that fires is written to `policy_trace` together with the stored value
 |---|---|---|---|
 | `role_unavailable` | A role returned `unavailable` | Its term counts as 0. The other weights are not rescaled, so a missing role can never raise a score. The role is added to `gaps`. `review_required` | RES-05 |
 | `degraded_feed` | The DMA's effective sensor status is `stale` or `offline`, or its effective metric flags include `stale` | `degraded = true` for that DMA only. Rank freeze (section 6). Confidence cap 0.60 (`stale`) or 0.40 (`offline`). `review_required`. Caveat text with the timestamps. The last known readings and their observation times are kept and shown | RES-06, SCN-C5, AMB-07, NO-04, Q-04 |
-| `missing_or_late_data` | Any of: a role is unavailable; the DMA has no pressure sensor; the evaluated row's flags include `estimated` or `interpolated`; `inflow_kl` is missing on the evaluated row; the DMA's newest daily row or newest sensor status is more than one day older than `as_of` | Confidence cap 0.70, which is below the high band. The reason is added to `caveats[]`. This rule does not set `review_required` by itself | NO-04, FN-04, CAP-10, CAP-17 |
+| `missing_or_late_data` | Any of: a role is unavailable; the DMA has no pressure sensor; the evaluated row's flags include `estimated` or `interpolated`; `inflow_kl` is missing on the evaluated row; the DMA's newest daily row is more than one day older than `as_of`, or the `last_live_at` of its newest sensor status is more than one day older than `as_of` (a status with no `last_live_at`, such as a baseline row derived from `pressure_events.csv`, is not tested for lateness) | Confidence cap 0.70, which is below the high band. The reason is added to `caveats[]`. This rule does not set `review_required` by itself | NO-04, FN-04, CAP-10, CAP-17 |
 | `billing_artifact` | Temporal reports `billing_artifact` on the evaluated day | Evidence derived from metered consumption is excluded. Temporal confidence x 0.5. The alternative "billing-cycle data artifact" is marked supported. Next step `dma_review` unless `night_flow_uplift` is also present. Open work orders and impact still count. `review_required` | SCN-A2, SCN-A3, Q-07, RDM-07, CAP-14 |
 | `report_vs_scada_conflict` | A report spike while the metrics stay flat. Report spike: at least 5 raw supply-complaint reports located to the DMA in the 6 h window, counted before dedup, or a `report_cluster`. All of these must also hold: Temporal score below 0.2; the DMA is not degraded; its metrics are flat; no pressure event is ongoing or ended within 24 h | Added to `conflicts`. Next step `verify` (verification-first). Hydraulic confidence x 0.5. Fused confidence capped at 0.55. `review_required` | AI-05, SCN-B3, SCN-B4, SCN-B5, CAP-03 |
 | `demand_surge` | Temporal reports `demand_surge` | Without `night_flow_uplift`: not a suspected loss by itself; the alternative "demand surge (heat)" is marked supported. With `night_flow_uplift`: both causes are reported (multi-cause narrative) and the night-flow evidence stands | SCN-D2, RDM-08 |
@@ -195,7 +195,7 @@ Every cap is below 0.75, the lower edge of the high band. Each kind of stale or 
 | The DMA has no pressure sensor | `missing_or_late_data` | 0.70 | medium |
 | Evaluated row is `estimated` or `interpolated` | `missing_or_late_data` | 0.70 | medium |
 | `inflow_kl` missing on the evaluated row | `missing_or_late_data` | 0.70 | medium |
-| Newest daily row or sensor status more than one day older than `as_of` | `missing_or_late_data` | 0.70 | medium |
+| Newest daily row, or the `last_live_at` of the newest sensor status (when it has one), more than one day older than `as_of` | `missing_or_late_data` | 0.70 | medium |
 | Model service unavailable | fallback ranker | 0.30 | low |
 
 So the high band needs every role available, every feed live, a pressure sensor, and an evaluated row that is on time, has flags `ok` and has inflow present. In addition, an unavailable role contributes 0 to the weighted mean, so a missing role lowers confidence and can never raise it.
@@ -249,7 +249,7 @@ Both `confidence` and `review_required` are always emitted (AI-06, AMB-03).
 
 1. Physical loss
 2. Billing-cycle data artifact
-3. Demand surge
+3. Demand surge (heat)
 4. Duplicated or viral reports
 5. Sensor or data fault
 
@@ -276,7 +276,7 @@ The CLAUDE.md reference card shows "rank frozen 14:32" but no rule defines it (A
 |---|---|
 | Scope | Per DMA only. Other DMAs are never frozen because of it |
 | `frozen_at` | The earliest `last_live_at` of the DMA's stale or offline sensors. With no sensor time: the observation time of its last metric reading |
-| Score while degraded | Computed, not looked up. The same scoring runs for that DMA with the evaluation time set to `frozen_at`, using only records observed up to then |
+| Score while degraded | Computed, not looked up. The same scoring runs for that DMA with the evaluation time set to `frozen_at`, using only records observed up to then. A work order counts as not closed when it was not closed at that time: `opened_at` at or before it, and `closed_at` null or later than it |
 | Why computed | The score is a function of the stored data. It is the same whichever order the scenarios were replayed in, and it contains nothing newer than the time shown (EVT-06) |
 | Ranker | Computed with whichever ranker is in use (fusion or fallback) |
 | Position | The other DMAs are scored at `as_of` and re-sorted around the frozen DMA. Its position can move; its score cannot |
@@ -292,7 +292,7 @@ Scenario C on the baseline, read from `pressure_feed_status.json`:
 |---|---|---|---|---|
 | `DMA-GUL-014` | `SNS-GUL-14A` | `stale` | 2025-12-01T14:32:00Z (208 minutes before the flag time) | `stale`, `estimated` |
 | `DMA-MDP-007` | `SNS-MDP-07B` | `offline` | 2025-12-01T10:05:00Z (475 minutes before the flag time) | `stale` |
-| `DMA-DHN-003` | `SNS-DHN-03` | `live` | not frozen | none |
+| `DMA-DHN-003` | `SNS-DHN-03` | `live` | not frozen | none in this file |
 
 `DMA-DHN-003` is unaffected even though the file sets `global_ingest_status` to `degraded`: degradation is per DMA (SCN-C5).
 
@@ -380,7 +380,7 @@ CLAUDE.md does not name a probe; RES-01 needs one so that the queue can switch t
 | What is probed | The model service's `/health`, every 5 s |
 | Probe result | The service status plus the set of available roles. It starts as `unknown` |
 | Change rule | A change needs two consecutive equal results |
-| Recompute trigger | When the result changes (the first result always counts, and a changed `DISABLED_ROLES` counts), and whenever the probe says `up` while the current snapshot is `fallback` |
+| Recompute trigger | When the result changes (the first result always counts, and a changed `DISABLED_ROLES` counts). Also once when the probe says `up` with at least one role available while the current snapshot is `fallback`. If that recompute falls back again, the next automatic attempt waits for the next change in the probe result; `POST /api/v1/ranking/refresh` can always retry |
 | Visibility | Both changes are logged and counted in a metric |
 
 `DISABLED_ROLES` is a setting on the model service that makes one role unavailable for a demonstration or a test of RES-05. The live demonstration of RES-01 is described in [10-resilience.md](10-resilience.md).
@@ -488,13 +488,13 @@ The example uses `DMA-GUL-014`. IDs, site types and the population are real Data
 ### 9.3 What is stored and what is joined at read time
 
 - Fusion records are kept for every snapshot and are never overwritten. Storage is described in [03-data-and-ingest.md](03-data-and-ingest.md).
-- Case information and the latest analyst review are **not** in the fusion record. They change without a recompute, so they are joined onto the queue row and the evidence card at read time, from the current cases and audit events.
-- Every fusion decision, fusion error, freeze, release, fallback start and fallback end will be written as a log event and counted in a metric (OPS-05). No fallback, gap or degraded state is silent. See [11-deployment-observability-load-test.md](11-deployment-observability-load-test.md).
+- Case information and the latest analyst review are **not** in the fusion record. Analyst reviews never trigger a recompute, and a case change is committed before the snapshot that follows it (which may fail or be queued), so both are joined onto the queue row and the evidence card at read time, from the current cases and audit events.
+- Every fusion decision, fusion error, freeze, release, fallback start and fallback end will be written as a log event (OPS-05), and the recompute, degraded-DMA and fallback-active metrics reflect them. No fallback, gap or degraded state is silent. See [11-deployment-observability-load-test.md](11-deployment-observability-load-test.md).
 - An analyst review never changes a score and never triggers a recompute. **Open:** CLAUDE.md does not say whether a false-positive mark should lower the rank. The design is that it does not; the humans decide. See [06-case-workflow.md](06-case-workflow.md).
 
 ## 10. Initial policy parameters
 
-All values below are the initial parameter set `policy-0.1.0`. They will live in one policy file, are tunable, will be fixed before the validation run, and are to be tuned and checked with the offline harness described in [04-intelligence-roles.md](04-intelligence-roles.md). They are initial values, not validated values. The role parameters (the groups All roles, Temporal, Hydraulic, Citizen and Impact) are also covered by `model_version` (initial `roles-0.1.0`). The client timeout in the Scoring call group is a setting of `api`, not a role parameter. One tuning aim: `review_required` must not fire on every row, so that a live DMA whose roles agree can reach the high band.
+All values below are the initial parameter set `policy-0.1.0`. They will live in one policy file, may be adjusted before the validation run, will then be fixed, and are to be checked (never tuned) with the offline harness described in [04-intelligence-roles.md](04-intelligence-roles.md). Any change made after seeing results is recorded. They are initial values, not validated values. The role parameters (the groups All roles, Temporal, Hydraulic, Citizen and Impact) are also covered by `model_version` (initial `roles-0.1.0`). The client timeout in the Scoring call group is a setting of `api`, not a role parameter. One aim when adjusting them before the validation run: `review_required` must not fire on every row, so that a live DMA whose roles agree can reach the high band.
 
 | Group | Parameter | Initial value |
 |---|---|---|
@@ -543,7 +543,7 @@ All values below are the initial parameter set `policy-0.1.0`. They will live in
 | Fusion score | Role weights | Temporal 0.35; Hydraulic 0.20; Citizen 0.15; Impact 0.30; result x 100 |
 | Fusion rules | `degraded_feed` caps | 0.60 `stale`; 0.40 `offline` |
 | Fusion rules | `missing_or_late_data` cap | 0.70 |
-| Fusion rules | "Late" threshold | Newest daily row or sensor status more than one day older than `as_of` |
+| Fusion rules | "Late" threshold | Newest daily row, or the `last_live_at` of the newest sensor status (when it has one), more than one day older than `as_of` |
 | Fusion rules | `billing_artifact` | Temporal confidence x 0.5 |
 | Fusion rules | Report spike | At least 5 raw supply-complaint reports in the 6 h window, or a `report_cluster` |
 | Fusion rules | Conflict conditions | Temporal score below 0.2; no pressure event ongoing or ended within 24 h |

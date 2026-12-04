@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-04  
 **Status**: proposed  
-**Deciders**: Project team — proposed in the architecture design session, pending team confirmation
+**Deciders**: Project team — proposed, pending team confirmation
 
 ## Context
 
@@ -27,17 +27,17 @@ The case timeline shows the current epoch. The audit export has an `epoch` colum
 ## Alternatives Considered
 
 ### Alternative 1: Truncate everything, including the audit
-- **Pros**: No epoch filter is needed in queries.
+- **Pros**: None recorded.
 - **Cons**: The audit history is deleted at every reset.
 - **Why not**: The audit would not be append-only.
 
 ### Alternative 2: Export the audit to a file, then truncate
-- **Pros**: The history is still kept, in a file.
+- **Pros**: None recorded.
 - **Cons**: The store no longer holds its own audit history.
 - **Why not**: The history leaves the store.
 
 ### Alternative 3: No reset
-- **Pros**: Nothing is ever deleted.
+- **Pros**: None recorded.
 - **Cons**: Replays would stack for ever.
 - **Why not**: B and C could not be shown on a clean baseline (EVT-06, SCN-02).
 

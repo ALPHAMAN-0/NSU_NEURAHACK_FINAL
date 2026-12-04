@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-04  
 **Status**: proposed  
-**Deciders**: Project team — proposed in the architecture design session, pending team confirmation
+**Deciders**: Project team — proposed, pending team confirmation
 
 ## Context
 
@@ -39,12 +39,12 @@ flowchart LR
 ## Alternatives Considered
 
 ### Alternative 1: Keep the column in the metrics table and simply not use it
-- **Pros**: The tags sit next to their rows, so the harness would need no join.
+- **Pros**: None recorded.
 - **Cons**: The tag is stored inside the running system, and only discipline keeps it out of ranking.
 - **Why not**: One careless query breaks NO-08.
 
 ### Alternative 2: Move the tags into a separate validation store written by ingest
-- **Pros**: The tags are kept out of the metrics table.
+- **Pros**: None recorded.
 - **Cons**: Ingest is part of the serving process, so the rule "serving code never opens it" could not hold.
 - **Why not**: The store adds nothing that the Data_Pack files do not already provide.
 

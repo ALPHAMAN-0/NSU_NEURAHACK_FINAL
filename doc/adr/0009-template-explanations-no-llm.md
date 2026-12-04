@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-04  
 **Status**: proposed  
-**Deciders**: Project team — proposed in the architecture design session, pending team confirmation
+**Deciders**: Project team — proposed, pending team confirmation
 
 ## Context
 
@@ -39,7 +39,7 @@ No LLM is used anywhere in the platform.
 ### Positive
 - The text is deterministic: the same fusion record always gives the same wording.
 - It works offline, with no network call and no key.
-- It can be checked by the planned wording lint, which keeps system text to phrases such as "suspected loss", "needs verification" and "unusual pattern" (GRD-02).
+- It can be checked by the planned wording lint, which fails on terms such as "theft", "fraud" or "certain" in system text (GRD-02, GRD-06).
 
 ### Negative
 - The language is stiffer than free text.

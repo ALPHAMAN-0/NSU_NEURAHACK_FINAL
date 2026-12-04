@@ -15,14 +15,14 @@ How to read the examples:
 
 ```mermaid
 flowchart LR
-    pages["Operator pages (HTML routes)"] --> api["api service: operator API under /api/v1"]
-    cli["nrwctl, run inside the api container"] --> api
+    pages["Browser: operator pages"] -->|"HTML routes"| api["api service: HTML routes and JSON routes under /api/v1, over the same service functions"]
+    cli["nrwctl, run inside the api container"] -->|"JSON routes under /api/v1"| api
     load["Load test (Locust)"] -->|"GET /api/v1/queue"| api
     api -->|"POST /v1/score, during a recompute only"| intel["intelligence service: model-service API"]
     api -->|"GET /health probe every 5 s"| intel
 ```
 
-**Decision:** two backend services, `api` and one stateless `intelligence` service. See [ADR 0001](adr/0001-api-plus-stateless-intelligence-service.md). **Decision:** the HTML pages and the JSON routes are thin wrappers over the same service functions, so the pages cannot show something the API does not return. See [ADR 0003](adr/0003-server-rendered-operator-ui.md) and [07-operator-ui.md](07-operator-ui.md).
+**Decision:** two backend services, `api` and one stateless `intelligence` service. See [ADR 0001](adr/0001-api-plus-stateless-intelligence-service.md). **Decision:** the HTML routes and the JSON routes under `/api/v1` are sibling thin wrappers over the same service functions. The pages do not call `/api/v1`, and they cannot show something the API does not return. See [ADR 0003](adr/0003-server-rendered-operator-ui.md) and [07-operator-ui.md](07-operator-ui.md).
 
 ## 1. Conventions
 
@@ -202,7 +202,7 @@ The example shows the baseline state of `DMA-GUL-014` for the fields that come s
 | `latest_review` | Audit events | Joined at read time: the latest analyst review for the DMA in the current epoch, with the snapshot it referred to. Null when there is none |
 | `unresolved_reports[]` | The snapshot | Reports whose location could not be resolved to one DMA, with their candidate DMAs. They count toward no DMA |
 
-Case information and the latest analyst review are not part of the fusion record, because they change without a recompute. Nothing else is computed at read time.
+Case information and the latest analyst review are not part of the fusion record. Analyst reviews never trigger a recompute, and a case change is committed before the snapshot that follows it (which may fail or be queued). So both are joined onto the queue row and the evidence card at read time, from the current cases and audit events. Nothing is scored at read time.
 
 **Open:** the queue item carries at least the fields above, which are the ones the queue row shows. Whether it also carries the rest of the fusion record is fixed in the build. The detail endpoint always returns the full record.
 
@@ -290,7 +290,7 @@ The case model, the guards and the audit fields are described in [06-case-workfl
 }
 ```
 
-- Every case has an `owner` and a `status` (CASE-01). The response shows who the case was sent to (`assigned_to`), who owns it, the next step and the status together (USR-03).
+- Every case has an `owner` and a `status` (CASE-01). The planned response shows who the case was sent to (`assigned_to`), who owns it, the next step and the status together (USR-03). `next_step` is not a stored case field: it is joined at read time from the DMA's fusion record, so the JSON carries what the Cases page shows.
 - `type` is returned as the schema's enum key. The key `illegal_connection_review` is a review category only and is displayed as "Connection review – needs verification" (NO-15).
 
 **`POST /api/v1/cases`** opens a case for a DMA that has no non-closed case.
@@ -340,6 +340,7 @@ Guards, all checked on the server:
 - A successful transition writes one audit event with the actor, `evidence_ref` (`snapshot_id` + `dma_id`), `confidence_at_action`, `review_required_at_action` and both versions (CASE-04). One recompute follows. Planned response: the case after the transition and the audit event written.
 - **Open:** what happens when the `snapshot_id` sent is no longer the latest snapshot is not defined beyond the review-flag check above.
 - There is no endpoint, and no other code path, that assigns, dispatches or closes without a human request (NO-05). The only non-human status change is a work-order update from a file (section 3.4), which copies the supplied status and is audited with `source` = `ingest:<file>`.
+- Human case actions never move the data clock. An operator-opened case and a human `close` record the wall-clock time only in the audit `ts`, together with the `as_of` in force. Only the `opened_at` and `closed_at` supplied in a work-order file or a work-order update (cases with `source` = `work_order`) count toward `as_of` ([ADR 0006](adr/0006-data-clock-as-of.md)).
 - **Decision:** there is no login; `actor` is self-declared. See [ADR 0013](adr/0013-no-authentication-role-switch.md) and section 7.
 
 **`GET /api/v1/cases/{case_id}/events`** returns the audit events of one case in the current epoch. Each event has the fields of the audit table in [06-case-workflow.md](06-case-workflow.md).
@@ -414,7 +415,7 @@ Reason codes: `missing_required_field`, `schema_violation`, `invalid_timestamp`,
 - One recompute follows if at least one item was accepted.
 - Replaying a scenario twice changes nothing: every item is counted as `unchanged` and no new snapshot is written. This is what allows B and C to be replayed together on one baseline (SCN-02, EVT-06). See [09-scenarios-and-demo.md](09-scenarios-and-demo.md).
 - No request body is needed. Planned response: the `scenario_id`, whether it was applied, and one batch result per file (the shape of section 3.4).
-- Errors: 422 for a `scenario_id` outside the list; 503 in read-only mode.
+- Errors: 422 for a `scenario_id` outside the list, because the id is validated against the closed list (section 1.3); 503 in read-only mode.
 
 **`POST /api/v1/baseline/reset`** starts a new epoch and reloads the baseline.
 
@@ -507,7 +508,7 @@ Free slots come from the same crew-plan function that the `assign` guard calls, 
 | State | What `/health` and the API do |
 |---|---|
 | Model service unavailable (RES-01) | `status` = `degraded`, with the reason. `ranker` = `fallback`. The queue is still served |
-| One role unavailable | The role is shown as `unavailable`; the queue lists it in `gaps` |
+| One role unavailable | The role is shown as `unavailable`; each fusion record lists it in `gaps` and sets `review_required` |
 | Datastore cannot be written (RES-04) | After 3 retries with backoff, `status` = `read_only`. Reads are served from the in-memory last snapshot. Every write endpoint returns 503 and leaves nothing half-written. A periodic trial write ends the mode when it succeeds |
 | Starting | `status` = `starting`; queue reads return 503 `no_snapshot_yet` until a snapshot exists |
 
@@ -578,7 +579,7 @@ Served by `intelligence` on the internal compose network only. No port is publis
         { "event_id": "PE-4401", "ts_start": "2025-12-01T14:00:00Z", "ts_end": null, "severity": "medium", "pressure_kpa": 142 }
       ],
       "work_orders": [
-        { "wo_id": "WO-8831", "opened_at": "2025-11-18T08:00:00Z", "type": "suspected_leak", "status": "open", "priority_hint": "high", "sla_hours_remaining": 36 }
+        { "wo_id": "WO-8831", "opened_at": "2025-11-18T08:00:00Z", "type": "suspected_leak", "status": "open", "closed_at": null, "priority_hint": "high", "sla_hours_remaining": 36 }
       ],
       "critical_sites": [
         { "site_id": "SITE-001", "site_type": "clinic", "lat": 23.7551, "lon": 90.3695 }
@@ -590,8 +591,8 @@ Served by `intelligence` on the internal compose network only. No port is publis
 
 | Part | Content |
 |---|---|
-| `shared` | DMA master (ids, centroids, `population_est`), the landmark gazetteer, and all citizen reports in the 24 h window. Reports are shared because the Citizen role itself decides which DMA a report belongs to |
-| `dmas[]` | One bundle per DMA: its evaluation time, daily and intraday metric rows, effective flags, effective sensor status, pressure events, work orders that are not closed, and critical sites |
+| `shared` | DMA master (ids, centroids, `population_est`), the landmark gazetteer, and all citizen reports with `ts` from 24 h before the earliest evaluation time in the request up to `as_of`. The Citizen role counts reports for each DMA against that DMA's own evaluation time. Reports are shared because the Citizen role itself decides which DMA a report belongs to |
+| `dmas[]` | One bundle per DMA: its evaluation time, daily and intraday metric rows, effective flags, effective sensor status, pressure events, critical sites, and the work orders that were not closed at the DMA's evaluation time: `opened_at` at or before it, and `closed_at` null or later than it. A case closed by a human counts as closed from the `as_of` recorded on its `closed` audit event. Work-order objects carry `closed_at`. This keeps a frozen DMA's score unchanged when a closure arrives later |
 | Evaluation time | `as_of`, or `frozen_at` for a degraded DMA, with only records observed up to that time |
 | Not in the request | `ground_truth_tag`. The role input type has no such field (NO-08). **Decision:** see [ADR 0011](adr/0011-ground-truth-tag-dropped-at-ingest.md) |
 

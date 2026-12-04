@@ -5,7 +5,7 @@
 
 ## What this document covers
 
-This document describes the planned architecture of the Water Loss and Leak Prioritization Command Platform: the required diagram (DLV-03), the containers, the modules, the data flow of one ranking run, the clock, the technology choices and the planned repository layout. Together with the documents it links to, it is the "architecture and data flow" part of the documentation (DLV-14). Details of each part live in the sibling documents; this one shows how the parts fit.
+This document describes the planned architecture of the Water Loss & Leak Prioritization Command Platform: the required diagram (DLV-03), the containers, the modules, the data flow of one ranking run, the clock, the technology choices and the planned repository layout. Together with the documents it links to, it is the "architecture and data flow" part of the documentation (DLV-14). Details of each part live in the sibling documents; this one shows how the parts fit.
 
 Terms used throughout:
 
@@ -85,7 +85,7 @@ flowchart TD
 |---|---|---|---|
 | Ingest | `api` | Parse, normalise and validate every file; reject bad rows with a logged reason; store the rest | [03-data-and-ingest.md](03-data-and-ingest.md) |
 | Roles | `intelligence` | Four separate role modules score each DMA. Each role is one named module behind one endpoint, so it is easy to point at (AI-02) | [04-intelligence-roles.md](04-intelligence-roles.md) |
-| Fusion | `api` | A dedicated policy layer combines the role outputs, handles conflict and emits `confidence` and `review_required` (AI-04). All roles feed one snapshot with one fusion record per DMA (AI-03) | [05-fusion-and-ranking.md](05-fusion-and-ranking.md) |
+| Fusion | `api` | A dedicated policy layer combines the role outputs and handles conflict (AI-04), and emits `confidence` and `review_required` (AI-06). All roles feed one snapshot with one fusion record per DMA (AI-03) | [05-fusion-and-ranking.md](05-fusion-and-ranking.md) |
 | App | `api` | Queue, evidence card, cases with audit, ward context. HTML pages and the JSON API call the same service functions | [07-operator-ui.md](07-operator-ui.md), [06-case-workflow.md](06-case-workflow.md), [08-api.md](08-api.md) |
 | Monitoring | both services | `/health`, JSON logs and `/metrics` for the API, ingest and the intelligence service (OPS-04). Prometheus is optional | [11-deployment-observability-load-test.md](11-deployment-observability-load-test.md) |
 
@@ -131,7 +131,7 @@ The same sequence will run on every start of `api`.
 1. `/health` answers at once with status `starting`.
 2. `api` opens the store. If the store cannot be opened, `api` stays up in read-only mode, `/health` says so, and `startup.failed` is logged with the cause.
 3. If no committed epoch exists, `api` loads the baseline. The baseline load is one transaction and the epoch row is committed last, so an epoch exists only if the baseline is complete ([ADR 0015](adr/0015-baseline-epochs-keep-audit-append-only.md)). This automatic load is what makes one launch command enough (OPS-01).
-4. `api` loads the latest snapshot of the current epoch into memory and serves it. Then it runs one recompute.
+4. `api` loads the latest snapshot of the current epoch into memory and serves it. Then it runs one recompute (trigger `startup`). On first start this is the only recompute: the baseline load of step 3 does not run one of its own.
 5. Until a snapshot exists, `GET /api/v1/queue` returns 503 `no_snapshot_yet`. It never returns an empty queue with status 200.
 
 The baseline load itself is described in [03-data-and-ingest.md](03-data-and-ingest.md). Read-only mode is described in [10-resilience.md](10-resilience.md).
@@ -154,7 +154,7 @@ The baseline load itself is described in [03-data-and-ingest.md](03-data-and-ing
 | history generator | offline tool | Deterministic extended metrics history | DAT-06, DAT-07, EXP-05, RDM-06, RDM-12 |
 | validation harness | offline tool | Scores roles and fusion against `ground_truth_tag` and the holdout file, read from the Data_Pack files | AI-08, DAT-04, NO-08 |
 
-How the three intelligence requirements are met by this structure:
+How this structure meets the three intelligence requirements and the CPU-only constraint:
 
 - **Roles are easy to identify (AI-02).** Each role is one module with one entry point, in one file. The `intelligence` service reports a status per role on its `/health`, and each role logs under its own component name `intelligence.<role>`.
 - **One outcome (AI-03).** All four roles feed one fusion step, which writes one snapshot with one fusion record per DMA. The queue, the evidence card, the alert and the audit reference all render from that record.
@@ -186,7 +186,7 @@ sequenceDiagram
         api->>api: Fusion policy applies rules, confidence and review_required
     else Scoring call fails or all four roles are unavailable
         api->>intel: POST /v1/score
-        Note over api,intel: No usable role output. Transport error, timeout, HTTP error, invalid response, any other exception, or all four roles unavailable.
+        Note over api,intel: The one scoring call gives no usable role output. Transport error, timeout, HTTP error, invalid response, any other exception, or all four roles unavailable.
         api->>api: Fallback ranker scores from stored data with rules only
         Note over api: Snapshot marked ranker = fallback with ranker_reason. Every item review_required.
     end
@@ -205,14 +205,14 @@ Points to note:
 | Step | Design rule |
 |---|---|
 | Read inputs | One read transaction. It fixes `as_of` for the whole recompute |
-| Scoring call | Made with no database transaction open. The request carries shared context (DMA master, gazetteer, citizen reports in the 24 h window) and one bundle per DMA with its evaluation time |
+| Scoring call | Made with no database transaction open. The request carries shared context (DMA master, gazetteer, and all citizen reports with `ts` from 24 h before the earliest evaluation time in the request up to `as_of`) and one bundle per DMA with its evaluation time. The Citizen role counts reports for each DMA against that DMA's own evaluation time |
 | Fusion | A pure function of the stored data, `as_of` and the policy file. It never depends on which snapshots happened to exist |
 | Ranking | Order, crew plan and rank freeze are computed in one place. **Decision:** a degraded DMA is scored as of its freeze time ([ADR 0014](adr/0014-rank-freeze-score-as-of-freeze-time.md)) |
 | Failure branch | The fallback ranker uses rules and stored data only. The snapshot records why in `ranker_reason`, and the banner and `/health` show it (RES-01, CAP-08). See [10-resilience.md](10-resilience.md) |
 | Write then swap | The snapshot is written in one transaction and only then swapped into memory. Every snapshot is kept; none is overwritten |
 | Serving | The queue is read from memory. The queue page will refresh itself every 5 seconds, so a new snapshot shows up without a reload |
 
-Imperfect feeds do not stop this flow (CAP-10). A stale or offline feed (effective sensor status `stale` or `offline`, or effective metric flags that include `stale`) puts only the affected DMA into degraded mode, with a rank freeze and `review_required`. Late data (the DMA's newest daily row or newest sensor status is more than one day older than `as_of`) applies the `missing_or_late_data` rule instead: confidence is capped below the high band and a caveat is added, with no degraded flag. An incomplete input lowers confidence and is listed as a gap or a caveat. Signals that contradict each other are handled by a conflict rule in the fusion policy. Fusion and the fallback ranker run inside a guard per DMA, so the snapshot always has one record per DMA.
+Imperfect feeds do not stop this flow (CAP-10). A stale or offline feed (effective sensor status `stale` or `offline`, or effective metric flags that include `stale`) puts only the affected DMA into degraded mode, with a rank freeze and `review_required`. Late data (the DMA's newest daily row is more than one day older than `as_of`, or the `last_live_at` of its newest sensor status is more than one day older than `as_of`) applies the `missing_or_late_data` rule instead: confidence is capped below the high band and a caveat is added, with no degraded flag. A status with no `last_live_at`, such as a baseline row derived from `pressure_events.csv`, is not tested for lateness. An incomplete input lowers confidence and is listed as a gap or a caveat. Signals that contradict each other are handled by a conflict rule in the fusion policy. Fusion, the crew plan and the fallback ranker run inside a guard per DMA, so the snapshot always has one record per DMA.
 
 Rules, weights and the fusion record are in [05-fusion-and-ranking.md](05-fusion-and-ranking.md). The request and response of `POST /v1/score` are in [08-api.md](08-api.md).
 
@@ -223,9 +223,9 @@ Rules, weights and the fusion record are in [05-fusion-and-ranking.md](05-fusion
 | # | Trigger | Note |
 |---|---|---|
 | 1 | One ingest call with at least one accepted item | A batch with zero accepted items does not trigger a recompute |
-| 2 | One whole `replay`, `reset-baseline` or first-start baseline load | The files inside it never recompute on their own |
+| 2 | One whole `replay`, `reset-baseline` or first-start baseline load | The files inside it never recompute on their own. `reset-baseline` is followed by one recompute (trigger `cli` or `api`). On first start the automatic baseline load is followed only by the start-up recompute of row 6 (trigger `startup`): one recompute, one snapshot |
 | 3 | One case action: open, `assign`, `acknowledge`, `escalate`, `close`, or a file-driven work-order update | |
-| 4 | A change in the model-service probe result | `api` probes the model service's `/health` every 5 s. A change needs two consecutive equal results. This is how the queue switches to the fallback ranking and back without an operator command (RES-01). See [10-resilience.md](10-resilience.md) |
+| 4 | A change in the model-service probe result, or the probe says `up` while the current snapshot is `fallback` | `api` probes the model service's `/health` every 5 s. A recompute runs when the probe result changes: a change needs two consecutive equal results, the first result always counts, and a changed `DISABLED_ROLES` counts. A recompute also runs once when the probe says `up` with at least one role available while the current snapshot is `fallback`. If that recompute falls back again, the next automatic attempt waits for the next change in the probe result; `POST /api/v1/ranking/refresh` can always retry. This is how the queue switches to the fallback ranking and back without an operator command (RES-01). See [10-resilience.md](10-resilience.md) |
 | 5 | `POST /api/v1/ranking/refresh` | |
 | 6 | `api` start-up | Step 4 of section 3 |
 
@@ -237,7 +237,7 @@ Serialisation:
 
 - Recomputes run one at a time.
 - A trigger that arrives while one is running sets a flag, and one more recompute runs afterwards.
-- The status strip on every page will show the snapshot's `computed_at` and age, "recompute pending" while stored data is newer than the snapshot, and "recompute failed: <reason>" if the last attempt failed.
+- The status strip on every page will show the snapshot's `computed_at` and age, "recompute pending" while a committed scoring input (any ingested record or case change) is newer than the snapshot, and "recompute failed: `<reason>`" if the last attempt failed. Analyst reviews do not count as a scoring input.
 
 Why this matters for the tie-break (EVT-06): scoring, the rank freeze and the crew plan are functions of the stored data only. Scenario B then C is therefore designed to give the same queue as C then B on the same baseline. Planned tests compare the two orders. See [09-scenarios-and-demo.md](09-scenarios-and-demo.md).
 
@@ -250,7 +250,7 @@ There is no simulator (EVT-04). The Data_Pack is dated late 2025 and the demo ru
 | Data clock `as_of` | The latest event time among the records stored in the current epoch. Derived from the stored data at every recompute and written on the snapshot. It is not a setting an operator types | Everything time-relative: report windows, work-order age (whole days, rounded down), pressure-event recency, crew shift membership, feed delay (`as_of` minus `last_live_at`) |
 | Wall clock | The host's real time | Audit `ts`, logs, metrics, snapshot `computed_at`, and an upper bound on ingested timestamps. Nothing else |
 
-Timestamps that move the data clock: `dma_metrics.ts` (daily rows and intraday checks), metric-flag-overlay `ts`, `citizen_reports.ts`, `pressure_events.ts_start` and `ts_end`, sensor `last_live_at`, work-order `opened_at` and `closed_at`. Crew shift bounds do not count: they are a schedule, not an observation.
+Only data-supplied timestamps move the data clock: `dma_metrics.ts` (daily rows and intraday checks), metric-flag-overlay `ts`, `citizen_reports.ts`, `pressure_events.ts_start` and `ts_end`, sensor `last_live_at`, and work-order `opened_at` and `closed_at` as supplied in a work-order file or a work-order update (cases with `source = work_order` only). Human case actions never move the data clock: an operator-opened case and a human `close` record the wall-clock time only in the audit `ts`, together with the `as_of` in force. Crew shift bounds do not count: they are a schedule, not an observation.
 
 A daily row counts as available at its own `ts`. This follows the Data_Pack itself: the starter row for 2025-12-01T00:00:00Z sits beside reports from the evening of the same day.
 
@@ -395,7 +395,7 @@ All ADRs have status `proposed`. The ADR folder index is [adr/README.md](adr/REA
 | [0002](adr/0002-sqlite-datastore-single-api-process.md) | One SQLite file on a named volume, opened only by `api`, which runs as a single process | proposed |
 | [0003](adr/0003-server-rendered-operator-ui.md) | Server-rendered operator UI (Jinja2 templates and HTMX) served by `api`; static assets vendored | proposed |
 | [0004](adr/0004-monitoring-logs-health-metrics-optional-prometheus.md) | `/health`, JSON logs and `/metrics` always on; optional compose profile with Prometheus only; no Grafana | proposed |
-| [0005](adr/0005-work-orders-stored-as-cases.md) | Every ingested work order is stored as one case; analyst signal reviews are audit events that never change a status | proposed |
+| [0005](adr/0005-work-orders-stored-as-cases.md) | Every ingested work order is stored as one case; an operator can also open a case for a DMA that has no non-closed case; analyst signal reviews are audit events that never change a status | proposed |
 | [0006](adr/0006-data-clock-as-of.md) | Data clock `as_of` is the latest event time in the stored data; one recompute per completed operation | proposed |
 | [0007](adr/0007-python-fastapi-backend.md) | Python 3.12, FastAPI and Pydantic for both services; one image, two commands | proposed |
 | [0008](adr/0008-fixed-weights-transparent-impact-score.md) | Fixed, documented weights and a transparent multi-criteria impact score; no learned model | proposed |

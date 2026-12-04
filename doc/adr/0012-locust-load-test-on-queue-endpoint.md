@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-04  
 **Status**: proposed  
-**Deciders**: Project team — proposed in the architecture design session, pending team confirmation
+**Deciders**: Project team — proposed, pending team confirmation
 
 ## Context
 
@@ -34,7 +34,7 @@ Results: Pending: recorded after the run.
 ## Alternatives Considered
 
 ### Alternative 1: k6
-- **Pros**: None recorded. One of the three architecture proposals chose it.
+- **Pros**: None recorded.
 - **Cons**: An extra image to pull. A second scripting language next to Python.
 - **Why not**: Locust runs from the application image and its script is Python, so it avoids both costs.
 

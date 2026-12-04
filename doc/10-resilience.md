@@ -52,14 +52,14 @@ Operator messages are short and say what the system does not know. Technical det
 | Fallback ranking in use | "Model service unavailable – fallback ranking – every item needs human review" |
 | No next step under the fallback ranker | "Not assessed – model service unavailable" |
 | Item needs review | "Needs human review", with the reasons |
-| Degraded DMA | "rank frozen <frozen_at>", in UTC and UTC+6 (CNV-03), plus a caveat with the feed timestamps |
+| Degraded DMA | "rank frozen `<frozen_at>`", in UTC and UTC+6 (CNV-03), plus a caveat with the feed timestamps |
 | DMA with no pressure sensor | "no pressure telemetry" |
 | Sensor with no feed time | "no feed timestamp" |
 | Too few baseline rows | "insufficient baseline" |
 | A DMA that could not be scored at all | "could not be assessed" |
-| Stored data newer than the snapshot | "recompute pending" |
-| Last recompute failed | "recompute failed: <reason>" |
-| Page cannot reach `api` twice in a row | "Connection lost – data shown is from <snapshot time>" |
+| A committed scoring input (any ingested record or case change) is newer than the snapshot. Analyst reviews do not count | "recompute pending" |
+| Last recompute failed | "recompute failed: `<reason>`" |
+| Page cannot reach `api` twice in a row | "Connection lost – data shown is from `<snapshot time>`" |
 | Datastore cannot be written | A read-only banner. Every action button is disabled. **Open:** the banner wording is fixed at build |
 
 Rules for error text (OPS-09):
@@ -79,7 +79,7 @@ Log events are JSON lines; fallbacks, gaps, freezes and rejections are logged at
 | RES-03 | Low confidence | The fusion policy: confidence below 0.50, a degraded feed, a conflict, a gap, the fallback ranker or a billing artifact | `review_required = true`. No automatic assignment exists anywhere. A review note is required to assign | "Needs human review" with reasons; the review-note prompt on assign | `fusion.decision`, `case.transition` | `review_required` count; case transitions by action | Scenario B and Scenario C items |
 | RES-04 | Datastore issue | An operational error on a datastore operation: database locked after the busy timeout, disk full, I/O error, unreadable file | Retried 3 times with backoff; then read-only mode: reads from the snapshot in memory, writes refused with 503. A periodic trial write ends the mode | Read-only banner; action buttons disabled; datastore health on the status strip; `/health` status `read_only` | `datastore.error`, `write.refused`, `datastore.recovered` | Recompute failures. **Open:** no separate datastore metric is defined yet | Automated test (there is no separate database container to stop) |
 | RES-05 | One role down | The role raises, runs over its 0.5 s budget, or is listed in `DISABLED_ROLES`; the model service returns it as `unavailable` | The other three roles are fused; the missing term counts as 0; confidence capped at 0.70; `review_required` | The gap on the queue row, on the evidence card, on the status strip and in `/health` | `role.unavailable`, `fusion.decision` | Role status and duration per role | Automated test; optional live demonstration with `DISABLED_ROLES=citizen` |
-| RES-06 | Stale data | The supplied sensor status (`stale` / `offline`) or effective metric flags that include `stale` | Per-DMA degraded mode and rank freeze; confidence capped; `review_required`; other DMAs unaffected | Freshness badges, "rank frozen <time>", a caveat with timestamps, last known readings with their observation times | `freeze.applied`, `freeze.released`, `fusion.decision` | Degraded-DMA gauge | Scenario C replay, then `c-restore` |
+| RES-06 | Stale data | The supplied sensor status (`stale` / `offline`) or effective metric flags that include `stale` | Per-DMA degraded mode and rank freeze; confidence capped; `review_required`; other DMAs unaffected | Freshness badges, "rank frozen `<time>`", a caveat with timestamps, last known readings with their observation times | `freeze.applied`, `freeze.released`, `fusion.decision` | Degraded-DMA gauge | Scenario C replay, then `c-restore` |
 | RES-07 | At least one of RES-01 to RES-05 shown live | Not applicable | RES-01 is the planned live demonstration; evidence is kept for the others | See section 12 | See RES-01 | See RES-01 | Section 12 (DLV-08, PDC-13) |
 
 One more guard sits under all of these. Fusion, the crew plan and the fallback ranker run inside a guard per DMA. If fusion raises for one DMA, that DMA is scored by the fallback rules. If those raise too, the DMA is emitted as an error record: ranked last, `review_required`, all roles in `gaps`, caveat "could not be assessed". The snapshot therefore always has one record per DMA, and `fusion.error` is logged.
@@ -142,7 +142,7 @@ Planned timing: the banner should appear within about 20 s of the stop. That is 
 | The queue never calls the model service | `GET /api/v1/queue` and the queue page read the latest snapshot from memory. Scoring happens only during a recompute | Serving the queue does not depend on the model service at all |
 | No role code in `api` | Code in `api` (ingest, fusion, ranking, cases) never imports the role code. A planned test enforces this | The fallback ranker is truly independent of the model service |
 | Probe with two equal results | The probe result is the service status plus the set of available roles. It starts as `unknown`. A change needs two consecutive equal results | A single failed probe does not switch the ranker |
-| Automatic return | A recompute is triggered when the probe result changes, and whenever the probe says `up` while the current snapshot is `fallback` | The queue switches to the fallback ranking and back without an operator command |
+| Automatic return | A recompute is triggered when the probe result changes (the first result always counts, and a changed `DISABLED_ROLES` counts). One more runs once when the probe says `up` with at least one role available while the current snapshot is `fallback`. If that recompute falls back again, the next automatic attempt waits for the next change in the probe result; `POST /api/v1/ranking/refresh` can always retry | The queue switches to the fallback ranking and back without an operator command |
 | `/health` stays 200 | `/health` returns HTTP 200 with status `degraded` and reasons while the process can serve. The compose health check tests for the 200 only | A degraded but serving `api` is not restarted during the demonstration |
 
 ### 3.3 What the fallback snapshot contains
@@ -201,6 +201,8 @@ The planned check uses `Data_Pack/samples/invalid_ingest.csv`, run separately fr
 | INV-05 | 6 | `metered_consumption_kl` is `abc` | `not_a_number` |
 | INV-06 | 7 | `dma_id` is empty | `missing_required_field` |
 
+Result: Pending: recorded after the run.
+
 The reject table will be on the ingest-log page. That page is cut first if time is short; the same data is always available from `GET /api/v1/ingest/rejections` and from the logs.
 
 ## 6. Datastore issue and read-only mode (RES-04)
@@ -226,7 +228,7 @@ Only errors that can pass on their own are retried. A constraint error would fai
 | Writes | Ingest, replay, baseline reset, case actions and analyst reviews are refused with HTTP 503. A refused write leaves nothing half-written, because each write is one transaction. `write.refused` is logged |
 | UI | Every action button is disabled. The status strip shows datastore health and the snapshot's time and age |
 | `/health` | HTTP 200 with status `read_only` and a reason, because the process can still serve |
-| Recompute | A snapshot is written to the store first and only then swapped into memory. If it cannot be written, nothing is swapped: the last good snapshot stays in memory and the status strip shows "recompute failed: <reason>" |
+| Recompute | A snapshot is written to the store first and only then swapped into memory. If it cannot be written, nothing is swapped: the last good snapshot stays in memory and the status strip shows "recompute failed: `<reason>`" |
 | Leaving the mode | A periodic trial write ends read-only mode when it succeeds. `datastore.recovered` is logged |
 
 **Open:** leaving read-only mode is not in the list of recompute triggers. After recovery the operator can run `nrwctl refresh` (`POST /api/v1/ranking/refresh`).
@@ -244,7 +246,7 @@ Stale data is handled per DMA, never globally (SCN-C5). The rule is `degraded_fe
 | Confidence | Capped at 0.60 for `stale` and 0.40 for `offline`. Both caps are below the high band (NO-04). `review_required` is set |
 | Readings | The last known readings and their original observation times are kept and shown. A flags-only overlay never writes over a metric value (Q-04) |
 | Rank freeze | `frozen_at` = the earliest `last_live_at` of the DMA's stale or offline sensors; with no sensor time, the observation time of its last metric reading. The score is computed with the evaluation time set to `frozen_at`, from records observed up to then. Its position can move; its score cannot |
-| Display | Freshness badge per feed, "rank frozen <frozen_at>" in UTC and UTC+6, a caveat with the timestamps, and the list of changes since the freeze that are not counted in the score (CAP-17) |
+| Display | Freshness badge per feed, "rank frozen `<frozen_at>`" in UTC and UTC+6, a caveat with the timestamps, and the list of changes since the freeze that are not counted in the score (CAP-17) |
 | Global status | `global_ingest_status` drives a banner only. It never changes any DMA's confidence (AMB-02) |
 | End of the freeze | When a later status shows the feed live again and the effective flags no longer include `stale`. The DMA is scored at `as_of` again and its confidence is restored. `freeze.released` is logged |
 
@@ -267,7 +269,7 @@ Missing, late and conflicting input lowers confidence. It never stops the recomp
 | The DMA has no pressure sensor (5 of the 8 DMAs: only `SNS-GUL-14A`, `SNS-MDP-07B` and `SNS-DHN-03` exist) | Hydraulic role; rule `missing_or_late_data` | Lower Hydraulic confidence; fused confidence capped at 0.70 | "no pressure telemetry" (CAP-17) |
 | The evaluated row is flagged `estimated` or `interpolated` | Temporal role; rule `missing_or_late_data` | Lower Temporal confidence; cap 0.70 | The flags and a caveat |
 | `inflow_kl` is missing on the evaluated row | Temporal role; rule `missing_or_late_data` | Lower Temporal confidence; cap 0.70 | A caveat |
-| The newest daily row or sensor status is more than one day older than `as_of` | Rule `missing_or_late_data` | Cap 0.70 | A caveat with the observation time |
+| The newest daily row, or the `last_live_at` of the newest sensor status, is more than one day older than `as_of`. A status with no `last_live_at`, such as a baseline row derived from `pressure_events.csv`, is not tested for lateness | Rule `missing_or_late_data` | Cap 0.70 | A caveat with the observation time |
 | Fewer than 7 usable baseline rows | Temporal role | Temporal score 0 and Temporal confidence at most 0.40 | "insufficient baseline" |
 | A work order has no SLA or priority, or the DMA has no open work order | Impact role | A documented default is used and listed in `assumptions[]` | The assumption on the evidence card |
 | A report cannot be located to exactly one DMA | Citizen role | The report counts toward no DMA | The "Reports needing location review" panel |
@@ -305,12 +307,12 @@ The same start-up sequence will run on every start of `api` ([02-architecture.md
 |---|---|---|
 | `api` has just started | `/health` answers at once with status `starting` | `/health` |
 | The store cannot be opened | `api` stays up in read-only mode. No snapshot can be loaded, so the queue returns 503 `no_snapshot_yet` | `/health` says so; `startup.failed` is logged with the cause |
-| No committed epoch exists (first start) | The baseline is loaded automatically, as one transaction; the epoch row is committed last. Then one recompute runs | The queue appears once the first snapshot exists |
+| No committed epoch exists (first start) | The baseline is loaded automatically, as one transaction; the epoch row is committed last. It is followed only by the start-up recompute (trigger `startup`): one recompute, one snapshot | The queue appears once the first snapshot exists |
 | The baseline load fails part-way | Nothing partial is stored: an epoch exists only if the baseline is complete. The next start finds no committed epoch and loads the baseline again | 503 `no_snapshot_yet` on the queue. **Open:** the log event for this case and whether `api` retries without a restart |
 | No snapshot exists yet | `GET /api/v1/queue` returns 503 `no_snapshot_yet`. It never returns an empty queue with status 200 | The 503 and its error code |
 | A restart on an existing volume | The latest snapshot of the current epoch is loaded into memory and served; then one recompute runs (trigger `startup`) | Snapshot time and age on the status strip |
 | The model service is not up when `api` starts | `api` does not wait for it. The start-up recompute goes through the catch-all and produces a fallback snapshot. The probe brings back the fusion ranking when the service answers | The fallback banner (section 3) |
-| The start-up recompute fails | The loaded snapshot stays in memory | "recompute failed: <reason>" on the status strip |
+| The start-up recompute fails | The loaded snapshot stays in memory | "recompute failed: `<reason>`" on the status strip |
 
 An empty queue with status 200 would look like "nothing to investigate". That is why the design returns an error instead (CAP-08).
 

@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-04  
 **Status**: proposed  
-**Deciders**: Project team — proposed in the architecture design session, pending team confirmation
+**Deciders**: Project team — proposed, pending team confirmation
 
 ## Context
 
@@ -27,7 +27,7 @@ In this design, there is no login. A role switch selects one of three roles (coo
 ## Alternatives Considered
 
 ### Alternative 1: Login with accounts
-- **Pros**: The audit actor would be verified.
+- **Pros**: None recorded.
 - **Cons**: It costs build time. It introduces secrets.
 - **Why not**: CLAUDE.md does not ask for it.
 

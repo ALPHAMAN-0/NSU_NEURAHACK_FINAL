@@ -63,11 +63,11 @@ The weights are from CLAUDE.md §2.
 | Dimension | Points | Documents |
 |---|---|---|
 | Intelligence and fusion | 25 | [04](04-intelligence-roles.md), [05](05-fusion-and-ranking.md) |
-| Operator app and case workflow | 20 | [07](07-operator-ui.md), [06](06-case-workflow.md) |
+| Operator app and case workflow | 20 | [07](07-operator-ui.md), [06](06-case-workflow.md), [08](08-api.md) |
 | Data ingest and scenarios | 15 | [03](03-data-and-ingest.md), [09](09-scenarios-and-demo.md), [12](12-data-note.md) |
 | Resilience and safe behavior | 15 | [10](10-resilience.md), [13](13-responsible-design-note.md) |
 | Deployment, observability and load test | 15 | [11](11-deployment-observability-load-test.md) |
-| Documentation and problem understanding | 10 | [01](01-problem-and-scope.md), [02](02-architecture.md), [14](14-assumptions-and-limitations.md) |
+| Documentation and problem understanding | 10 | [01](01-problem-and-scope.md), [02](02-architecture.md), [12](12-data-note.md), [14](14-assumptions-and-limitations.md), setup instructions in [11](11-deployment-observability-load-test.md) |
 
 ## How to read these documents
 
@@ -75,7 +75,7 @@ The weights are from CLAUDE.md §2.
 - **Decision** marks a design choice that `CLAUDE.md` leaves open. Each one links to its record in [adr/](adr/README.md). Every record has the status `proposed`: the team has not confirmed any of them yet.
 - **Open** marks a point that still needs a human decision. They are collected in [14](14-assumptions-and-limitations.md), section 5.
 - **Pending** marks a result that can only be recorded after the system is built and run.
-- Numbers such as weights, thresholds and caps are initial values of policy version `policy-0.1.0`. They are meant to be tuned before the rehearsal.
+- Numbers such as weights, thresholds and caps are initial values of policy version `policy-0.1.0`. They may be adjusted before the validation run, are then fixed, and are to be checked with the offline harness ([04](04-intelligence-roles.md), section 9). Any change made after seeing results will be recorded.
 
 ## What is still pending
 

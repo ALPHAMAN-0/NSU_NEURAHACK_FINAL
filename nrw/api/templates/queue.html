@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Queue · NRW command platform{% endblock %}
+{% block content %}
+<div class="layout">
+  <section class="main-col">
+    <h1>Ranked investigation queue <small class="muted">one row per DMA, in rank order · refreshes every 5 s</small></h1>
+    <div id="queue" hx-get="/ui/partials/queue" hx-trigger="every 5s" hx-swap="innerHTML" data-poll>
+      {% include "_queue.html" %}
+    </div>
+  </section>
+
+  <aside class="side-col">
+    {% if snap %}
+    <section class="panel">
+      <h2>Crew plan <small class="muted">advice only</small></h2>
+      <p class="muted">The plan never reorders the queue and never creates an assignment. The coordinator decides.</p>
+      <table class="tbl">
+        <thead><tr><th>Crew</th><th>Type</th><th>Slots</th><th>State</th></tr></thead>
+        <tbody>
+        {% for cid, c in crews.items() %}
+        <tr><td class="mono">{{ cid }}</td><td>{{ c.crew_type|words }}</td><td>{{ c.free }} free of {{ c.total }}</td>
+          <td>{% if c.reason %}{{ c.reason }}{% else %}available{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+
+    <section class="panel">
+      <h2>Ward context</h2>
+      <table class="tbl">
+        <thead><tr><th>DMA</th><th>Zone</th><th>Population</th><th>Critical sites</th><th>Polygon</th></tr></thead>
+        <tbody>
+        {% for d in ward or [] %}
+        <tr>
+          <td><a class="mono" href="/dma/{{ d.dma_id }}">{{ d.dma_id }}</a><br><span class="muted">{{ d.name }}</span></td>
+          <td class="mono">{{ d.zone_code }}</td>
+          <td>{{ d.population_est if d.population_est is not none else 'n/a' }}</td>
+          <td>{% for s in d.critical_sites %}{{ s.site_type }} <span class="muted">{{ s.name }}</span>{% if not loop.last %}<br>{% endif %}{% else %}<span class="muted">none</span>{% endfor %}</td>
+          <td>{% if d.polygon %}yes{% else %}<span class="muted">no – marker only</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="panel legend">
+      <h2>How to read a row</h2>
+      <p><span class="key key-temporal">T</span> Temporal (night flow, apparent loss) · <span class="key key-hydraulic">H</span> Hydraulic (pressure, work-order age) ·
+         <span class="key key-citizen">C</span> Citizen reports (deduplicated) · <span class="key key-impact">I</span> Impact (critical sites, population, NRW band, SLA).
+         Bar length is the points each role adds to the priority score, with fixed documented weights.</p>
+      <p>Confidence is capped at 0.90: the platform never claims certainty. A stale or offline feed caps the confidence of that DMA only and freezes its rank.</p>
+      <p>"Needs human review" lists its reasons. No item is ever dispatched automatically.</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

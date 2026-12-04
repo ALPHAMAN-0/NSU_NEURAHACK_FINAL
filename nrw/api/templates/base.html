@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}NRW command platform{% endblock %}</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="brand-name">NRW command platform</span>
+    <span class="brand-sub">Leak and loss prioritization · synthetic data · decision support only</span>
+  </div>
+  <nav class="nav" aria-label="Pages">
+    <a href="/" {% if active == 'queue' %}aria-current="page"{% endif %}>Queue</a>
+    <a href="/cases" {% if active == 'cases' %}aria-current="page"{% endif %}>Cases</a>
+    <a href="/map" {% if active == 'map' %}aria-current="page"{% endif %}>Map</a>
+    <a href="/ingest" {% if active == 'ingest' %}aria-current="page"{% endif %}>Ingest log</a>
+  </nav>
+  <form class="role-switch" method="post" action="/ui/role">
+    <input type="hidden" name="next" value="{{ path }}">
+    <label for="role-select">Acting as</label>
+    <select id="role-select" name="role" data-autosubmit>
+      {% for key, label in ui_roles.items() %}
+      <option value="{{ key }}" {% if key == role %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <span class="operator" title="Synthetic operator name; there is no login">{{ operator }}</span>
+    <noscript><button type="submit">Switch</button></noscript>
+  </form>
+</header>
+
+{% include "_status.html" %}
+
+<div id="conn-lost" class="banner banner-err" role="alert" hidden>
+  Connection lost – data shown is from <span data-snapshot-time></span>
+</div>
+{% if flash %}
+<div class="flash flash-{{ flash.kind }}" role="status">{{ flash.text }}</div>
+{% endif %}
+
+<main>
+{% block content %}{% endblock %}
+</main>
+
+<footer class="foot">
+  All data is synthetic. Zone codes are codes, not place names. The platform recommends; people decide.
+  It never dispatches a crew, operates a valve or changes billing.
+</footer>
+</body>
+</html>

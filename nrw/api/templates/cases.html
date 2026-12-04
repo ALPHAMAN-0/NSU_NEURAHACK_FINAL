@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Cases · NRW command platform{% endblock %}
+{% block content %}
+<h1>Cases <small class="muted">every case has an owner and a status · epoch {{ epoch }}</small></h1>
+<p class="muted">Workflow: assign → acknowledge → close, or escalate at any step. Only a person changes a case; every change is in the audit history.
+  <a href="/api/v1/audit/export?epoch=current" download>Export the audit history (CSV, current epoch)</a></p>
+<table class="tbl cases">
+  <thead><tr><th>Case</th><th>DMA</th><th>Status</th><th>Owner</th><th>Sent to</th><th>Next step (latest snapshot)</th><th>Work order</th><th>SLA as supplied</th><th>Updated</th></tr></thead>
+  <tbody>
+  {% for c in cases %}
+  <tr class="{% if c.status == 'closed' %}closed{% endif %}">
+    <td><a class="mono" href="/cases/{{ c.case_id }}">{{ c.case_id }}</a></td>
+    <td><a class="mono" href="/dma/{{ c.dma_id }}">{{ c.dma_id }}</a></td>
+    <td><span class="badge st-{{ c.status }}">{{ c.status|words }}</span></td>
+    <td>{{ c.owner|datarole }}</td>
+    <td>{% if c.assigned_to.role %}{{ c.assigned_to.role|datarole }}{% if c.assigned_to.crew_id %} · <span class="mono">{{ c.assigned_to.crew_id }}</span>{% endif %}{% else %}<span class="muted">not sent</span>{% endif %}</td>
+    <td>{{ step_text.get(c.dma_id, '—') }}{% if c.review_required %} <span class="review-flag small">Needs human review</span>{% endif %}</td>
+    <td>{% if c.wo_id %}<span class="mono">{{ c.wo_id }}</span> {{ c.type_label }}{% if c.priority_hint %} · {{ c.priority_hint }}{% endif %}{% else %}<span class="muted">operator case</span>{% endif %}</td>
+    <td>{% if c.sla_hours_remaining is not none %}{{ c.sla_hours_remaining|num(0) }} h{% else %}<span class="muted">none</span>{% endif %}</td>
+    <td class="small">{{ c.updated_at|both }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="9" class="muted">No case in this epoch</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

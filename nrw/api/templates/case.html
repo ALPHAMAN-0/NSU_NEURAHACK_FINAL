@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}{{ case.case_id }} · NRW command platform{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/cases">← Cases</a> · <a href="/dma/{{ case.dma_id }}">evidence card for {{ case.dma_id }}</a></p>
+<h1><span class="mono">{{ case.case_id }}</span> <span class="badge st-{{ case.status }} big">{{ case.status|words }}</span></h1>
+
+<div class="grid2">
+<section class="panel">
+  <h2>Who has it and what is next</h2>
+  <table class="tbl kv">
+    <tr><th>Sent to</th><td>{% if case.assigned_to.role %}{{ case.assigned_to.role|datarole }}{% if case.assigned_to.crew_id %} · crew <span class="mono">{{ case.assigned_to.crew_id }}</span>{% endif %}{% else %}<span class="muted">not sent yet</span>{% endif %}</td></tr>
+    <tr><th>Owner</th><td>{{ case.owner|datarole }}</td></tr>
+    <tr><th>Next step</th><td><b>{{ next_step_text }}</b> <span class="muted">(from the latest snapshot for {{ case.dma_id }})</span></td></tr>
+    <tr><th>Status</th><td><span class="badge st-{{ case.status }}">{{ case.status|words }}</span></td></tr>
+    {% if record %}
+    <tr><th>Confidence now</th><td>{{ record.confidence|conf }} <span class="band band-{{ record.confidence_band }}">{{ record.confidence_band }}</span>
+      {% if record.review_required %}<span class="review-flag">Needs human review: {{ record.review_reasons|join('; ') }}</span>{% endif %}</td></tr>
+    {% endif %}
+    {% if case.escalated_to %}<tr><th>Escalated to</th><td>{{ case.escalated_to|datarole }}</td></tr>{% endif %}
+    <tr><th>Opened</th><td>{{ case.opened_at|both }} by {{ case.opened_by or '—' }} <span class="muted">({{ case.source|words }})</span></td></tr>
+    <tr><th>Updated</th><td>{{ case.updated_at|both }}</td></tr>
+  </table>
+</section>
+
+<section class="panel">
+  <h2>Work order</h2>
+  {% if case.wo_id %}
+  <table class="tbl kv">
+    <tr><th>Work order</th><td class="mono">{{ case.wo_id }}</td></tr>
+    <tr><th>Type</th><td>{{ case.type_label }}</td></tr>
+    <tr><th>Priority hint</th><td>{{ case.priority_hint or '—' }}</td></tr>
+    <tr><th>SLA</th><td>{% if case.sla_hours_remaining is not none %}{{ case.sla_hours_remaining|num(0) }} h, as supplied (not counted down){% else %}none supplied{% endif %}</td></tr>
+    <tr><th>Assignee role (file)</th><td>{{ case.assignee_role|datarole }}</td></tr>
+    <tr><th>Closed at</th><td>{{ case.closed_at|both }}</td></tr>
+    <tr><th>Resolution</th><td>{{ case.resolution_code|resolution }}</td></tr>
+    <tr><th>Field notes</th><td>{% if case.notes %}<q class="human">{{ case.notes }}</q> <span class="muted">(human field note, quoted)</span>{% else %}—{% endif %}</td></tr>
+  </table>
+  {% else %}
+  <p class="muted">Operator-opened case; no work order.</p>
+  {% if case.resolution_code %}<p>Resolution: {{ case.resolution_code|resolution }}{% if case.notes %} – <q class="human">{{ case.notes }}</q>{% endif %}</p>{% endif %}
+  {% endif %}
+</section>
+</div>
+
+<section class="panel">
+  <h2>Actions <small class="muted">offered to {{ role_label }} ({{ operator }}); the server repeats every check</small></h2>
+  {% if not actions %}
+  <p class="muted">{% if case.status == 'closed' %}The case is closed; nothing leaves the closed status.{% else %}No action is open to the {{ role_label }} role in status "{{ case.status|words }}". Switch the role at the top to see other actions.{% endif %}</p>
+  {% endif %}
+  <div class="actions">
+  {% if 'assign' in actions %}
+  <form method="post" action="/ui/cases/{{ case.case_id }}/transition" class="stack action-form">
+    <h3>Assign</h3>
+    <input type="hidden" name="action" value="assign">
+    <input type="hidden" name="snapshot_id" value="{{ snapshot_id or '' }}">
+    <label>Send to
+      <select name="assign_to" required>
+        <optgroup label="Crew (on shift at the data time)">
+        {% for c in crews %}
+          <option value="crew:{{ c.crew_id }}" {% if c.free_slots == 0 %}disabled{% endif %}>{{ c.crew_id }} · {{ c.crew_type|words }} · {{ c.free_slots }} slot(s) free{% if c.reason %} – {{ c.reason }}{% endif %}</option>
+        {% endfor %}
+        </optgroup>
+        <optgroup label="Role (no crew)">
+        {% for r in data_roles %}<option value="role:{{ r }}">{{ r|datarole }}</option>{% endfor %}
+        </optgroup>
+      </select>
+    </label>
+    {% set needs_note = record is none or record.review_required %}
+    <label>Review note {% if needs_note %}<span class="review-flag small">required: this item needs human review</span>{% else %}<span class="muted">(optional)</span>{% endif %}
+      <textarea name="review_note" maxlength="2000" rows="2" {% if needs_note %}required{% endif %}></textarea></label>
+    <button type="submit" {% if read_only %}disabled{% endif %}>Assign</button>
+  </form>
+  {% endif %}
+  {% if 'acknowledge' in actions %}
+  <form method="post" action="/ui/cases/{{ case.case_id }}/transition" class="stack action-form">
+    <h3>Acknowledge</h3>
+    <input type="hidden" name="action" value="acknowledge">
+    <input type="hidden" name="snapshot_id" value="{{ snapshot_id or '' }}">
+    <p class="muted">The assignee takes ownership; status becomes in progress.</p>
+    <button type="submit" {% if read_only %}disabled{% endif %}>Acknowledge</button>
+  </form>
+  {% endif %}
+  {% if 'escalate' in actions %}
+  <form method="post" action="/ui/cases/{{ case.case_id }}/transition" class="stack action-form">
+    <h3>Escalate</h3>
+    <input type="hidden" name="action" value="escalate">
+    <input type="hidden" name="snapshot_id" value="{{ snapshot_id or '' }}">
+    <label>Escalate to <select name="escalated_to" required>
+      {% for r in data_roles %}<option value="{{ r }}">{{ r|datarole }}</option>{% endfor %}
+    </select></label>
+    <label>Reason <textarea name="reason" maxlength="2000" rows="2" required></textarea></label>
+    <button type="submit" {% if read_only %}disabled{% endif %}>Escalate</button>
+  </form>
+  {% endif %}
+  {% if 'close' in actions %}
+  <form method="post" action="/ui/cases/{{ case.case_id }}/transition" class="stack action-form">
+    <h3>Close</h3>
+    <input type="hidden" name="action" value="close">
+    <input type="hidden" name="snapshot_id" value="{{ snapshot_id or '' }}">
+    <label>Resolution <select name="resolution_code" required>
+      {% for r in resolution_codes %}<option value="{{ r }}">{{ r|resolution }}</option>{% endfor %}
+    </select></label>
+    <label>Notes <textarea name="notes" maxlength="2000" rows="2"></textarea></label>
+    <button type="submit" {% if read_only %}disabled{% endif %}>Close case</button>
+  </form>
+  {% endif %}
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Audit history <small class="muted">append-only · current epoch</small>
+    <a class="small" href="/api/v1/audit/export?epoch=current&amp;case_id={{ case.case_id }}" download>Export CSV</a></h2>
+  <ol class="timeline">
+  {% for e in events %}
+    <li>
+      <div><b>{{ e.event_type|event }}</b>{% if e.from_status or e.to_status %} <span class="muted">{{ e.from_status|words or '—' }} → {{ e.to_status|words or '—' }}</span>{% endif %}
+        · {{ e.ts|both }}</div>
+      <div class="small">by {{ e.actor_name or '—' }}{% if e.actor_role %} ({{ e.actor_role|words }}){% endif %} via {{ e.source }}
+        · data time {{ e.as_of|both }}
+        {% if e.confidence_at_action is not none %}· confidence then {{ e.confidence_at_action|conf }}{% endif %}
+        {% if e.review_required_at_action %}· needed human review{% endif %}
+        · evidence <span class="mono">{{ e.evidence_ref or '—' }}</span> · {{ e.policy_version or '' }}</div>
+      {% if e.reason %}<div class="small">Reason: <q class="human">{{ e.reason|fpreason }}</q></div>{% endif %}
+      {% if e.details.assigned_to %}<div class="small">Sent to {{ e.details.assigned_to.role|datarole }}{% if e.details.assigned_to.crew_id %} · {{ e.details.assigned_to.crew_id }}{% endif %}</div>{% endif %}
+      {% if e.details.escalated_to %}<div class="small">Escalated to {{ e.details.escalated_to|datarole }}</div>{% endif %}
+      {% if e.details.resolution_code %}<div class="small">Resolution {{ e.details.resolution_code|resolution }}</div>{% endif %}
+      {% if e.details.review_note %}<div class="small">Review note: <q class="human">{{ e.details.review_note }}</q></div>{% endif %}
+      {% if e.details.notes %}<div class="small">Notes: <q class="human">{{ e.details.notes }}</q></div>{% endif %}
+    </li>
+  {% else %}
+    <li class="muted">No event yet in this epoch</li>
+  {% endfor %}
+  </ol>
+</section>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% set s = status %}
+<section id="status" class="status" aria-label="System status"
+         hx-get="/ui/partials/status" hx-trigger="every 5s" hx-swap="outerHTML" data-poll
+         data-snapshot="{% if s.snap %}{{ s.snap.computed_at|both }} (data time {{ s.snap.as_of|both }}){% else %}no snapshot{% endif %}">
+  <dl class="strip">
+    <div><dt>Data time</dt><dd>{% if s.snap %}{{ s.snap.as_of|both }}{% else %}—{% endif %}</dd></div>
+    <div><dt>System time</dt><dd>{{ s.now|both }}</dd></div>
+    <div><dt>Snapshot</dt><dd>
+      {% if s.snap %}<span class="mono">{{ s.snap.snapshot_id }}</span> computed {{ s.snap.computed_at|both }}
+      <span class="muted">({{ s.age }} ago, trigger {{ s.snap.trigger }})</span>
+      {% else %}none yet{% endif %}</dd></div>
+    <div><dt>Ranker</dt><dd>
+      {% if s.snap %}<span class="badge ranker-{{ s.snap.ranker }}">{{ s.snap.ranker }}</span>
+      {% if s.snap.ranker_reason %}<span class="muted">reason: {{ s.snap.ranker_reason }}</span>{% endif %}
+      {% else %}—{% endif %}</dd></div>
+    <div><dt>Model service</dt><dd>
+      <span class="badge svc-{{ s.model_service.status }}">{{ s.model_service.status }}</span>
+      {% if s.model_service.status == 'unknown' %}<span class="muted">probe has not reported yet</span>{% endif %}</dd></div>
+    <div><dt>Datastore</dt><dd><span class="badge store-{{ s.datastore }}">{{ s.datastore|words }}</span></dd></div>
+    <div><dt>Role gaps</dt><dd>
+      {% if s.snap and s.gaps %}<span class="badge gap">{{ s.gaps|map('roletext')|join(', ') }} unavailable</span>
+      {% elif s.snap %}none{% else %}—{% endif %}</dd></div>
+    <div><dt>Recompute</dt><dd>
+      {% if s.recompute_failed %}<span class="badge err">recompute failed: {{ s.recompute_failed }}</span>
+      {% elif s.recompute_pending %}<span class="badge warn">recompute pending</span>
+      {% elif s.snap %}up to date{% else %}waiting for the first snapshot{% endif %}</dd></div>
+    <div><dt>Review</dt><dd>
+      {% if s.snap %}{{ s.review_count }} of {{ s.snap.records|length }} items need human review{% else %}—{% endif %}</dd></div>
+    <div><dt>Versions</dt><dd class="mono">{{ s.versions.policy_version }} · {{ s.versions.model_version }} · {{ s.versions.api_version }}</dd></div>
+  </dl>
+  {% if s.snap and s.banner %}
+  <div class="banner banner-err" role="alert">{{ s.banner }}</div>
+  {% endif %}
+  {% if s.read_only %}
+  <div class="banner banner-err" role="alert">Datastore read-only ({{ s.read_only_reason|words }}): every action is disabled; the pages show the last snapshot.</div>
+  {% endif %}
+  {% if s.snap and s.ingest.status != 'ok' %}
+  <div class="banner banner-warn">Global ingest status: {{ s.ingest.status }} from {{ s.ingest.effective_at|both }}.
+    Banner only – confidence is lowered per DMA, never globally{% if s.degraded_dmas %} (degraded: {{ s.degraded_dmas|join(', ') }}){% endif %}.</div>
+  {% endif %}
+</section>

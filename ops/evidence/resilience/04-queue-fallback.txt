@@ -1,0 +1,9 @@
+as_of 2025-12-01T18:00:00Z  snapshot SNAP-5-00006  epoch 5  ranker fallback  fallback_banner yes
+#1 DMA-GUL-014 score=80.0 conf=0.3 band=low review=True next=verify degraded=True frozen=2025-12-01T14:32:00Z patterns=[] conflicts=[] gaps=['temporal', 'hydraulic', 'citizen', 'impact'] crew_slot=None
+#2 DMA-MDP-007 score=58.0 conf=0.3 band=low review=True next=verify degraded=True frozen=2025-12-01T10:05:00Z patterns=[] conflicts=[] gaps=['temporal', 'hydraulic', 'citizen', 'impact'] crew_slot=2
+#3 DMA-JTR-002 score=33.0 conf=0.3 band=low review=True next=verify degraded=False frozen=- patterns=[] conflicts=[] gaps=['temporal', 'hydraulic', 'citizen', 'impact'] crew_slot=None
+#4 DMA-DHN-003 score=25.0 conf=0.3 band=low review=True next=verify degraded=False frozen=- patterns=[] conflicts=[] gaps=['temporal', 'hydraulic', 'citizen', 'impact'] crew_slot=None
+#5 DMA-BRD-005 score=0.0 conf=0.3 band=low review=True next=None degraded=False frozen=- patterns=[] conflicts=[] gaps=['temporal', 'hydraulic', 'citizen', 'impact'] crew_slot=None
+#6 DMA-MDP-019 score=0.0 conf=0.3 band=low review=True next=None degraded=False frozen=- patterns=[] conflicts=[] gaps=['temporal', 'hydraulic', 'citizen', 'impact'] crew_slot=None
+#7 DMA-MOT-012 score=0.0 conf=0.3 band=low review=True next=None degraded=False frozen=- patterns=[] conflicts=[] gaps=['temporal', 'hydraulic', 'citizen', 'impact'] crew_slot=None
+#8 DMA-UTT-011 score=0.0 conf=0.3 band=low review=True next=None degraded=False frozen=- patterns=[] conflicts=[] gaps=['temporal', 'hydraulic', 'citizen', 'impact'] crew_slot=None

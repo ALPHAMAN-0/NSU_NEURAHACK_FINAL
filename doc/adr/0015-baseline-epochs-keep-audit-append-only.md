@@ -6,7 +6,7 @@
 
 ## Context
 
-Requirement IDs in brackets refer to [`CLAUDE.md`](../../CLAUDE.md). This record describes a design; nothing in it is built or tested yet.
+Requirement IDs in brackets refer to [`CLAUDE.md`](../../CLAUDE.md). The decision recorded here is implemented (2026-12-04); its status stays `proposed` until the team confirms it.
 
 - Judges may ask for Scenarios B and C to be replayed together on the same baseline (EVT-06). Both must be prepared (SCN-02). A reset to a clean baseline is therefore needed.
 - Case transitions must be recorded in an audit history (CASE-04). The design treats that history as append-only: rows are inserted and never changed or removed.

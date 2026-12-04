@@ -1,0 +1,5 @@
+  citizen_reports        citizen_reports_burst.csv          complete  accepted=0 rejected=0 unchanged=10
+  dma_metrics            dma_metrics_overlay.csv            complete  accepted=0 rejected=0 unchanged=1
+{"scenario_id": "b", "applied": true, "changed": false, "snapshot_id": "SNAP-5-00003"}
+{"scenario_id": "c", "applied": true, "changed": false, "snapshot_id": "SNAP-5-00003"}
+  pressure_feed_status   pressure_feed_status.json          complete  accepted=0 rejected=0 unchanged=6

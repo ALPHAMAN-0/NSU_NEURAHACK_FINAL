@@ -1,0 +1,9 @@
+as_of 2025-12-03T00:00:00Z  snapshot SNAP-8-00002  epoch 8  ranker fusion  fallback_banner no
+#1 DMA-MDP-007 score=65.28 conf=0.803 band=high review=False next=acoustic_survey degraded=False frozen=- patterns=['night_flow_uplift', 'demand_surge', 'pressure_event', 'long_open_work_order'] conflicts=[] gaps=[] crew_slot=None
+#2 DMA-GUL-014 score=62.48 conf=0.7 band=medium review=False next=acoustic_survey degraded=False frozen=- patterns=['night_flow_uplift', 'pressure_event', 'long_open_work_order'] conflicts=[] gaps=[] crew_slot=None
+#3 DMA-JTR-002 score=19.93 conf=0.616 band=medium review=False next=None degraded=False frozen=- patterns=[] conflicts=[] gaps=[] crew_slot=None
+#4 DMA-DHN-003 score=14.71 conf=0.7 band=medium review=False next=verify degraded=False frozen=- patterns=['pressure_event'] conflicts=[] gaps=[] crew_slot=None
+#5 DMA-MDP-019 score=7.86 conf=0.616 band=medium review=False next=None degraded=False frozen=- patterns=[] conflicts=[] gaps=[] crew_slot=None
+#6 DMA-UTT-011 score=4.67 conf=0.616 band=medium review=False next=None degraded=False frozen=- patterns=[] conflicts=[] gaps=[] crew_slot=None
+#7 DMA-BRD-005 score=3.56 conf=0.616 band=medium review=False next=None degraded=False frozen=- patterns=[] conflicts=[] gaps=[] crew_slot=None
+#8 DMA-MOT-012 score=1.48 conf=0.616 band=medium review=False next=None degraded=False frozen=- patterns=[] conflicts=[] gaps=[] crew_slot=None

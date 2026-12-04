@@ -1,6 +1,7 @@
 # Assumptions and limitations
 
-> **Status:** Design. Nothing described here is built or tested yet.
+> **Status:** Built (2026-12-04). The design below is implemented and tested. Results of the recorded run are in
+> [`ops/evidence/`](../ops/evidence/) and are linked where a section asked for them; [15](15-requirements-traceability.md) maps every requirement to its tests and evidence.
 > **Requirements source:** [`CLAUDE.md`](../CLAUDE.md). IDs in brackets, such as (AI-05), refer to it.
 
 ## What this document covers
@@ -231,21 +232,42 @@ Each question has a working default, so none of them stops the build. The team s
 
 OQ-11 and OQ-12 are the two decisions that depend most on the team: its skills and whether it wants a live datastore-failure demo. They should be confirmed first, because the rest of the build depends on them.
 
-### 5.2 Details the design does not fix yet
+### 5.2 Details settled during the build
 
-These are smaller points. Each is marked **Open** in the document that owns it and will be settled during the build.
+These smaller points were left **Open** in the design. Each was settled during the build as follows. They are build
+choices, not team decisions, and can be changed in one place.
 
-| Point | Owning document |
+| Point | How the build settles it | Where |
+|---|---|---|
+| Backoff delays and the trial-write interval in read-only mode (RES-04) | Three retries after 0.1, 0.3 and 0.9 s, then read-only mode; a trial write every 10 s ends it | `nrw/api/state.py` |
+| Whether a write response waits for the recompute it triggers | It waits: the response carries the new `snapshot_id` | `nrw/api/state.py` (`after_input`) |
+| A case action sent with a `snapshot_id` that is no longer the latest | Accepted. The sent id is stored in the audit `evidence_ref`, the latest id is returned, and the review-note guard uses the latest snapshot | `nrw/cases/transitions.py` |
+| The three UI roles and the data roles; escalation targets | Coordinator, crew lead and analyst, shown with synthetic names (Coordinator A, Crew Lead B, Analyst C). Escalation targets are the role values found in the data | `nrw/cases/transitions.py`, [ADR 0013](adr/0013-no-authentication-role-switch.md) |
+| Which UI roles may open a case | Any of the three, when the DMA has no case that is not closed (otherwise 409 `case_already_open`). Operator cases are numbered `CASE-OP-<epoch>-<n>` | `nrw/cases/transitions.py` |
+| Refusal codes | A missing review note: 422 `review_note_required`. Crew limits: 409 `crew_at_capacity`, `crew_not_on_shift` or `crew_not_available`. A whole-file ingest failure: 422 `file_invalid` | [08](08-api.md), tests in `tests/test_api.py` |
+| Order between next-step rules | `next_step_order` = `dma_review`, `verify`, `acoustic_survey`: the first rule that applies wins, so a billing artifact without a night-flow uplift gives `dma_review` | `config/policy-0.1.0.yaml` |
+| `row_origin` of a file uploaded from outside the Data_Pack and `data/generated/` | `upload` | `nrw/ingest/entities.py` |
+| Noise of the history generator | Seed 20251201, version `gen-0.1.0`. Metered consumption x (1 + N(0, 1.5 %)), night flow x (1 + N(0, 2 %)), apparent loss x (1 + N(0, 5 %)), each clipped at 3 sigma | `tools/generate_history.py`, [12](12-data-note.md) |
+| Whether flow 1 (ending with Scenario E) is shown in full | Both flows are recorded in full by `ops/evidence/capture.sh`; in the live demo the presenter picks after the judge's B or C choice | [09](09-scenarios-and-demo.md) |
+
+Other choices made while building:
+
+| Topic | Choice |
 |---|---|
-| The backoff delays and the interval of the trial write in read-only mode (RES-04) | [10-resilience.md](10-resilience.md) |
-| Whether a write response waits for the recompute it triggers | [08-api.md](08-api.md) |
-| What happens when the `snapshot_id` sent with a case action is no longer the latest snapshot | [06-case-workflow.md](06-case-workflow.md), [08-api.md](08-api.md) |
-| How the three UI roles map to the role values in the data, and which roles can be chosen as an escalation target | [06-case-workflow.md](06-case-workflow.md) |
-| Which UI roles may open a case | [06-case-workflow.md](06-case-workflow.md) |
-| The order between the next-step rules when a billing artifact and another pattern are present without a night-flow uplift | [05-fusion-and-ranking.md](05-fusion-and-ranking.md) |
-| The `row_origin` value of a file that is uploaded from outside the Data_Pack and `data/generated/` | [08-api.md](08-api.md) |
-| The exact noise distribution of the history generator | [12-data-note.md](12-data-note.md) |
-| Whether the first end-to-end flow, which ends with Scenario E, is shown in full during the demo | [09-scenarios-and-demo.md](09-scenarios-and-demo.md) |
+| Probe retry | While the served snapshot is a fallback, one retry is asked for, unless that fallback came from a probe-triggered recompute |
+| Fallback ranker | Confidence 0.30 for every item; a clinic plus a school counts as the larger of the two (15 points), not the sum |
+| Temporal baseline | Only rows whose flags are exactly `ok` form the baseline; the CUSUM includes the evaluated row |
+| Text similarity | Character n-gram TF-IDF written in plain Python; scikit-learn is not used |
+| Bangla confidence words | উচ্চ (high), মাঝারি (medium), নিম্ন (low) |
+| Audit export | `GET /api/v1/audit/export` takes `epoch` (`all`, `current` or a number) and `case_id` |
+| Analyst reviews | Recorded against the latest snapshot; the request has no `snapshot_id` |
+| `c-restore` file | All three sensors live at 2025-12-01T19:00Z; both overlays set to `["ok"]` |
+| UI forms | Post-redirect-get with fixed message codes; no input value is echoed back |
+| Map | Inline server-side SVG at the true synthetic scale; fill follows the priority score, the outline follows the confidence band, an orange outline marks a degraded DMA |
+| Numbers on screen | Confidence with two decimals; stored flags (JSON arrays) shown pipe-separated |
+| Ingest page | Also has an upload form (`row_origin = upload`, audit source `ui`) |
+| Conflict trace | `report_vs_scada_conflict` records the Hydraulic confidence the role reported and the value fusion used after the rule |
+| Logs | `fusion.decision` is written after ranking, so it carries the rank; a client `x-request-id` is kept only if it is a plain token of 8 to 64 characters |
 
 ## 6. Deferred items
 

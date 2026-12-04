@@ -1,0 +1,1 @@
+fusion ranker back 10s after docker compose start intelligence

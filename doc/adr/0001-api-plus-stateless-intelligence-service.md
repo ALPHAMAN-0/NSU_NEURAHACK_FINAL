@@ -6,7 +6,7 @@
 
 ## Context
 
-Requirement IDs in brackets refer to [`CLAUDE.md`](../../CLAUDE.md). This record describes a design; nothing in it is built or tested yet.
+Requirement IDs in brackets refer to [`CLAUDE.md`](../../CLAUDE.md). The decision recorded here is implemented (2026-12-04); its status stays `proposed` until the team confirms it.
 
 The planned live resilience demo is "Model service unavailable → fallback ranker + manual review flag" (RES-01). It is shown by stopping the model service during the demo (AMB-06). So the model service has to be something that can really be stopped, and the fallback ranker has to sit in a part that keeps running.
 

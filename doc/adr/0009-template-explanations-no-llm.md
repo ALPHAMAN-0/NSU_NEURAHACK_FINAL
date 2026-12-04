@@ -6,7 +6,7 @@
 
 ## Context
 
-Requirement IDs in brackets refer to [`CLAUDE.md`](../../CLAUDE.md). This record describes a design; nothing in it is built or tested yet.
+Requirement IDs in brackets refer to [`CLAUDE.md`](../../CLAUDE.md). The decision recorded here is implemented (2026-12-04); its status stays `proposed` until the team confirms it.
 
 - An explanation role, if built, must be a template or a RAG/LLM generator bound to stored metrics (AI-09).
 - Explanations must not invent readings. LLM text must cite evidence fields or be labelled generic guidance (NO-09, GRD-04).

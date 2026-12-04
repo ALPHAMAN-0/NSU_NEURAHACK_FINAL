@@ -6,7 +6,7 @@
 
 ## Context
 
-Requirement IDs in brackets refer to [`CLAUDE.md`](../../CLAUDE.md). This record describes a design; nothing in it is built or tested yet.
+Requirement IDs in brackets refer to [`CLAUDE.md`](../../CLAUDE.md). The decision recorded here is implemented (2026-12-04); its status stays `proposed` until the team confirms it.
 
 - The platform must show that it handles modest load on one documented API path (CAP-09).
 - One meaningful path must be load-tested, with latency and errors reported at modest concurrency, and the method and results submitted (OPS-06, DLV-09).

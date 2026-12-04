@@ -1,0 +1,1 @@
+fallback ranker serving 7s after docker compose stop intelligence

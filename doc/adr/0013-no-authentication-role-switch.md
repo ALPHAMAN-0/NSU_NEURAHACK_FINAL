@@ -6,7 +6,7 @@
 
 ## Context
 
-Requirement IDs in brackets refer to [`CLAUDE.md`](../../CLAUDE.md). This record describes a design; nothing in it is built or tested yet.
+Requirement IDs in brackets refer to [`CLAUDE.md`](../../CLAUDE.md). The decision recorded here is implemented (2026-12-04); its status stays `proposed` until the team confirms it.
 
 - CLAUDE.md names no login or authentication requirement.
 - Roles may be simplified in the UI (USR-01).

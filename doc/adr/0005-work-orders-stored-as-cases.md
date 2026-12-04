@@ -6,7 +6,7 @@
 
 ## Context
 
-Requirement IDs in brackets refer to [`CLAUDE.md`](../../CLAUDE.md). This record describes a design; nothing in it is built or tested yet.
+Requirement IDs in brackets refer to [`CLAUDE.md`](../../CLAUDE.md). The decision recorded here is implemented (2026-12-04); its status stays `proposed` until the team confirms it.
 
 Every case needs an owner and a status (CASE-01, CAP-13). The workflow is assign → act → resolve/escalate, with an audit history (FN-05, CASE-02, CASE-04). The system must never dispatch by itself (NO-05). The NRW analyst must be able to validate a signal and mark an alert as a false positive, with a reason (USR-04).
 

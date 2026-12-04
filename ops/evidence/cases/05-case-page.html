@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CASE-WO-8831 · NRW command platform</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="brand-name">NRW command platform</span>
+    <span class="brand-sub">Leak and loss prioritization · synthetic data · decision support only</span>
+  </div>
+  <nav class="nav" aria-label="Pages">
+    <a href="/" >Queue</a>
+    <a href="/cases" aria-current="page">Cases</a>
+    <a href="/map" >Map</a>
+    <a href="/ingest" >Ingest log</a>
+  </nav>
+  <form class="role-switch" method="post" action="/ui/role">
+    <input type="hidden" name="next" value="/cases/CASE-WO-8831">
+    <label for="role-select">Acting as</label>
+    <select id="role-select" name="role" data-autosubmit>
+      
+      <option value="coordinator" selected>Control room coordinator</option>
+      
+      <option value="crew_lead" >Crew / leak detection lead</option>
+      
+      <option value="analyst" >NRW analyst</option>
+      
+    </select>
+    <span class="operator" title="Synthetic operator name; there is no login">Coordinator A</span>
+    <noscript><button type="submit">Switch</button></noscript>
+  </form>
+</header>
+
+
+<section id="status" class="status" aria-label="System status"
+         hx-get="/ui/partials/status" hx-trigger="every 5s" hx-swap="outerHTML" data-poll
+         data-snapshot="2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6 (data time 2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6)">
+  <dl class="strip">
+    <div><dt>Data time</dt><dd>2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6</dd></div>
+    <div><dt>System time</dt><dd>2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6</dd></div>
+    <div><dt>Snapshot</dt><dd>
+      <span class="mono">SNAP-5-00005</span> computed 2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6
+      <span class="muted">(0 s ago, trigger case)</span>
+      </dd></div>
+    <div><dt>Ranker</dt><dd>
+      <span class="badge ranker-fusion">fusion</span>
+      
+      </dd></div>
+    <div><dt>Model service</dt><dd>
+      <span class="badge svc-up">up</span>
+      </dd></div>
+    <div><dt>Datastore</dt><dd><span class="badge store-ok">ok</span></dd></div>
+    <div><dt>Role gaps</dt><dd>
+      none</dd></div>
+    <div><dt>Recompute</dt><dd>
+      up to date</dd></div>
+    <div><dt>Review</dt><dd>
+      3 of 8 items need human review</dd></div>
+    <div><dt>Versions</dt><dd class="mono">policy-0.1.0 · roles-0.1.0 · api-0.1.0</dd></div>
+  </dl>
+  
+  
+  
+  <div class="banner banner-warn">Global ingest status: degraded from 2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6.
+    Banner only – confidence is lowered per DMA, never globally (degraded: DMA-MDP-007, DMA-GUL-014).</div>
+  
+</section>
+
+<div id="conn-lost" class="banner banner-err" role="alert" hidden>
+  Connection lost – data shown is from <span data-snapshot-time></span>
+</div>
+
+
+<main>
+
+<p class="crumb"><a href="/cases">← Cases</a> · <a href="/dma/DMA-GUL-014">evidence card for DMA-GUL-014</a></p>
+<h1><span class="mono">CASE-WO-8831</span> <span class="badge st-in_progress big">in progress</span></h1>
+
+<div class="grid2">
+<section class="panel">
+  <h2>Who has it and what is next</h2>
+  <table class="tbl kv">
+    <tr><th>Sent to</th><td>Crew lead (night) · crew <span class="mono">CREW-N1</span></td></tr>
+    <tr><th>Owner</th><td>Crew lead (night)</td></tr>
+    <tr><th>Next step</th><td><b>Acoustic crew – verify before excavation</b> <span class="muted">(from the latest snapshot for DMA-GUL-014)</span></td></tr>
+    <tr><th>Status</th><td><span class="badge st-in_progress">in progress</span></td></tr>
+    
+    <tr><th>Confidence now</th><td>0.60 <span class="band band-medium">medium</span>
+      <span class="review-flag">Needs human review: degraded feed</span></td></tr>
+    
+    
+    <tr><th>Opened</th><td>2025-11-18 08:00 UTC | 2025-11-18 14:00 UTC+6 by ingest <span class="muted">(work order)</span></td></tr>
+    <tr><th>Updated</th><td>2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6</td></tr>
+  </table>
+</section>
+
+<section class="panel">
+  <h2>Work order</h2>
+  
+  <table class="tbl kv">
+    <tr><th>Work order</th><td class="mono">WO-8831</td></tr>
+    <tr><th>Type</th><td>Suspected leak – needs verification</td></tr>
+    <tr><th>Priority hint</th><td>high</td></tr>
+    <tr><th>SLA</th><td>36 h, as supplied (not counted down)</td></tr>
+    <tr><th>Assignee role (file)</th><td>Crew lead (night)</td></tr>
+    <tr><th>Closed at</th><td>—</td></tr>
+    <tr><th>Resolution</th><td>—</td></tr>
+    <tr><th>Field notes</th><td>—</td></tr>
+  </table>
+  
+</section>
+</div>
+
+<section class="panel">
+  <h2>Actions <small class="muted">offered to Control room coordinator (Coordinator A); the server repeats every check</small></h2>
+  
+  <div class="actions">
+  
+  
+  
+  <form method="post" action="/ui/cases/CASE-WO-8831/transition" class="stack action-form">
+    <h3>Escalate</h3>
+    <input type="hidden" name="action" value="escalate">
+    <input type="hidden" name="snapshot_id" value="SNAP-5-00005">
+    <label>Escalate to <select name="escalated_to" required>
+      <option value="control_room_coordinator">Control room coordinator</option><option value="crew_lead_night">Crew lead (night)</option><option value="crew_lead_day">Crew lead (day)</option><option value="nrw_analyst">NRW analyst</option><option value="zone_engineer_mirpur">Zone engineer (Mirpur)</option><option value="meter_audit_team">Meter audit team</option>
+    </select></label>
+    <label>Reason <textarea name="reason" maxlength="2000" rows="2" required></textarea></label>
+    <button type="submit" >Escalate</button>
+  </form>
+  
+  
+  <form method="post" action="/ui/cases/CASE-WO-8831/transition" class="stack action-form">
+    <h3>Close</h3>
+    <input type="hidden" name="action" value="close">
+    <input type="hidden" name="snapshot_id" value="SNAP-5-00005">
+    <label>Resolution <select name="resolution_code" required>
+      <option value="leak_repaired">Leak repaired</option><option value="no_leak_found">No leak found</option><option value="false_positive">False positive</option><option value="other">Other</option>
+    </select></label>
+    <label>Notes <textarea name="notes" maxlength="2000" rows="2"></textarea></label>
+    <button type="submit" >Close case</button>
+  </form>
+  
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Audit history <small class="muted">append-only · current epoch</small>
+    <a class="small" href="/api/v1/audit/export?epoch=current&amp;case_id=CASE-WO-8831" download>Export CSV</a></h2>
+  <ol class="timeline">
+  
+    <li>
+      <div><b>Assigned</b> <span class="muted">open → assigned</span>
+        · 2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6</div>
+      <div class="small">by Coordinator A (coordinator) via ui
+        · data time 2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6
+        · confidence then 0.60
+        · needed human review
+        · evidence <span class="mono">SNAP-5-00003/DMA-GUL-014</span> · policy-0.1.0</div>
+      
+      <div class="small">Sent to Crew lead (night) · CREW-N1</div>
+      
+      
+      <div class="small">Review note: <q class="human">Pressure feed stale since 14:32 UTC; acoustic check before any excavation</q></div>
+      
+    </li>
+  
+    <li>
+      <div><b>Acknowledged</b> <span class="muted">assigned → in progress</span>
+        · 2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6</div>
+      <div class="small">by Crew Lead B (crew lead) via ui
+        · data time 2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6
+        · confidence then 0.60
+        · needed human review
+        · evidence <span class="mono">SNAP-5-00004/DMA-GUL-014</span> · policy-0.1.0</div>
+      
+      
+      
+      
+      
+      
+    </li>
+  
+  </ol>
+</section>
+
+</main>
+
+<footer class="foot">
+  All data is synthetic. Zone codes are codes, not place names. The platform recommends; people decide.
+  It never dispatches a crew, operates a valve or changes billing.
+</footer>
+</body>
+</html>

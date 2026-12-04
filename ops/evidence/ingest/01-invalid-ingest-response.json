@@ -1,0 +1,44 @@
+{
+  "batch_id": "BATCH-8b0cc984df65",
+  "epoch": 1,
+  "entity": "dma_metrics",
+  "file": "invalid_ingest.csv",
+  "content_hash": "4b260a24203862e775c473992f2e5da30832739b0b5bd6cfb774d6ac1f9289fd",
+  "row_origin": "starter",
+  "status": "complete",
+  "accepted": 0,
+  "rejected": 6,
+  "unchanged": 0,
+  "rejections": [
+    {
+      "row_number": 2,
+      "reason_code": "schema_violation",
+      "field": "metered_consumption_kl"
+    },
+    {
+      "row_number": 3,
+      "reason_code": "invalid_timestamp",
+      "field": "ts"
+    },
+    {
+      "row_number": 4,
+      "reason_code": "unknown_dma_id",
+      "field": "dma_id"
+    },
+    {
+      "row_number": 5,
+      "reason_code": "schema_violation",
+      "field": "data_quality_flags"
+    },
+    {
+      "row_number": 6,
+      "reason_code": "not_a_number",
+      "field": "metered_consumption_kl"
+    },
+    {
+      "row_number": 7,
+      "reason_code": "missing_required_field",
+      "field": "dma_id"
+    }
+  ]
+}

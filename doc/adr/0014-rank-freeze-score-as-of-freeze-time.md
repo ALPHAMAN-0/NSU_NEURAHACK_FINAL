@@ -6,7 +6,7 @@
 
 ## Context
 
-Requirement IDs in brackets refer to [`CLAUDE.md`](../../CLAUDE.md). This record describes a design; nothing in it is built or tested yet.
+Requirement IDs in brackets refer to [`CLAUDE.md`](../../CLAUDE.md). The decision recorded here is implemented (2026-12-04); its status stays `proposed` until the team confirms it.
 
 - Stale data must give a per-DMA degraded mode (RES-06), with confidence lowered for the affected DMAs only (SCN-C5) and no high confidence on stale or missing data (NO-04).
 - Rank freezing appears only in the section 8 example card of the problem statement PDF ("rank frozen 14:32"); no rule defines it. CLAUDE.md's reading (AMB-07): hold that DMA's score at its last fully-live computation, lower its confidence, show "rank frozen `<time>`", and keep re-ranking the other DMAs.

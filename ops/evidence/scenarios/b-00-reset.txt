@@ -1,0 +1,11 @@
+  dma_master             dma_master.csv                     complete  accepted=8 rejected=0 unchanged=0
+  landmark_gazetteer     landmark_gazetteer.csv             complete  accepted=8 rejected=0 unchanged=0
+  critical_sites         critical_sites.csv                 complete  accepted=5 rejected=0 unchanged=0
+  crews                  crews.csv                          complete  accepted=5 rejected=0 unchanged=0
+  pressure_events        pressure_events.csv                complete  accepted=3 rejected=0 unchanged=0
+  dma_metrics            dma_metrics.csv                    complete  accepted=17 rejected=0 unchanged=0
+  citizen_reports        citizen_reports.csv                complete  accepted=5 rejected=0 unchanged=0
+  work_orders            work_orders.csv                    complete  accepted=4 rejected=0 unchanged=0
+  dma_boundaries         dma_boundaries.geojson             complete  accepted=2 rejected=0 unchanged=0
+  dma_metrics            dma_metrics_history.csv            complete  accepted=224 rejected=0 unchanged=0
+{"epoch": 2, "snapshot_id": "SNAP-2-00001"}

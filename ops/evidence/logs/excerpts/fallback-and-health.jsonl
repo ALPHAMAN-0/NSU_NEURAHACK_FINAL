@@ -1,0 +1,14 @@
+{"ts": "2026-12-04T08:44:11Z", "level": "INFO", "service": "api", "component": "api", "event": "health.change", "request_id": null, "target": "model_service", "status": "up", "roles": ["citizen", "hydraulic", "impact", "temporal"]}
+{"ts": "2026-12-04T08:44:26Z", "level": "WARNING", "service": "api", "component": "api", "event": "health.change", "request_id": null, "target": "model_service", "status": "down", "roles": []}
+{"ts": "2026-12-04T08:44:26Z", "level": "WARNING", "service": "api", "component": "fusion", "event": "role.unavailable", "request_id": null, "roles": ["temporal", "hydraulic", "citizen", "impact"], "reason": "transport_error"}
+{"ts": "2026-12-04T08:44:26Z", "level": "WARNING", "service": "api", "component": "fusion", "event": "fallback.engaged", "request_id": null, "reason": "transport_error", "snapshot_id": "SNAP-5-00006"}
+{"ts": "2026-12-04T08:44:36Z", "level": "INFO", "service": "api", "component": "api", "event": "health.change", "request_id": null, "target": "model_service", "status": "up", "roles": ["citizen", "hydraulic", "impact", "temporal"]}
+{"ts": "2026-12-04T08:44:36Z", "level": "INFO", "service": "api", "component": "fusion", "event": "fallback.cleared", "request_id": null, "snapshot_id": "SNAP-5-00007"}
+{"ts": "2026-12-04T08:44:46Z", "level": "INFO", "service": "api", "component": "api", "event": "health.change", "request_id": null, "target": "model_service", "status": "up", "roles": ["hydraulic", "impact", "temporal"]}
+{"ts": "2026-12-04T08:44:56Z", "level": "INFO", "service": "api", "component": "api", "event": "health.change", "request_id": null, "target": "model_service", "status": "up", "roles": ["citizen", "hydraulic", "impact", "temporal"]}
+{"ts": "2026-12-04T08:48:22Z", "level": "WARNING", "service": "api", "component": "api", "event": "health.change", "request_id": null, "target": "model_service", "status": "down", "roles": []}
+{"ts": "2026-12-04T08:48:22Z", "level": "WARNING", "service": "api", "component": "fusion", "event": "role.unavailable", "request_id": null, "roles": ["temporal", "hydraulic", "citizen", "impact"], "reason": "transport_error"}
+{"ts": "2026-12-04T08:48:22Z", "level": "WARNING", "service": "api", "component": "fusion", "event": "fallback.engaged", "request_id": null, "reason": "transport_error", "snapshot_id": "SNAP-9-00004"}
+{"ts": "2026-12-04T08:51:33Z", "level": "INFO", "service": "api", "component": "api", "event": "health.change", "request_id": null, "target": "model_service", "status": "up", "roles": ["citizen", "hydraulic", "impact", "temporal"]}
+{"ts": "2026-12-04T08:51:33Z", "level": "INFO", "service": "api", "component": "fusion", "event": "fallback.cleared", "request_id": null, "snapshot_id": "SNAP-9-00005"}
+{"ts": "2026-12-04T08:44:46Z", "level": "WARNING", "service": "intelligence", "component": "intelligence.citizen", "event": "role.unavailable", "request_id": "cd19c8de1615", "role": "citizen", "reason": "disabled"}

@@ -1,6 +1,7 @@
 # Scenario replays and demo
 
-> **Status:** Design. Nothing described here is built or tested yet.
+> **Status:** Built (2026-12-04). The design below is implemented and tested. Results of the recorded run are in
+> [`ops/evidence/`](../ops/evidence/) and are linked where a section asked for them; [15](15-requirements-traceability.md) maps every requirement to its tests and evidence.
 > **Requirements source:** [`CLAUDE.md`](../CLAUDE.md). IDs in brackets, such as (AI-05), refer to it.
 
 ## What this document covers
@@ -162,13 +163,18 @@ Starting condition: a fresh baseline (`reset-baseline`). Action: `nrwctl replay 
 
 | Check | Expected, observable | Must not | Verification |
 |---|---|---|---|
-| SCN-B1 | The replay reports 11 accepted rows and no rejection. The store holds reports `RPT-B-0001` to `RPT-B-0010` and one intraday row for `DMA-DHN-003` at 2025-12-01T18:00:00Z. One new snapshot exists | Change any starter row. Add the intraday row to the daily series | Planned automated replay test; ingest batch record |
-| SCN-B2 | The card lists the burst in duplicate groups, with the raw count and the distinct count as separate numbers and explicit and inferred duplicates marked. The four rows with `duplicate_of` are in the group of `RPT-B-0001` | Leave every report without `duplicate_of` as its own group. Merge the `app` or `call_center` report into a `social` group | Planned automated test with the explicit links hidden; card check in rehearsal |
-| SCN-B3 | The fusion record of `DMA-DHN-003` has `next_step = verify`. The card shows that the evidence comes from the Citizen panel while the Temporal panel shows flat metrics | Recommend excavation, valve operation or a billing action. Create an assignment | Planned automated test; card check in rehearsal |
-| SCN-B4 | `conflicts` holds `report_vs_scada_conflict` for `DMA-DHN-003` and for no other DMA. The policy trace shows the rule and the stored values it used. Hydraulic confidence is lowered by the rule, the fused confidence is at or below the conflict cap, and `review_required` is true | Fire the conflict rule for any other DMA | Planned automated test on the fusion record |
-| SCN-B5 | The confidence band of `DMA-DHN-003` is not high. The Citizen factor is computed from the distinct, channel-weighted count. The card shows the social share and lists "duplicated / viral reports" among the alternatives with its status. Replaying B twice gives the same queue as replaying it once | Present the reports as an established event. Let the raw count drive the score | Planned automated test; wording lint; card check in rehearsal |
+| SCN-B1 | The replay reports 11 accepted rows and no rejection. The store holds reports `RPT-B-0001` to `RPT-B-0010` and one intraday row for `DMA-DHN-003` at 2025-12-01T18:00:00Z. One new snapshot exists | Change any starter row. Add the intraday row to the daily series | Automated replay test; ingest batch record |
+| SCN-B2 | The card lists the burst in duplicate groups, with the raw count and the distinct count as separate numbers and explicit and inferred duplicates marked. The four rows with `duplicate_of` are in the group of `RPT-B-0001` | Leave every report without `duplicate_of` as its own group. Merge the `app` or `call_center` report into a `social` group | Automated test with the explicit links hidden; card check in rehearsal |
+| SCN-B3 | The fusion record of `DMA-DHN-003` has `next_step = verify`. The card shows that the evidence comes from the Citizen panel while the Temporal panel shows flat metrics | Recommend excavation, valve operation or a billing action. Create an assignment | Automated test; card check in rehearsal |
+| SCN-B4 | `conflicts` holds `report_vs_scada_conflict` for `DMA-DHN-003` and for no other DMA. The policy trace shows the rule and the stored values it used. Hydraulic confidence is lowered by the rule, the fused confidence is at or below the conflict cap, and `review_required` is true | Fire the conflict rule for any other DMA | Automated test on the fusion record |
+| SCN-B5 | The confidence band of `DMA-DHN-003` is not high. The Citizen factor is computed from the distinct, channel-weighted count. The card shows the social share and lists "duplicated / viral reports" among the alternatives with its status. Replaying B twice gives the same queue as replaying it once | Present the reports as an established event. Let the raw count drive the score | Automated test; wording lint; card check in rehearsal |
 
-Evidence: Pending: recorded after the run.
+Evidence (recorded run, 2026-12-04; tests in `tests/test_scenarios.py`, `test_scn_b1_...` to `test_scn_b5_...`, all pass):
+
+- SCN-B1: 11 rows accepted (10 reports, 1 intraday metric row), none rejected; one new snapshot ([replay](../ops/evidence/scenarios/b-01-replay.txt)).
+- SCN-B2, SCN-B5: the Citizen factor of `DMA-DHN-003` counts 9 supply complaints in 6 h but 3 distinct, social share 0.80; the band is medium, not high.
+- SCN-B3, SCN-B4: `DMA-DHN-003` moves from rank 4 to rank 3, `next_step = verify`, no assignment. The trace shows `report_vs_scada_conflict` with the values it used: night-flow deviation 0.0 %, Hydraulic confidence 0.9 reported and 0.45 used, fused confidence 0.55 (the conflict cap), `review_required` true. No other DMA has a conflict ([queue](../ops/evidence/scenarios/b-02-queue.txt), [record](../ops/evidence/scenarios/b-03-dhn-003-record.json), [card](../ops/evidence/scenarios/b-04-dhn-003-card.html)).
+- Replaying B again reports every row `unchanged` and keeps the same snapshot ([second replay](../ops/evidence/scenarios/b-05-replay-again.txt)).
 
 ## 4. Scenario C: stale pressure
 
@@ -230,14 +236,19 @@ Starting condition: a fresh baseline. Action: `nrwctl replay c`.
 
 | Check | Expected, observable | Must not | Verification |
 |---|---|---|---|
-| SCN-C1 | Each sensor's supplied status and `last_live_at` appear in `freshness.pressure` of its own DMA's fusion record and on its badge: `SNS-GUL-14A`, `SNS-MDP-07B`, `SNS-DHN-03` with the values of section 4.2 | Infer a status from elapsed time. Apply one sensor's status to another DMA | Planned automated test on the fusion records |
-| SCN-C2 | `DMA-GUL-014` shows `stale`, `DMA-MDP-007` shows `offline`, `DMA-DHN-003` shows `live`. `degraded` is true for the first two and false for `DMA-DHN-003` | Mark `DMA-DHN-003` or any of the other five DMAs degraded because the global status is `degraded` | Planned automated test; queue check in rehearsal |
-| SCN-C3 | Every stored metric row has the same values, `ts` and own flags as before the replay. The effective flags of the two DMAs include `stale` | Create a metric row. Write a null or a zero over a reading | Planned automated test comparing stored rows before and after |
-| SCN-C4 | For both DMAs the card shows `flags_effective_at` 2025-12-01T18:00:00Z and `last_observation_ts` 2025-12-01T00:00:00Z as two separate fields | Move a metric row's `ts` to the overlay time | Planned automated test; card check in rehearsal |
-| SCN-C5 | The confidence of `DMA-GUL-014` is at or below the `stale` cap and that of `DMA-MDP-007` at or below the `offline` cap. Both have `review_required` true. The policy trace of `DMA-DHN-003` has no `degraded_feed` entry and it has no rank freeze | Lower confidence for all DMAs at once | Planned automated test on the fusion records |
+| SCN-C1 | Each sensor's supplied status and `last_live_at` appear in `freshness.pressure` of its own DMA's fusion record and on its badge: `SNS-GUL-14A`, `SNS-MDP-07B`, `SNS-DHN-03` with the values of section 4.2 | Infer a status from elapsed time. Apply one sensor's status to another DMA | Automated test on the fusion records |
+| SCN-C2 | `DMA-GUL-014` shows `stale`, `DMA-MDP-007` shows `offline`, `DMA-DHN-003` shows `live`. `degraded` is true for the first two and false for `DMA-DHN-003` | Mark `DMA-DHN-003` or any of the other five DMAs degraded because the global status is `degraded` | Automated test; queue check in rehearsal |
+| SCN-C3 | Every stored metric row has the same values, `ts` and own flags as before the replay. The effective flags of the two DMAs include `stale` | Create a metric row. Write a null or a zero over a reading | Automated test comparing stored rows before and after |
+| SCN-C4 | For both DMAs the card shows `flags_effective_at` 2025-12-01T18:00:00Z and `last_observation_ts` 2025-12-01T00:00:00Z as two separate fields | Move a metric row's `ts` to the overlay time | Automated test; card check in rehearsal |
+| SCN-C5 | The confidence of `DMA-GUL-014` is at or below the `stale` cap and that of `DMA-MDP-007` at or below the `offline` cap. Both have `review_required` true. The policy trace of `DMA-DHN-003` has no `degraded_feed` entry and it has no rank freeze | Lower confidence for all DMAs at once | Automated test on the fusion records |
 | SCN-C6 | The two rows show the degraded badge, `last_live_at`, "rank frozen <time>" in UTC and UTC+6 and "Needs human review". The card caveat names the timestamps. Neither DMA is in the high band (NO-04, CAP-17) | Show the high band on a degraded DMA. Show a timestamp without its zone label | Queue and card check in rehearsal; planned automated band test |
 
-Evidence: Pending: recorded after the run.
+Evidence (recorded run, 2026-12-04; tests `test_scn_c1_c2_...` to `test_scn_c6_...` in `tests/test_scenarios.py`, all pass):
+
+- SCN-C1, SCN-C2: `DMA-GUL-014` stale (`SNS-GUL-14A`, last live 14:32Z), `DMA-MDP-007` offline (last live 10:05Z), `DMA-DHN-003` live and not degraded; the other five DMAs are unchanged ([queue](../ops/evidence/scenarios/c-02-queue.txt)).
+- SCN-C3, SCN-C4: the 6 records were accepted and no metric row was written; the card gives `last_observation_ts` 2025-12-01T00:00Z and `flags_effective_at` 2025-12-01T18:00Z as separate lines ([GUL record](../ops/evidence/scenarios/c-03-gul-014-record.json), [MDP record](../ops/evidence/scenarios/c-04-mdp-007-record.json)).
+- SCN-C5: confidence 0.60 for `DMA-GUL-014` (stale cap) and 0.40 for `DMA-MDP-007` (offline cap), both `review_required`; `DMA-DHN-003` keeps 0.797.
+- SCN-C6: neither degraded DMA is in the high band. The card reads "PRIORITY CASE: DMA-GUL-014 | Rank #2" and its caveat gives the freeze time and the last live time in UTC and UTC+6, the delay (208 min) and the kept reading ([card](../ops/evidence/scenarios/c-05-gul-014-card.html), [status strip](../ops/evidence/scenarios/c-06-status-strip.html)).
 
 ### 4.5 The generated `c-restore` file
 
@@ -280,14 +291,14 @@ Why the order is designed not to matter:
 
 Expected combined behaviour: `DMA-DHN-003` shows the Scenario B conflict (its sensor is live in C, so it is not degraded), while `DMA-GUL-014` and `DMA-MDP-007` are degraded and frozen as in Scenario C.
 
-| Planned comparison | Expected, observable | Verification |
+| Comparison | Expected, observable | Verification |
 |---|---|---|
-| B then C against C then B | Rank, priority score, confidence, `review_required`, `degraded` and `frozen` are equal per DMA | Planned automated replay-order test |
-| B twice against B once | Equal per DMA. The second replay reports every item `unchanged` and writes no snapshot | Planned automated test |
-| Baseline + B, baseline + C | Each alone meets the checks of sections 3.4 and 4.4 | Planned automated tests |
-| Reset after a replay | A new epoch exists. Audit events written before the reset still exist with their epoch number | Planned automated test |
+| B then C against C then B | Rank, priority score, confidence, `review_required`, `degraded` and `frozen` are equal per DMA | Automated replay-order test |
+| B twice against B once | Equal per DMA. The second replay reports every item `unchanged` and writes no snapshot | Automated test |
+| Baseline + B, baseline + C | Each alone meets the checks of sections 3.4 and 4.4 | Automated tests |
+| Reset after a replay | A new epoch exists. Audit events written before the reset still exist with their epoch number | Automated test |
 
-Evidence: Pending: recorded after the run.
+Evidence (recorded run, 2026-12-04): B then C and C then B give equal rank, score, confidence, `review_required`, `degraded` and freeze per DMA ([comparison](../ops/evidence/scenarios/bc-08-order-comparison.json), [queue](../ops/evidence/scenarios/bc-07-queue-b-then-c.txt)): `DMA-MDP-007` #1 frozen 0.40, `DMA-GUL-014` #2 frozen 0.60, `DMA-DHN-003` #3 with the conflict at 0.55. Replaying both again changes nothing and writes no snapshot ([replay again](../ops/evidence/scenarios/bc-09-replay-both-again.txt)). The same checks run as `test_b_then_c_equals_c_then_b_through_the_api`, `test_b_and_c_twice_change_nothing` and `test_reset_after_replay_keeps_the_audit`, which pass.
 
 ## 6. Scenario E: case closure
 
@@ -306,15 +317,15 @@ Starting condition: a baseline on which `DMA-GUL-014` is not frozen (section 9).
 
 | Check | Expected, observable | Must not | Verification |
 |---|---|---|---|
-| SCN-E1 | `CASE-WO-8831` has status `closed`, and its `closed_at`, `resolution_code` and `notes` equal the file's values. An update with an unknown `wo_id` is rejected as `unknown_wo_id` | Create a second work order or case | Planned automated test |
-| SCN-E2 | `owner`, `assigned_to` and `assignee_role` equal their values before the replay (on a fresh baseline the owner is `crew_lead_night`) | Clear the owner because the file omits `assignee_role` | Planned automated test |
-| SCN-E3 | Exactly one audit event of type `work_order_update` exists for the case in the epoch, with the status change, `source = ingest:work_order_update.json` and the closure time, resolution code and notes in `details`. This still holds after a second replay | Update or delete an earlier audit event | Planned automated test; audit timeline check |
-| SCN-E4 | One new daily row exists for `DMA-GUL-014` at 2025-12-02T00:00:00Z with the file's values. The stored starter rows still match the Data_Pack files | Overwrite the 2025-12-01 starter row | Planned automated test |
-| SCN-E5 | A new snapshot exists with `as_of` 2025-12-02T00:00:00Z. The queue row of `DMA-GUL-014` no longer lists a non-closed case, the closed work order is no longer in any work-order factor, the new row raises no `night_flow_uplift` pattern, and the case page shows `closed` with the closure event | Keep serving the pre-closure snapshot without a "recompute pending" notice | Planned automated test; queue and case check in rehearsal |
+| SCN-E1 | `CASE-WO-8831` has status `closed`, and its `closed_at`, `resolution_code` and `notes` equal the file's values. An update with an unknown `wo_id` is rejected as `unknown_wo_id` | Create a second work order or case | Automated test |
+| SCN-E2 | `owner`, `assigned_to` and `assignee_role` equal their values before the replay (on a fresh baseline the owner is `crew_lead_night`) | Clear the owner because the file omits `assignee_role` | Automated test |
+| SCN-E3 | Exactly one audit event of type `work_order_update` exists for the case in the epoch, with the status change, `source = ingest:work_order_update.json` and the closure time, resolution code and notes in `details`. This still holds after a second replay | Update or delete an earlier audit event | Automated test; audit timeline check |
+| SCN-E4 | One new daily row exists for `DMA-GUL-014` at 2025-12-02T00:00:00Z with the file's values. The stored starter rows still match the Data_Pack files | Overwrite the 2025-12-01 starter row | Automated test |
+| SCN-E5 | A new snapshot exists with `as_of` 2025-12-02T00:00:00Z. The queue row of `DMA-GUL-014` no longer lists a non-closed case, the closed work order is no longer in any work-order factor, the new row raises no `night_flow_uplift` pattern, and the case page shows `closed` with the closure event | Keep serving the pre-closure snapshot without a "recompute pending" notice | Automated test; queue and case check in rehearsal |
 
 The night-flow value 18.9 kL/h is close to the 18.2 kL/h anchor of the generated history, which is why no uplift is expected: expected, to be confirmed when the generator runs.
 
-Evidence: Pending: recorded after the run.
+Evidence (recorded run, 2026-12-04, as the end of flow 1; tests `test_scn_e1_e2_...` to `test_scn_e5_...`, all pass): `CASE-WO-8831` is closed with owner `crew_lead_night` kept, `closed_at` 2025-12-01T20:15Z, `resolution_code` `leak_repaired` and the crew's note quoted as entered. The audit has one `work_order_update` event (source `ingest:work_order_update.json`) after the UI assign and acknowledge; a second replay of E reports every row `unchanged` and adds no event. `DMA-GUL-014` drops from rank 1 (70.73) to rank 2 (24.05, no night-flow uplift) ([closed case](../ops/evidence/flows/1-05-case-closed.json), [events](../ops/evidence/flows/1-06-case-events.json), [queue after](../ops/evidence/flows/1-07-queue-after-e.txt)).
 
 ## 7. Scenario A: billing spike
 
@@ -332,11 +343,11 @@ Starting condition: a fresh baseline, or after B and C. Action: `nrwctl replay a
 
 | Check | Expected, observable | Must not | Verification |
 |---|---|---|---|
-| SCN-A1 | One new daily row exists for `DMA-JTR-002` at 2025-12-02T00:00:00Z, with its flag stored as an array and `row_origin = scenario_a`. One new snapshot exists | Store the tag column | Planned automated test |
-| SCN-A2 | The fusion record of `DMA-JTR-002` lists the pattern `billing_artifact` with the flag and the metered and inflow values as evidence, and marks "billing-cycle data artifact" as supported | Describe the row as suspected loss. Detect it from the DMA id | Planned automated test; card check in rehearsal |
-| SCN-A3 | The policy trace shows the `billing_artifact` rule lowering Temporal confidence, and `review_required` is true. `WO-9155` and `SITE-005` still appear among the ranking factors | Put the rule in another DMA's policy trace. Remove the work order or the hospital from the factors | Planned automated test on the fusion record |
+| SCN-A1 | One new daily row exists for `DMA-JTR-002` at 2025-12-02T00:00:00Z, with its flag stored as an array and `row_origin = scenario_a`. One new snapshot exists | Store the tag column | Automated test |
+| SCN-A2 | The fusion record of `DMA-JTR-002` lists the pattern `billing_artifact` with the flag and the metered and inflow values as evidence, and marks "billing-cycle data artifact" as supported | Describe the row as suspected loss. Detect it from the DMA id | Automated test; card check in rehearsal |
+| SCN-A3 | The policy trace shows the `billing_artifact` rule lowering Temporal confidence, and `review_required` is true. `WO-9155` and `SITE-005` still appear among the ranking factors | Put the rule in another DMA's policy trace. Remove the work order or the hospital from the factors | Automated test on the fusion record |
 
-Evidence: Pending: recorded after the run.
+Evidence (recorded run, 2026-12-04; tests `test_scn_a1_...` and `test_scn_a2_a3_...` pass): `DMA-JTR-002` on 2025-12-02 has metered 612.0 above inflow 462.0 (apparent loss -150.0) with `billing_batch`. Its record shows the `billing_artifact` pattern and no `night_flow_uplift`; the alternatives mark "billing-cycle data artifact" supported and "physical loss" not supported; confidence 0.567 with `review_required`, next step `dma_review`. The Temporal term is 0, while the hospital `SITE-005` at 143 m (Impact 18.79 points) and the open work order still count: rank 3 ([record](../ops/evidence/scenarios/a-02-jtr-002-record.json), [queue](../ops/evidence/scenarios/a-03-queue.txt)).
 
 ## 8. Scenario D: combined stress
 
@@ -355,10 +366,10 @@ Starting condition: a baseline on which `DMA-MDP-007` is not frozen (section 9).
 
 | Check | Expected, observable | Must not | Verification |
 |---|---|---|---|
-| SCN-D1 | Two new daily rows exist for `DMA-MDP-007`, 2025-12-02 and 2025-12-03, with `row_origin = scenario_d`. The starter rows are unchanged. One new snapshot exists | Recompute between the two rows | Planned automated test |
-| SCN-D2 | The fusion record of `DMA-MDP-007` lists both `demand_surge` and `night_flow_uplift`, and the card narrative names both causes. "Demand surge (heat)" and "physical loss" each appear among the alternatives with a status. The wording is "suspected loss" and "needs verification" | Give one cause only. Let the surge remove the night-flow evidence, or count the surge as loss evidence | Planned automated test; card check in rehearsal |
+| SCN-D1 | Two new daily rows exist for `DMA-MDP-007`, 2025-12-02 and 2025-12-03, with `row_origin = scenario_d`. The starter rows are unchanged. One new snapshot exists | Recompute between the two rows | Automated test |
+| SCN-D2 | The fusion record of `DMA-MDP-007` lists both `demand_surge` and `night_flow_uplift`, and the card narrative names both causes. "Demand surge (heat)" and "physical loss" each appear among the alternatives with a status. The wording is "suspected loss" and "needs verification" | Give one cause only. Let the surge remove the night-flow evidence, or count the surge as loss evidence | Automated test; card check in rehearsal |
 
-Evidence: Pending: recorded after the run.
+Evidence (recorded run, 2026-12-04; tests `test_scn_d1_...` and `test_scn_d2_...` pass): `DMA-MDP-007` on 2025-12-03 carries both `demand_surge` (metered +6.4 %, inflow +5.5 %, night flow +0.8 % day on day) and `night_flow_uplift` (+60.4 % against its 28-day baseline, CUSUM alarm, 6 days rising), plus the pressure event and the open work order. The caveat names both causes; it is rank 1 at confidence 0.803 ([record](../ops/evidence/scenarios/d-02-mdp-007-record.json), [queue](../ops/evidence/scenarios/d-03-queue.txt)). `crews.csv` describes only the 2025-12-01 evening, so at this data time every item shows "no crew data for this shift" and no DMA gets a crew slot.
 
 ## 9. Replay order and the frozen-DMA note
 
@@ -412,7 +423,10 @@ Two flows are planned (SCN-03). "Recover" is covered in both meanings (AMB-09): 
 
 **Open:** the demo sequence below does not include `replay e`, and it places `c-restore` before the case flow. Whether flow 1 is shown in full, and whether the case flow is moved before `c-restore` when the judge picks C, is decided in rehearsal. Both flows stay available through the documented commands.
 
-Evidence: Pending: recorded after the run.
+Evidence (recorded run, 2026-12-04; tests `test_flow_1_detect_to_case_closure` and `test_flow_2_stale_feed_back_live` pass):
+
+- Flow 1: baseline `DMA-GUL-014` #1 with crew slot 1; coordinator assigns `CASE-WO-8831` to `CREW-N1` with a review note, the crew lead acknowledges (both through the UI forms, audit source `ui`), Scenario E closes the case and the ranking refreshes ([transitions](../ops/evidence/flows/1-02-ui-transitions.txt), [events](../ops/evidence/flows/1-06-case-events.json), [queue after](../ops/evidence/flows/1-07-queue-after-e.txt)).
+- Flow 2: after B and C, `c-restore` sets the three sensors live at 19:00Z. The freeze ends and both DMAs return to their live values (`DMA-GUL-014` 0.90, `DMA-MDP-007` 0.799); `DMA-DHN-003` keeps its conflict ([replay](../ops/evidence/flows/2-01-replay-c-restore.txt), [queue after](../ops/evidence/flows/2-02-queue-after-restore.txt)).
 
 ## 11. Demo sequence
 

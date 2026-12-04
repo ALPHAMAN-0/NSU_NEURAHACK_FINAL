@@ -6,7 +6,7 @@
 
 ## Context
 
-Requirement IDs in brackets refer to [`CLAUDE.md`](../../CLAUDE.md). This record describes a design; nothing in it is built or tested yet.
+Requirement IDs in brackets refer to [`CLAUDE.md`](../../CLAUDE.md). The decision recorded here is implemented (2026-12-04); its status stays `proposed` until the team confirms it.
 
 The minimum is health and logs or metrics for the API, ingest and intelligence workers (OPS-04), with fusion and case events logged (OPS-05). `CLAUDE.md` says that plain logs meet the minimum, and it recommends Prometheus/Grafana-style tooling as a SHOULD item (OPS-10). Observability evidence is a deliverable (DLV-07). The launch must work on a clean machine (OPS-03).
 

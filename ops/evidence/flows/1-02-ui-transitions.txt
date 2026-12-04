@@ -1,0 +1,4 @@
+# Coordinator assigns CASE-WO-8831 to CREW-N1
+HTTP 303 -> http://127.0.0.1:8010/cases/CASE-WO-8831?ok=assigned
+# Crew lead acknowledges
+HTTP 303 -> http://127.0.0.1:8010/cases/CASE-WO-8831?ok=acknowledged

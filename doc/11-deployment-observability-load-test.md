@@ -1,6 +1,7 @@
 # Deployment, observability and load test
 
-> **Status:** Design. Nothing described here is built or tested yet.
+> **Status:** Built (2026-12-04). The design below is implemented and tested. Results of the recorded run are in
+> [`ops/evidence/`](../ops/evidence/) and are linked where a section asked for them; [15](15-requirements-traceability.md) maps every requirement to its tests and evidence.
 > **Requirements source:** [`CLAUDE.md`](../CLAUDE.md). IDs in brackets, such as (AI-05), refer to it.
 
 ## What this document covers

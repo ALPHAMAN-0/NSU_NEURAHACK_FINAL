@@ -1,0 +1,13 @@
+{
+    "status": "degraded",
+    "reasons": [
+        "role_disabled:citizen"
+    ],
+    "roles": {
+        "temporal": "ok",
+        "hydraulic": "ok",
+        "citizen": "unavailable",
+        "impact": "ok"
+    },
+    "model_version": "roles-0.1.0"
+}

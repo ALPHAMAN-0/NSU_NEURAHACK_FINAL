@@ -6,7 +6,7 @@
 
 ## Context
 
-Requirement IDs in brackets refer to [`CLAUDE.md`](../../CLAUDE.md). This record describes a design; nothing in it is built or tested yet.
+Requirement IDs in brackets refer to [`CLAUDE.md`](../../CLAUDE.md). The decision recorded here is implemented (2026-12-04); its status stays `proposed` until the team confirms it.
 
 There is no simulator (EVT-04). The metric rows of the Data_Pack are dated 2025-11-28 to 2025-12-03, and the demo runs on a later real date. Yet many things in the design need a "now":
 

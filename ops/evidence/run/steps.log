@@ -1,0 +1,20 @@
+== 08:43:57Z clean start: down -v, up --build
+== 08:44:12Z baseline health, version, metrics
+== 08:44:13Z invalid ingest
+== 08:44:13Z scenario B on a fresh baseline
+== 08:44:14Z scenario C on a fresh baseline
+== 08:44:16Z B and C together, both orders
+== 08:44:19Z case flow through the UI forms
+== 08:44:19Z RES-01: stop the model service
+== 08:44:27Z RES-01: start the model service
+== 08:44:37Z RES-05: one role down (DISABLED_ROLES=citizen)
+== 08:44:57Z flow 2: c-restore
+== 08:44:58Z flow 1: case closure with Scenario E
+== 08:44:59Z scenario A on a fresh baseline
+== 08:45:00Z scenario D on a fresh baseline
+== 08:45:01Z audit export across all epochs
+== 08:45:01Z load test: baseline + B + C, 10/25/50 users x 60 s
+== 08:48:13Z optional load test with the model service stopped
+== 08:51:34Z offline validation harness
+== 08:51:35Z logs
+== 08:51:35Z done

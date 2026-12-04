@@ -1,0 +1,74 @@
+{"ts": "2026-12-04T08:44:01Z", "level": "INFO", "service": "intelligence", "component": "intelligence", "event": "service.started", "request_id": null, "model_version": "roles-0.1.0", "disabled_roles": []}
+INFO:     Started server process [1]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
+{"ts": "2026-12-04T08:44:01Z", "level": "INFO", "service": "intelligence", "component": "intelligence.temporal", "event": "role.scored", "request_id": "6f5cec507610", "role": "temporal", "dmas": 8, "seconds": 0.0049}
+{"ts": "2026-12-04T08:44:01Z", "level": "INFO", "service": "intelligence", "component": "intelligence.hydraulic", "event": "role.scored", "request_id": "6f5cec507610", "role": "hydraulic", "dmas": 8, "seconds": 0.0011}
+{"ts": "2026-12-04T08:44:01Z", "level": "INFO", "service": "intelligence", "component": "intelligence.citizen", "event": "role.scored", "request_id": "6f5cec507610", "role": "citizen", "dmas": 8, "seconds": 0.0017}
+{"ts": "2026-12-04T08:44:01Z", "level": "INFO", "service": "intelligence", "component": "intelligence.impact", "event": "role.scored", "request_id": "6f5cec507610", "role": "impact", "dmas": 8, "seconds": 0.0001}
+{"ts": "2026-12-04T08:44:11Z", "level": "INFO", "service": "intelligence", "component": "intelligence.temporal", "event": "role.scored", "request_id": "432b1cbac8df", "role": "temporal", "dmas": 8, "seconds": 0.0015}
+{"ts": "2026-12-04T08:44:11Z", "level": "INFO", "service": "intelligence", "component": "intelligence.hydraulic", "event": "role.scored", "request_id": "432b1cbac8df", "role": "hydraulic", "dmas": 8, "seconds": 0.0027}
+{"ts": "2026-12-04T08:44:11Z", "level": "INFO", "service": "intelligence", "component": "intelligence.citizen", "event": "role.scored", "request_id": "432b1cbac8df", "role": "citizen", "dmas": 8, "seconds": 0.0014}
+{"ts": "2026-12-04T08:44:11Z", "level": "INFO", "service": "intelligence", "component": "intelligence.impact", "event": "role.scored", "request_id": "432b1cbac8df", "role": "impact", "dmas": 8, "seconds": 0.0001}
+{"ts": "2026-12-04T08:44:13Z", "level": "INFO", "service": "intelligence", "component": "intelligence.temporal", "event": "role.scored", "request_id": "08a0699ab97c", "role": "temporal", "dmas": 8, "seconds": 0.0014}
+{"ts": "2026-12-04T08:44:13Z", "level": "INFO", "service": "intelligence", "component": "intelligence.hydraulic", "event": "role.scored", "request_id": "08a0699ab97c", "role": "hydraulic", "dmas": 8, "seconds": 0.0011}
+{"ts": "2026-12-04T08:44:13Z", "level": "INFO", "service": "intelligence", "component": "intelligence.citizen", "event": "role.scored", "request_id": "08a0699ab97c", "role": "citizen", "dmas": 8, "seconds": 0.0013}
+{"ts": "2026-12-04T08:44:13Z", "level": "INFO", "service": "intelligence", "component": "intelligence.impact", "event": "role.scored", "request_id": "08a0699ab97c", "role": "impact", "dmas": 8, "seconds": 0.0001}
+{"ts": "2026-12-04T08:44:14Z", "level": "INFO", "service": "intelligence", "component": "intelligence.temporal", "event": "role.scored", "request_id": "0cd23043f641", "role": "temporal", "dmas": 8, "seconds": 0.0014}
+{"ts": "2026-12-04T08:44:14Z", "level": "INFO", "service": "intelligence", "component": "intelligence.hydraulic", "event": "role.scored", "request_id": "0cd23043f641", "role": "hydraulic", "dmas": 8, "seconds": 0.0011}
+{"ts": "2026-12-04T08:44:14Z", "level": "INFO", "service": "intelligence", "component": "intelligence.citizen", "event": "role.scored", "request_id": "0cd23043f641", "role": "citizen", "dmas": 8, "seconds": 0.0047}
+{"ts": "2026-12-04T08:44:14Z", "level": "INFO", "service": "intelligence", "component": "intelligence.impact", "event": "role.scored", "request_id": "0cd23043f641", "role": "impact", "dmas": 8, "seconds": 0.0001}
+{"ts": "2026-12-04T08:44:15Z", "level": "INFO", "service": "intelligence", "component": "intelligence.temporal", "event": "role.scored", "request_id": "5d1678b89f7e", "role": "temporal", "dmas": 8, "seconds": 0.0014}
+{"ts": "2026-12-04T08:44:15Z", "level": "INFO", "service": "intelligence", "component": "intelligence.hydraulic", "event": "role.scored", "request_id": "5d1678b89f7e", "role": "hydraulic", "dmas": 8, "seconds": 0.0011}
+{"ts": "2026-12-04T08:44:15Z", "level": "INFO", "service": "intelligence", "component": "intelligence.citizen", "event": "role.scored", "request_id": "5d1678b89f7e", "role": "citizen", "dmas": 8, "seconds": 0.001}
+{"ts": "2026-12-04T08:44:15Z", "level": "INFO", "service": "intelligence", "component": "intelligence.impact", "event": "role.scored", "request_id": "5d1678b89f7e", "role": "impact", "dmas": 8, "seconds": 0.0002}
+{"ts": "2026-12-04T08:44:15Z", "level": "INFO", "service": "intelligence", "component": "intelligence.temporal", "event": "role.scored", "request_id": "a6eafa8985af", "role": "temporal", "dmas": 8, "seconds": 0.0013}
+{"ts": "2026-12-04T08:44:15Z", "level": "INFO", "service": "intelligence", "component": "intelligence.hydraulic", "event": "role.scored", "request_id": "a6eafa8985af", "role": "hydraulic", "dmas": 8, "seconds": 0.0011}
+{"ts": "2026-12-04T08:44:15Z", "level": "INFO", "service": "intelligence", "component": "intelligence.citizen", "event": "role.scored", "request_id": "a6eafa8985af", "role": "citizen", "dmas": 8, "seconds": 0.0011}
+{"ts": "2026-12-04T08:44:15Z", "level": "INFO", "service": "intelligence", "component": "intelligence.impact", "event": "role.scored", "request_id": "a6eafa8985af", "role": "impact", "dmas": 8, "seconds": 0.0001}
+{"ts": "2026-12-04T08:44:16Z", "level": "INFO", "service": "intelligence", "component": "intelligence.temporal", "event": "role.scored", "request_id": "8e3425c13924", "role": "temporal", "dmas": 8, "seconds": 0.0013}
+{"ts": "2026-12-04T08:44:16Z", "level": "INFO", "service": "intelligence", "component": "intelligence.hydraulic", "event": "role.scored", "request_id": "8e3425c13924", "role": "hydraulic", "dmas": 8, "seconds": 0.0011}
+{"ts": "2026-12-04T08:44:16Z", "level": "INFO", "service": "intelligence", "component": "intelligence.citizen", "event": "role.scored", "request_id": "8e3425c13924", "role": "citizen", "dmas": 8, "seconds": 0.0011}
+{"ts": "2026-12-04T08:44:16Z", "level": "INFO", "service": "intelligence", "component": "intelligence.impact", "event": "role.scored", "request_id": "8e3425c13924", "role": "impact", "dmas": 8, "seconds": 0.0001}
+{"ts": "2026-12-04T08:44:16Z", "level": "INFO", "service": "intelligence", "component": "intelligence.temporal", "event": "role.scored", "request_id": "2185a10cb059", "role": "temporal", "dmas": 8, "seconds": 0.0014}
+{"ts": "2026-12-04T08:44:16Z", "level": "INFO", "service": "intelligence", "component": "intelligence.hydraulic", "event": "role.scored", "request_id": "2185a10cb059", "role": "hydraulic", "dmas": 8, "seconds": 0.0011}
+{"ts": "2026-12-04T08:44:16Z", "level": "INFO", "service": "intelligence", "component": "intelligence.citizen", "event": "role.scored", "request_id": "2185a10cb059", "role": "citizen", "dmas": 8, "seconds": 0.0011}
+{"ts": "2026-12-04T08:44:16Z", "level": "INFO", "service": "intelligence", "component": "intelligence.impact", "event": "role.scored", "request_id": "2185a10cb059", "role": "impact", "dmas": 8, "seconds": 0.0001}
+{"ts": "2026-12-04T08:44:17Z", "level": "INFO", "service": "intelligence", "component": "intelligence.temporal", "event": "role.scored", "request_id": "76a04602e836", "role": "temporal", "dmas": 8, "seconds": 0.0013}
+{"ts": "2026-12-04T08:44:17Z", "level": "INFO", "service": "intelligence", "component": "intelligence.hydraulic", "event": "role.scored", "request_id": "76a04602e836", "role": "hydraulic", "dmas": 8, "seconds": 0.0011}
+{"ts": "2026-12-04T08:44:17Z", "level": "INFO", "service": "intelligence", "component": "intelligence.citizen", "event": "role.scored", "request_id": "76a04602e836", "role": "citizen", "dmas": 8, "seconds": 0.0047}
+{"ts": "2026-12-04T08:44:17Z", "level": "INFO", "service": "intelligence", "component": "intelligence.impact", "event": "role.scored", "request_id": "76a04602e836", "role": "impact", "dmas": 8, "seconds": 0.0001}
+{"ts": "2026-12-04T08:44:17Z", "level": "INFO", "service": "intelligence", "component": "intelligence.temporal", "event": "role.scored", "request_id": "89228a4a93e8", "role": "temporal", "dmas": 8, "seconds": 0.0013}
+{"ts": "2026-12-04T08:44:17Z", "level": "INFO", "service": "intelligence", "component": "intelligence.hydraulic", "event": "role.scored", "request_id": "89228a4a93e8", "role": "hydraulic", "dmas": 8, "seconds": 0.0011}
+{"ts": "2026-12-04T08:44:17Z", "level": "INFO", "service": "intelligence", "component": "intelligence.citizen", "event": "role.scored", "request_id": "89228a4a93e8", "role": "citizen", "dmas": 8, "seconds": 0.001}
+{"ts": "2026-12-04T08:44:17Z", "level": "INFO", "service": "intelligence", "component": "intelligence.impact", "event": "role.scored", "request_id": "89228a4a93e8", "role": "impact", "dmas": 8, "seconds": 0.0001}
+{"ts": "2026-12-04T08:44:18Z", "level": "INFO", "service": "intelligence", "component": "intelligence.temporal", "event": "role.scored", "request_id": "fb7d1ce46488", "role": "temporal", "dmas": 8, "seconds": 0.0014}
+{"ts": "2026-12-04T08:44:18Z", "level": "INFO", "service": "intelligence", "component": "intelligence.hydraulic", "event": "role.scored", "request_id": "fb7d1ce46488", "role": "hydraulic", "dmas": 8, "seconds": 0.0011}
+{"ts": "2026-12-04T08:44:18Z", "level": "INFO", "service": "intelligence", "component": "intelligence.citizen", "event": "role.scored", "request_id": "fb7d1ce46488", "role": "citizen", "dmas": 8, "seconds": 0.0052}
+{"ts": "2026-12-04T08:44:18Z", "level": "INFO", "service": "intelligence", "component": "intelligence.impact", "event": "role.scored", "request_id": "fb7d1ce46488", "role": "impact", "dmas": 8, "seconds": 0.0001}
+{"ts": "2026-12-04T08:44:18Z", "level": "INFO", "service": "intelligence", "component": "intelligence.temporal", "event": "role.scored", "request_id": "371139359497", "role": "temporal", "dmas": 8, "seconds": 0.0015}
+{"ts": "2026-12-04T08:44:18Z", "level": "INFO", "service": "intelligence", "component": "intelligence.hydraulic", "event": "role.scored", "request_id": "371139359497", "role": "hydraulic", "dmas": 8, "seconds": 0.0013}
+{"ts": "2026-12-04T08:44:18Z", "level": "INFO", "service": "intelligence", "component": "intelligence.citizen", "event": "role.scored", "request_id": "371139359497", "role": "citizen", "dmas": 8, "seconds": 0.0046}
+{"ts": "2026-12-04T08:44:18Z", "level": "INFO", "service": "intelligence", "component": "intelligence.impact", "event": "role.scored", "request_id": "371139359497", "role": "impact", "dmas": 8, "seconds": 0.0001}
+{"ts": "2026-12-04T08:44:19Z", "level": "INFO", "service": "intelligence", "component": "intelligence.temporal", "event": "role.scored", "request_id": "b44d1b9d8940", "role": "temporal", "dmas": 8, "seconds": 0.0014}
+{"ts": "2026-12-04T08:44:19Z", "level": "INFO", "service": "intelligence", "component": "intelligence.hydraulic", "event": "role.scored", "request_id": "b44d1b9d8940", "role": "hydraulic", "dmas": 8, "seconds": 0.0012}
+{"ts": "2026-12-04T08:44:19Z", "level": "INFO", "service": "intelligence", "component": "intelligence.citizen", "event": "role.scored", "request_id": "b44d1b9d8940", "role": "citizen", "dmas": 8, "seconds": 0.0045}
+{"ts": "2026-12-04T08:44:19Z", "level": "INFO", "service": "intelligence", "component": "intelligence.impact", "event": "role.scored", "request_id": "b44d1b9d8940", "role": "impact", "dmas": 8, "seconds": 0.0001}
+{"ts": "2026-12-04T08:44:19Z", "level": "INFO", "service": "intelligence", "component": "intelligence.temporal", "event": "role.scored", "request_id": "cb8cd19421eb", "role": "temporal", "dmas": 8, "seconds": 0.0013}
+{"ts": "2026-12-04T08:44:19Z", "level": "INFO", "service": "intelligence", "component": "intelligence.hydraulic", "event": "role.scored", "request_id": "cb8cd19421eb", "role": "hydraulic", "dmas": 8, "seconds": 0.0011}
+{"ts": "2026-12-04T08:44:19Z", "level": "INFO", "service": "intelligence", "component": "intelligence.citizen", "event": "role.scored", "request_id": "cb8cd19421eb", "role": "citizen", "dmas": 8, "seconds": 0.0041}
+{"ts": "2026-12-04T08:44:19Z", "level": "INFO", "service": "intelligence", "component": "intelligence.impact", "event": "role.scored", "request_id": "cb8cd19421eb", "role": "impact", "dmas": 8, "seconds": 0.0001}
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1]
+{"ts": "2026-12-04T08:44:27Z", "level": "INFO", "service": "intelligence", "component": "intelligence", "event": "service.started", "request_id": null, "model_version": "roles-0.1.0", "disabled_roles": []}
+INFO:     Started server process [1]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
+{"ts": "2026-12-04T08:44:36Z", "level": "INFO", "service": "intelligence", "component": "intelligence.temporal", "event": "role.scored", "request_id": "1743e5611e0c", "role": "temporal", "dmas": 8, "seconds": 0.0064}
+{"ts": "2026-12-04T08:44:36Z", "level": "INFO", "service": "intelligence", "component": "intelligence.hydraulic", "event": "role.scored", "request_id": "1743e5611e0c", "role": "hydraulic", "dmas": 8, "seconds": 0.0014}
+{"ts": "2026-12-04T08:44:36Z", "level": "INFO", "service": "intelligence", "component": "intelligence.citizen", "event": "role.scored", "request_id": "1743e5611e0c", "role": "citizen", "dmas": 8, "seconds": 0.0057}
+{"ts": "2026-12-04T08:44:36Z", "level": "INFO", "service": "intelligence", "component": "intelligence.impact", "event": "role.scored", "request_id": "1743e5611e0c", "role": "impact", "dmas": 8, "seconds": 0.0001}

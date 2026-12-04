@@ -1,0 +1,9 @@
+Captured (UTC): 2026-12-04T08:43:56Z
+Commit: 1df8b97 (files with uncommitted changes: 0)
+Compose project: nrwev, API port: 8010 (bound to 127.0.0.1)
+Host OS: Darwin 27.2.0 arm64
+Host CPU: Apple M2, 8 cores
+Host memory: 16 GiB
+macOS: 27.2.1
+Docker engine: 29.9.2, 8 CPUs, 8215052288 bytes for containers
+Docker Compose: 5.6.1

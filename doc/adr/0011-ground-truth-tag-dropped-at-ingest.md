@@ -6,7 +6,7 @@
 
 ## Context
 
-Requirement IDs in brackets refer to [`CLAUDE.md`](../../CLAUDE.md). This record describes a design; nothing in it is built or tested yet.
+Requirement IDs in brackets refer to [`CLAUDE.md`](../../CLAUDE.md). The decision recorded here is implemented (2026-12-04); its status stays `proposed` until the team confirms it.
 
 - `ground_truth_tag` is for offline validation only. It must not feed production ranking (NO-08, CNV-02). The `dma_metrics` schema describes the field as "Team validation only; not for inference".
 - Evidence for the roles and a validation approach are required (AI-08). The tags are the natural input for that validation.

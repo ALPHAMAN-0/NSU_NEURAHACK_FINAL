@@ -1,6 +1,7 @@
 # Data note
 
-> **Status:** Design. Nothing described here is built or tested yet.
+> **Status:** Built (2026-12-04). The design below is implemented and tested. Results of the recorded run are in
+> [`ops/evidence/`](../ops/evidence/) and are linked where a section asked for them; [15](15-requirements-traceability.md) maps every requirement to its tests and evidence.
 > **Requirements source:** [`CLAUDE.md`](../CLAUDE.md). IDs in brackets, such as (AI-05), refer to it.
 
 ## What this document covers
@@ -149,19 +150,19 @@ For the five DMAs with one starter day, the anchor row is also the only observed
 
 ### 3.6 Reproducibility and run record
 
-The generator has not run yet. The table is filled in after it runs.
+The generator ran with `python tools/generate_history.py`; it checks its own output and prints the record below. Running it again writes a byte-identical file (checked 2026-12-04 with `cmp`).
 
 | Item | Design | Actual |
 |---|---|---|
-| Seed | One fixed value | Pending: recorded after the run |
-| `generator_version` | One string, written in every generated row | Pending: recorded after the run |
-| Rows written | 224 | Pending: recorded after the run |
-| Check: night flow below `inflow_kl / 24` in every row (RDM-06) | Must hold | Pending: recorded after the run |
-| Check: no negative value; flags `ok` in every row | Must hold | Pending: recorded after the run |
-| Check: no generated (`dma_id`, `ts`) equals a starter or scenario key | Must hold | Pending: recorded after the run |
-| Check: the file passes ingest validation | No rejected row | Pending: recorded after the run |
-| Planned test: stored starter rows equal the Data_Pack files (NO-11) | Must hold | Pending: recorded after the run |
-| Deviation of `DMA-GUL-014` on 2025-12-01 against its baseline | Expected close to +18 % (21.5 kL/h against an anchor of 18.2 kL/h), to be confirmed when the generator runs | Pending: recorded after the run |
+| Seed | One fixed value | 20251201 |
+| `generator_version` | One string, written in every generated row | `gen-0.1.0` |
+| Rows written | 224 | 224 (8 DMAs x 28 days) |
+| Check: night flow below `inflow_kl / 24` in every row (RDM-06) | Must hold | Holds. Largest ratio of night flow to hourly inflow: 0.819 |
+| Check: no negative value; flags `ok` in every row | Must hold | Holds (0 negative values, apparent loss never negative, every flag `ok`) |
+| Check: no generated (`dma_id`, `ts`) equals a starter or scenario key | Must hold | Holds (0 collisions) |
+| Check: the file passes ingest validation | No rejected row | 224 accepted, 0 rejected ([reset log](../ops/evidence/scenarios/b-00-reset.txt)) |
+| Test: stored starter rows equal the Data_Pack files (NO-11) | Must hold | Passes (`tests/test_ingest.py::test_starter_rows_stored_unchanged`) |
+| Deviation of `DMA-GUL-014` on 2025-12-01 against its baseline | Expected close to +18 % (21.5 kL/h against an anchor of 18.2 kL/h) | +18.1 % against a baseline median of 18.2 kL/h (25 generated days + 3 starter days); CUSUM alarm, 3 days rising ([baseline queue](../ops/evidence/scenarios/00-queue-baseline.json)) |
 
 Roles and fusion contain no randomness, so the generator seed is the only random input in the design. Thresholds are fixed before the validation run; any change made after seeing results will be recorded ([04-intelligence-roles.md](04-intelligence-roles.md)).
 
@@ -197,7 +198,7 @@ Planned content:
 }
 ```
 
-Schema validation of this file: Pending: recorded after the run.
+Schema validation of this file: passes. Replayed as `c-restore` in the recorded run, all 6 records (3 sensors, 2 overlays and the file status) were accepted and none rejected; the freeze ended and `DMA-GUL-014` and `DMA-MDP-007` returned to their live scores and confidence ([replay](../ops/evidence/flows/2-01-replay-c-restore.txt), [queue after](../ops/evidence/flows/2-02-queue-after-restore.txt)).
 
 **What the two generated files do and do not contain (DAT-11):**
 

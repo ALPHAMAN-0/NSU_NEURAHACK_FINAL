@@ -88,7 +88,8 @@ case "$CMD" in
             app.api.verify_api \
             app.web.verify_ui \
             app.resilience.verify_resilience \
-            app.ingest.verify_incidents
+            app.ingest.verify_incidents \
+            app.ingest.verify_containment
         do
             echo ""
             echo "--- $gate ---"

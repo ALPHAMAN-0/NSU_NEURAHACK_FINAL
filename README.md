@@ -139,13 +139,15 @@ a description. Run them all:
 | `app.roles.verify_nlp` | 14 | Symptom classification, landmark resolution, deduplication |
 | `app.api.verify_api` | 72 | Every endpoint, the case workflow's legal and illegal transitions, scenario replay and reset |
 | `app.web.verify_ui` | 150 | Asset wiring, DOM ids, the endpoint contract, every payload field the UI renders, the WCAG contrast of every colour pair, the map's DOM contract |
-| `app.web.verify_browser` | 54 | A real Chromium drives the whole operator path; any console error fails the run; **no map label overlaps** |
+| `app.web.verify_browser` | 56 | A real Chromium drives the whole operator path; any console error fails the run; **no map label overlaps**. The gate starts **its own server on a throwaway database** |
 | `app.resilience.verify_resilience` | 51 | All six failure conditions induced on a live database and measured |
 | `app.ingest.verify_incidents` | 144 | **The known-answer bench** — 14 synthetic incidents with a declared ground truth, scored against an *independent* answer key; 22 DMAs ranked in one combined world; the demo database proven content-identical afterwards |
+| `app.ingest.verify_containment` | 11 | The gates must not touch the artefact — every gate runs against its own throwaway database, and a negative control proves the containment check can actually fail |
 
-**533 checks across 8 gates. All passing.**
+**546 checks across 9 gates. All passing.**
 
-The browser gate needs Chromium:
+The browser gate needs Chromium. It starts its own server on a throwaway
+database, so no server has to be running beforehand:
 
 ```bash
 python -m playwright install chromium
@@ -198,6 +200,39 @@ python -m app.ingest.verify_incidents
 
 Full write-up, with every measured number:
 [`docs/SYNTHETIC_VALIDATION.md`](docs/SYNTHETIC_VALIDATION.md).
+
+---
+
+## The gates do not touch the demo database
+
+`data/nrw.db` is the submission artefact: it is what the operator sees when
+the platform starts, and what the judge opens after running the checks. It
+must therefore be exactly the baseline the Data_Pack describes.
+
+The gates are the risk. They replay scenarios, open cases and walk a case
+through its workflow -- Scenario C in particular has to attach data-quality
+flags to a *retained* baseline reading, which means it edits a row in place,
+because a sibling row with the same `(dma_id, ts)` would double-count the
+final day in the temporal role's series.
+
+So every gate now runs against **its own throwaway database**
+(`app/ingest/gate_db.py`), and `app/ingest/verify_containment.py` proves it:
+
+- it runs all seven other gates as subprocesses and requires the demo
+  database's **logical** content to be identical afterwards;
+- and it runs a **negative control** -- deliberately corrupting the demo
+  database and requiring the check to catch it.
+
+The negative control is the point. The containment check compares *logical*
+content (every row of every table), not the `.db` file's bytes, because
+`data/nrw.db` runs in WAL mode: a write is appended to the `-wal` sidecar and
+the main file's bytes do not change. Measured -- a deliberate `UPDATE` left
+the byte hash identical while the row was demonstrably changed. A check that
+cannot fail proves nothing, so this one is shown to fire.
+
+```bash
+python -m app.ingest.verify_containment
+```
 
 ---
 
@@ -309,6 +344,8 @@ app/
   ingest/              strict loader, quirks, referential checks, generator
                        + incident_generator.py  the synthetic incident catalogue
                        + verify_incidents.py   the known-answer bench (144 checks)
+                       + verify_containment.py the gates must not touch the artefact (11 checks)
+                       + gate_db.py           per-gate throwaway database redirect
   roles/               the four intelligence roles
   fusion/              the conflict-aware policy, the fallback ranker
   api/                 FastAPI app, case workflow, scenario replay, ranking

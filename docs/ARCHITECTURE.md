@@ -479,7 +479,7 @@ architecture — and a Vite/npm toolchain is pure demo-day risk against C9.
 Files: `app/web/index.html`, `app/web/app.css`, `app/web/app.js`. Two gates
 guard it: `app.web.verify_ui` (150 checks — asset wiring, DOM ids, the endpoint
 contract, every payload field the UI renders) and `app.web.verify_browser`
-(54 checks — a real Chromium drives the whole operator path and any console
+(56 checks — a real Chromium drives the whole operator path and any console
 error fails the run).
 
 Five tabs (`data-view` in `app/web/index.html`):
@@ -656,11 +656,12 @@ measured output is the acceptance criterion.
 | **3** | 4 roles + fusion policy | `app.fusion.verify_fusion` | 25/25 |
 | **4** | NLP role + lexicon | `app.roles.verify_nlp` | 14/14 |
 | **5** | API + case workflow + scenario replay | `app.api.verify_api` | 72/72 |
-| **6** | Operator UI | `app.web.verify_ui` · `app.web.verify_browser` | 89/89 · 30/30 |
+| **6** | Operator UI | `app.web.verify_ui` · `app.web.verify_browser` | 150/150 · 56/56 |
 | **7** | Resilience demonstration | `app.resilience.verify_resilience` | 51/51 |
 | **8** | Load test + deployment artefacts + docs | (measured, not gated) | 600 requests, 0 errors |
+| **9** | Gate containment — the gates must not touch the artefact | `app.ingest.verify_containment` | 11/11 |
 
-**533 checks in total, all passing.**
+**546 checks in total, all passing.**
 
 **Gate discipline:** phase N+1 did not start until phase N's gate passed. The
 UI was not started until ranking and confidence caps were correct — cosmetics

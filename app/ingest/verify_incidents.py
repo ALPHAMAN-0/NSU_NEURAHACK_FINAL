@@ -28,10 +28,10 @@ platform was wrong.  Where a rule cannot be reproduced faithfully the
 docstring of :func:`predict_patterns` says exactly what was re-implemented.
 
 **2. THE DEMO DATABASE MUST NOT MOVE.**
-The harness redirects the platform to a **separate** database
-(``data/nrw_test.db``) and fingerprints the demo database with blake2b
-before and after the run.  The bytes must be identical.  A bench that
-contaminates the artefact it is measuring is worthless.
+The harness redirects the platform to a **separate** throwaway database
+(``data/gate_dbs/incidents.db``) and fingerprints the demo database with
+blake2b before and after the run.  The bytes must be identical.  A bench
+that contaminates the artefact it is measuring is worthless.
 
 **3. DEFAULTS, NOT HACKS.**
 ``ground_truth_tag`` is written onto the synthetic rows for offline
@@ -86,11 +86,20 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 # redirect is in place it points at the test database and cannot be used to
 # find the demo artefact. The demo path is therefore computed directly.
 DEMO_DB_PATH = _REPO_ROOT / "data" / "nrw.db"
-os.environ.setdefault(
-    "NRW_DB_PATH", str(_REPO_ROOT / "data" / "nrw_test.db")
-)
 
 sys.path.insert(0, str(_REPO_ROOT))
+
+# Run this gate against its own throwaway database, so the demo database
+# -- the submission artefact -- is never mutated by verification. This
+# MUST happen before the first `app` import: `app/config.py` reads
+# NRW_DB_PATH at import time, and `app/storage.py` caches its connection
+# per thread, so redirecting later would be a no-op.
+#
+# This gate already redirected the database by hand; it now uses the
+# shared helper so every gate goes through one mechanism.
+from app.ingest.gate_db import use_gate_db  # noqa: E402
+
+GATE_DB_PATH = use_gate_db("incidents")
 
 from app import config, storage  # noqa: E402
 from app.fusion import policy  # noqa: E402

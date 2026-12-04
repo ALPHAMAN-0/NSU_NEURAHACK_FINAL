@@ -31,8 +31,8 @@ the code, not estimated. The gates are reproducible with `./run.sh verify`.
 | 1 | **Working end-to-end application** | ✅ | `run.sh` / `run.bat` → `http://localhost:8000`. Verified end to end. |
 | 2 | **Setup and deployment instructions** | ✅ | `README.md` § Quick start; `docs/LOAD_TEST_REPORT.md` for the runtime facts. Docker Compose **and** a native path. |
 | 3 | **Architecture diagram: ingest → roles → fusion → app → monitoring** | ✅ | `docs/ARCHITECTURE.md` §2. The diagram names every stage, and §3 gives the module-by-module. |
-| 4 | **Evidence for ≥3 intelligence roles and validation approach** | ✅ | **4** roles, not 3: `temporal_nrw`, `hydraulic_stress`, `citizen_nlp`, `impact_ranker`. Each returns a `RoleSignal` with its own evidence list. Validation: 533 automated checks across 8 gates, including a **known-answer bench** that scores the platform against an independent answer key on 14 synthetic incidents (`docs/SYNTHETIC_VALIDATION.md`). |
-| 5 | **Operator UI: queue and/or map, cases, explanations** | ✅ | Five tabs — Queue, Map, Cases, Scenarios, Health — plus the evidence drawer that opens from a queue row. `app.web.verify_browser` drives the whole operator path in a real Chromium (54 checks, any console error fails the run, and the map's labels are measured for overlap). |
+| 4 | **Evidence for ≥3 intelligence roles and validation approach** | ✅ | **4** roles, not 3: `temporal_nrw`, `hydraulic_stress`, `citizen_nlp`, `impact_ranker`. Each returns a `RoleSignal` with its own evidence list. Validation: 546 automated checks across 9 gates, including a **known-answer bench** that scores the platform against an independent answer key on 14 synthetic incidents (`docs/SYNTHETIC_VALIDATION.md`). |
+| 5 | **Operator UI: queue and/or map, cases, explanations** | ✅ | Five tabs — Queue, Map, Cases, Scenarios, Health — plus the evidence drawer that opens from a queue row. `app.web.verify_browser` drives the whole operator path in a real Chromium (56 checks, any console error fails the run, and the map's labels are measured for overlap). |
 | 6 | **Data note and responsible-design note (human review boundaries)** | ✅ | `docs/DATA_NOTE.md` and `docs/RESPONSIBLE_DESIGN.md`. |
 | 7 | **Observability evidence (metrics/logs/dashboards)** | ✅ | `GET /api/health`, `GET /api/metrics`, `GET /api/metrics/prometheus`, and the append-only `fusion_events` / `case_events` tables with `GET /api/fusion/events` and `GET /api/audit/export`. |
 | 8 | **Resilience demonstration** | ✅ | **All five** conditions, not one. `docs/RESILIENCE.md`; 51 checks in `app/resilience/verify_resilience.py`. |
@@ -226,13 +226,15 @@ Every claim in this document that is a number came out of one of these.
 | `app.roles.verify_nlp` | 14 | Symptom classification, landmark resolution, deduplication |
 | `app.api.verify_api` | 72 | Every endpoint, the case workflow's legal **and illegal** transitions, scenario replay and reset |
 | `app.web.verify_ui` | 150 | Asset wiring, DOM ids, the endpoint contract, every payload field the UI renders, the **WCAG contrast** of every colour pair, and the map's DOM contract |
-| `app.web.verify_browser` | 54 | A real Chromium drives the whole operator path; any console error fails the run; **no map label overlaps** and every label is inside the canvas |
+| `app.web.verify_browser` | 56 | A real Chromium drives the whole operator path; any console error fails the run; **no map label overlaps** and every label is inside the canvas. The gate starts **its own server on a throwaway database**, so it cannot contaminate the demo artefact |
 | `app.resilience.verify_resilience` | 51 | All six failure conditions induced on a live database and measured, with a no-residue proof |
 | `app.ingest.verify_incidents` | 144 | **The known-answer bench.** 14 synthetic incidents with a declared ground truth, scored against an **independent** answer key that never imports `app.roles.*`; 22 DMAs ranked in one combined world; the demo database proven content-identical afterwards |
+| `app.ingest.verify_containment` | 11 | **The gates must not touch the artefact.** Every gate is run as a subprocess and the demo database's *logical* content must be identical afterwards; a **negative control** deliberately corrupts the demo database and the check is required to catch it |
 
-**533 checks across 8 gates. All passing.**
+**546 checks across 9 gates. All passing.**
 
-The browser gate needs Chromium, and a running server:
+The browser gate needs Chromium. It starts its own server on a throwaway
+database, so it needs no server running beforehand:
 
 ```bash
 python -m playwright install chromium

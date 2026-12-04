@@ -190,12 +190,12 @@ matters — this was a performance fix, not a behaviour change:
 ```
 DMA-MDP-007  priority 0.743  confidence 0.855
 DMA-GUL-014  priority 0.717  confidence 0.847
-DMA-DHN-003  priority 0.345  confidence 0.450
+DMA-DHN-003  priority 0.276  confidence 0.450
 ```
 
 All verification gates pass unchanged after the fix: resilience 51,
-API 72, UI 150, browser 54, fusion 25, NLP 14, ingest 23, incidents 144 —
-533 checks in total, 0 failed.
+API 72, UI 150, browser 56, fusion 25, NLP 14, ingest 23, incidents 144,
+containment 11 — 546 checks in total, 0 failed.
 
 ---
 

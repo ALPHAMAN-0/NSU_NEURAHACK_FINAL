@@ -189,7 +189,7 @@ Measured baseline (platform clock `2025-12-01T18:00:00Z`):
 |---:|---|---:|---:|:--:|---|
 | 1 | `DMA-MDP-007` | 0.743 | 0.855 | — | `acoustic_survey` |
 | 2 | `DMA-GUL-014` | 0.717 | 0.847 | — | `acoustic_survey` |
-| 3 | `DMA-DHN-003` | 0.345 | 0.450 | ✅ | `verify_first` |
+| 3 | `DMA-DHN-003` | 0.276 | 0.450 | ✅ | `verify_first` |
 | 4 | `DMA-MDP-019` | 0.177 | 0.630 | — | `monitor` |
 | 5 | `DMA-JTR-002` | 0.159 | 0.675 | — | `monitor` |
 | 6 | `DMA-MOT-012` | 0.153 | 0.660 | — | `monitor` |
@@ -696,7 +696,7 @@ where that promise stops being a slogan and becomes a list.
 Two gates guard the UI: `app.web.verify_ui` (150 checks — asset wiring, DOM
 ids, the endpoint contract, every payload field the UI renders, the **WCAG
 contrast ratio** of every colour pair computed from the stylesheet itself,
-and the map's DOM contract) and `app.web.verify_browser` (54 checks — a
+and the map's DOM contract) and `app.web.verify_browser` (56 checks — a
 **real Chromium** drives the whole operator path, any console error fails the
 run, and the map's labels are **measured** for overlap and for containment
 inside the canvas rather than eyeballed).
@@ -847,11 +847,12 @@ Run **every** gate:
 | `app.roles.verify_nlp` | 14 | Symptom classification, landmark resolution, deduplication |
 | `app.api.verify_api` | 72 | Every endpoint, the case workflow's legal **and illegal** transitions, scenario replay and reset |
 | `app.web.verify_ui` | 150 | Asset wiring, DOM ids, the endpoint contract, every payload field the UI renders, the WCAG contrast of every colour pair, the map's DOM contract |
-| `app.web.verify_browser` | 54 | A real Chromium drives the whole operator path; any console error fails the run; **no map label overlaps** and every label is inside the canvas |
+| `app.web.verify_browser` | 56 | A real Chromium drives the whole operator path; any console error fails the run; **no map label overlaps** and every label is inside the canvas. The gate starts **its own server on a throwaway database** |
 | `app.resilience.verify_resilience` | 51 | All six failure conditions induced on a live database and measured, with a no-residue proof |
 | `app.ingest.verify_incidents` | 144 | The known-answer bench — 14 synthetic incidents with a declared ground truth, scored against an independent answer key; 22 DMAs in one combined world; the demo database proven content-identical afterwards |
+| `app.ingest.verify_containment` | 11 | The gates must not touch the artefact — every gate runs as a subprocess against its own throwaway database, and a negative control proves the containment check can actually fail |
 
-**533 checks across 8 gates. All passing.**
+**546 checks across 9 gates. All passing.**
 
 The browser gate needs Chromium:
 

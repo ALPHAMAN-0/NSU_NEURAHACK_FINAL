@@ -193,6 +193,46 @@ CREATE TABLE IF NOT EXISTS case_events (
 );
 CREATE INDEX IF NOT EXISTS idx_case_events_case ON case_events (case_id, id);
 
+-- Journal of baseline rows that the scenario layer mutated IN PLACE.
+--
+-- Scenario C attaches data-quality flags to the retained last-known
+-- reading, which means it has to modify an existing baseline row rather
+-- than insert a new one: the statement requires the ORIGINAL observation
+-- timestamp and the ORIGINAL values to survive, and a sibling row with
+-- the same (dma_id, ts) would double-count the final day in the temporal
+-- role's series.
+--
+-- The cost of mutating in place is that "undo" is no longer a matter of
+-- deleting overlay rows -- the mutated row keeps its original `source`
+-- and would look like baseline data forever. This table is the undo
+-- record: the exact pre-mutation field values, written before the
+-- mutation and used to restore the row byte-for-byte on reset.
+--
+-- MEASURED (2026-12-04): a three-way branch comparison found the demo
+-- database reading DHN-003 at priority 0.276 instead of 0.345 after the
+-- gate suite had run. The cause was exactly this: Scenario C had flagged
+-- a starter row and reset could not put it back. The demo database is
+-- the submission artefact, so this must be restorable, not merely
+-- "reset to something close".
+CREATE TABLE IF NOT EXISTS scenario_journal (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    table_name TEXT NOT NULL,
+    row_key TEXT NOT NULL,
+    column_name TEXT NOT NULL,
+    original_value TEXT,
+    journaled_at TEXT NOT NULL
+);
+-- The UNIQUE constraint is what makes the journal idempotent: a second
+-- replay of the same scenario must NOT overwrite the recorded original
+-- value with the already-flagged one, or "reset" would restore the
+-- wrong state. MEASURED: an `ON CONFLICT ... DO NOTHING` clause needs a
+-- real UNIQUE index to bind to -- a plain (non-unique) index raises
+-- "ON CONFLICT clause does not match any PRIMARY KEY or UNIQUE
+-- constraint" at write time.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_journal_unique
+    ON scenario_journal (table_name, row_key, column_name);
+CREATE INDEX IF NOT EXISTS idx_journal_table ON scenario_journal (table_name, row_key);
+
 -- Fusion decision log.
 CREATE TABLE IF NOT EXISTS fusion_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -324,6 +364,70 @@ def insert_many(table: str, records: list[dict]) -> int:
     with transaction() as conn:
         conn.executemany(sql, [tuple(r[c] for c in cols) for r in records])
     return len(records)
+
+
+def journal_column(
+    table: str,
+    row_key: str,
+    column: str,
+    original_value: Any,
+    journaled_at: str,
+) -> None:
+    """Record a column's pre-mutation value so it can be restored later.
+
+    Called BEFORE an in-place mutation of a baseline row. The recorded
+    value is the one to put back on reset -- not a recomputed guess.
+
+    Re-journaling the same cell overwrites the earlier record, so the
+    FIRST recorded value (the true baseline) is the one that survives.
+    That matters: if a scenario is replayed twice, the second replay sees
+    the already-flagged value, and without this rule the journal would
+    capture the flagged value and "reset" would restore the wrong state.
+    """
+    with transaction() as conn:
+        conn.execute(
+            """
+            INSERT INTO scenario_journal
+                (table_name, row_key, column_name, original_value, journaled_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT (table_name, row_key, column_name)
+            DO NOTHING
+            """,
+            (table, str(row_key), column, None if original_value is None else str(original_value), journaled_at),
+        )
+
+
+def restore_journaled_columns() -> int:
+    """Put every journaled column back to its recorded original value.
+
+    Returns the number of cells restored. This is the undo for the
+    scenario layer's in-place edits to baseline rows.
+    """
+    rows = query(
+        "SELECT table_name, row_key, column_name, original_value "
+        "FROM scenario_journal ORDER BY id"
+    )
+    if not rows:
+        return 0
+
+    restored = 0
+    with transaction() as conn:
+        for row in rows:
+            table = row["table_name"]
+            original = row["original_value"]
+            value: Any = None if original is None else original
+            try:
+                conn.execute(
+                    f"UPDATE {table} SET {row['column_name']} = ? WHERE id = ?",
+                    (value, int(row["row_key"])),
+                )
+                restored += 1
+            except (sqlite3.OperationalError, ValueError):
+                # The row or the column is gone; the journal entry is
+                # stale and will be cleared below.
+                continue
+        conn.execute("DELETE FROM scenario_journal")
+    return restored
 
 
 def log_reject(

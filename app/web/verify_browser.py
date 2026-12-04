@@ -19,10 +19,14 @@ by eye rather than only asserted on.
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+import httpx  # noqa: E402
 
 WEB_DIR = Path(__file__).resolve().parent
 SHOTS = WEB_DIR / "screenshots"
@@ -30,6 +34,70 @@ BASE_URL = os.environ.get("NRW_BASE_URL", "http://127.0.0.1:8000")
 
 PASS = "\033[92mPASS\033[0m"
 FAIL = "\033[91mFAIL\033[0m"
+
+
+def _spawn_own_server() -> tuple[str, subprocess.Popen]:
+    """Start a server on a throwaway database and return its base URL.
+
+    WHY THIS EXISTS
+    ---------------
+    The other gates can redirect the database in-process, but this one
+    drives a real Chromium against a real HTTP server. If it points at
+    the default server, then the Scenario B replay and the case it opens
+    land in the DEMO database -- the submission artefact.
+
+    MEASURED (2026-12-04): the browser gate left 10 `scenario_overlay`
+    citizen reports, 1 `scenario_overlay` metric row and CASE-0001 in the
+    demo database, moving its logical fingerprint from 5d6c2010b7e0dc64
+    to fa11d0741a1dc55a. A judge who ran the browser gate and then
+    opened the UI would have seen the residue.
+
+    So this gate starts its OWN server, on its OWN port, against its OWN
+    throwaway database, seeded with the baseline. The demo database is
+    never touched.
+
+    ``NRW_BASE_URL`` still wins when it is set explicitly: that is how
+    the gate is pointed at a server somebody else is running, which is
+    the documented manual workflow.
+    """
+    from app.ingest.gate_db import GATE_DB_DIR, use_gate_db
+
+    db_path = use_gate_db("browser")
+    env = dict(os.environ)
+    env["NRW_DB_PATH"] = str(db_path)
+    env["NRW_PORT"] = str(BROWSER_PORT)
+    env["NRW_HOST"] = "127.0.0.1"
+    # Load the baseline into the throwaway database before serving.
+    subprocess.run(
+        [sys.executable, "-m", "app.ingest.loader"],
+        cwd=str(Path(__file__).resolve().parents[2]),
+        env=env,
+        check=True,
+        capture_output=True,
+    )
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "app.api.main"],
+        cwd=str(Path(__file__).resolve().parents[2]),
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    url = f"http://127.0.0.1:{BROWSER_PORT}"
+    # Wait for it to answer.
+    deadline = time.time() + 60
+    while time.time() < deadline:
+        if proc.poll() is not None:
+            raise RuntimeError("the browser-gate server exited during startup")
+        try:
+            if httpx.get(f"{url}/api/health", timeout=2.0).status_code == 200:
+                return url, proc
+        except Exception:
+            time.sleep(0.4)
+    proc.terminate()
+    raise RuntimeError("the browser-gate server did not become healthy in 60s")
+
+
+BROWSER_PORT = int(os.environ.get("NRW_BROWSER_PORT", "8123"))
 _results: list[tuple[bool, str]] = []
 
 
@@ -73,13 +141,45 @@ def main() -> int:
     print("=" * 74)
     print("BROWSER VERIFICATION")
     print("=" * 74)
-    print(f"\n  target: {BASE_URL}")
+
+    # Start a server on a throwaway database, unless the caller pointed
+    # the gate at a server they are running themselves.
+    own_server = None
+    base_url = BASE_URL
+    if not os.environ.get("NRW_BASE_URL"):
+        try:
+            base_url, own_server = _spawn_own_server()
+        except Exception as exc:  # noqa: BLE001
+            print(f"  could not start the browser-gate server: {exc}")
+            print("  start the platform yourself and re-run with NRW_BASE_URL set")
+            return 1
+
+    print(f"\n  target: {base_url}")
+    if own_server is not None:
+        print("  (this gate started its own server on a throwaway database)")
 
     SHOTS.mkdir(parents=True, exist_ok=True)
 
     console_errors: list[str] = []
     page_errors: list[str] = []
 
+    try:
+        return _run_browser_checks(sync_playwright, base_url, console_errors, page_errors)
+    finally:
+        if own_server is not None:
+            own_server.terminate()
+            try:
+                own_server.wait(timeout=10)
+            except Exception:
+                own_server.kill()
+
+
+def _run_browser_checks(
+    sync_playwright: object,
+    base_url: str,
+    console_errors: list[str],
+    page_errors: list[str],
+) -> int:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={"width": 1500, "height": 950})
@@ -96,7 +196,7 @@ def main() -> int:
         print("-" * 74)
         print("Page load")
         print("-" * 74)
-        response = page.goto(BASE_URL + "/", wait_until="networkidle")
+        response = page.goto(base_url + "/", wait_until="networkidle")
         check(
             response is not None and response.status == 200,
             "the page loads",
@@ -557,6 +657,48 @@ def main() -> int:
         )
 
         browser.close()
+
+    # -- 9. the scenario replay left rows behind ----------------------------
+    #
+    # This gate replays Scenario B and opens a case, so it writes. When
+    # it started its own server that write landed in its OWN throwaway
+    # database and the demo artefact was never at risk. When the caller
+    # pointed it at an external server (NRW_BASE_URL), that server's
+    # database is not ours to clean -- but the reset endpoint is a
+    # documented part of the platform, and leaving the overlays applied
+    # would change what the next person sees.
+    #
+    # MEASURED (2026-12-04): before the gate got its own database, it
+    # left 10 `scenario_overlay` citizen reports, 1 `scenario_overlay`
+    # metric row and CASE-0001 in the demo database, moving its logical
+    # fingerprint from 5d6c2010b7e0dc64 to fa11d0741a1dc55a.
+    print()
+    print("-" * 74)
+    print("Cleanup -- the scenario replay left rows behind")
+    print("-" * 74)
+    try:
+        reset = httpx.post(f"{base_url}/api/scenarios/reset", timeout=30.0)
+        check(
+            reset.status_code == 200,
+            "the scenario overlays are removed again",
+            f"status={reset.status_code} body={reset.text[:200]}",
+        )
+        if reset.status_code == 200:
+            body = reset.json()
+            removed = body.get("overlay_rows_removed")
+            restored = body.get("baseline_cells_restored")
+            check(
+                (removed or 0) > 0,
+                "the reset actually removed the overlay rows",
+                f"overlay_rows_removed={removed}",
+            )
+            print(
+                f"        overlay_rows_removed={removed} "
+                f"baseline_cells_restored={restored}"
+            )
+    except Exception as exc:  # noqa: BLE001 -- the cleanup must not mask the run
+        check(False, "the scenario overlays are removed again",
+              f"{type(exc).__name__}: {exc}")
 
     print()
     passed = sum(1 for ok, _ in _results if ok)

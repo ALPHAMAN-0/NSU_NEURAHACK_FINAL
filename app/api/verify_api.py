@@ -22,6 +22,18 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+# Run this gate against its own throwaway database, so the demo database
+# -- the submission artefact -- is never mutated by verification. This
+# MUST happen before the first `app` import: `app/config.py` reads
+# NRW_DB_PATH at import time, and `app/storage.py` caches its connection
+# per thread, so redirecting later would be a no-op.
+#
+# This gate replays Scenario B and Scenario C and walks a case through
+# its workflow, so it is the gate that mutated the demo database before.
+from app.ingest.gate_db import use_gate_db  # noqa: E402
+
+use_gate_db("api")
+
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app import config, storage  # noqa: E402

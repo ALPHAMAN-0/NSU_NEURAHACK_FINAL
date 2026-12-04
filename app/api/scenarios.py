@@ -355,6 +355,20 @@ def _apply_c() -> dict:
         merged = sorted(
             set(quirks.split_flags(latest.get("data_quality_flags"))) | set(flags)
         )
+
+        # Journal the pre-mutation flag value BEFORE overwriting it. This
+        # is the only baseline row the scenario layer edits in place, so
+        # it is the only one that needs an undo record. Without this,
+        # `reset()` would leave the row permanently flagged and the demo
+        # database would no longer match the Data_Pack it claims to hold.
+        storage.journal_column(
+            "dma_metrics",
+            latest["id"],
+            "data_quality_flags",
+            latest.get("data_quality_flags"),
+            _now(),
+        )
+
         storage.upsert(
             "dma_metrics",
             {
@@ -721,10 +735,21 @@ def replay_all(scenario_ids: list[str]) -> dict:
 
 
 def reset() -> dict:
-    """Remove every overlay row and rebuild the baseline.
+    """Remove every overlay row and restore every mutated baseline row.
 
     Replaying a scenario twice must not double-count it, so the overlays
     are removable. This is also the "reset to baseline" button in the UI.
+
+    Two different kinds of change have to be undone:
+
+    1. Rows INSERTED as overlays (``source = scenario_overlay``). These
+       are deleted.
+    2. Rows MUTATED IN PLACE. Scenario C has to attach data-quality
+       flags to the retained last-known reading, so it edits a baseline
+       row rather than adding one -- a sibling row with the same
+       ``(dma_id, ts)`` would double-count the final day in the
+       temporal role's series. Those edits are undone from the journal
+       table, which recorded the original values before the write.
     """
     removed = 0
     for table in ("dma_metrics", "citizen_reports", "feed_status", "work_orders"):
@@ -736,7 +761,14 @@ def reset() -> dict:
             f"DELETE FROM {table} WHERE source = ?", (OVERLAY_SOURCE,)
         )
     storage.get_conn().commit()
-    return {"overlay_rows_removed": removed, "reset_at": _now()}
+
+    restored = storage.restore_journaled_columns()
+
+    return {
+        "overlay_rows_removed": removed,
+        "baseline_cells_restored": restored,
+        "reset_at": _now(),
+    }
 
 
 def status() -> dict:

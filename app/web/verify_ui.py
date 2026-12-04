@@ -26,9 +26,20 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+# Run this gate against its own throwaway database, so the demo database
+# -- the submission artefact -- is never mutated by verification. This
+# MUST happen before the first `app` import: `app/config.py` reads
+# NRW_DB_PATH at import time, and `app/storage.py` caches its connection
+# per thread, so redirecting later would be a no-op.
+from app.ingest.gate_db import use_gate_db  # noqa: E402
+
+use_gate_db("ui")
+
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.api.main import app  # noqa: E402
+from app import storage  # noqa: E402
+from app.ingest import loader  # noqa: E402
 
 WEB_DIR = Path(__file__).resolve().parent
 PASS = "\033[92mPASS\033[0m"
@@ -120,6 +131,13 @@ def main() -> int:
     print("UI SMOKE VERIFICATION")
     print("=" * 74)
     print()
+
+    # Load the baseline into this gate's OWN throwaway database. The UI
+    # gate checks that the pages carry real data, so it needs the data
+    # -- but it must not borrow the demo database to get it, and it must
+    # not write to it either.
+    storage.reset_database()
+    loader.load_all()
 
     html = (WEB_DIR / "index.html").read_text(encoding="utf-8")
     css = (WEB_DIR / "app.css").read_text(encoding="utf-8")

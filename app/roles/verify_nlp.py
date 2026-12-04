@@ -19,6 +19,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+# Run this gate against its own throwaway database, so the demo database
+# -- the submission artefact -- is never mutated by verification. This
+# MUST happen before the first `app` import: `app/config.py` reads
+# NRW_DB_PATH at import time, and `app/storage.py` caches its connection
+# per thread, so redirecting later would be a no-op.
+from app.ingest.gate_db import use_gate_db  # noqa: E402
+
+use_gate_db("nlp")
+
 from app import storage  # noqa: E402
 from app.roles import citizen_nlp  # noqa: E402
 from app.ingest import loader  # noqa: E402

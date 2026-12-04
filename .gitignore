@@ -39,3 +39,6 @@ __pycache__/
 *.pyc
 dist/
 build/
+
+# Obsidian vault settings
+.obsidian/

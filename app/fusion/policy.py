@@ -362,15 +362,29 @@ def fuse_dma(dma_id: str) -> FusedAssessment:
     )
 
     # -- review gate ---------------------------------------------------------
-    review_required = confidence < config.CONF_FLOOR
+    # Two independent reasons to hold an assessment for a human:
+    #
+    #   * LOW CONFIDENCE -- we are not sure.
+    #   * CONFLICT -- the roles disagree with each other, so we are not
+    #     even sure WHICH story is true. A conflict caps the confidence,
+    #     but it also means the platform must not pick a side. Routing to
+    #     `verify_first` is not the same as dispatching a repair crew,
+    #     and the operator has to be the one who decides to go further.
+    #
+    # The second reason matters on its own: a conflict can sit above the
+    # confidence floor (the report flood in Scenario B lands at 0.45 with
+    # a 0.35 floor) and would then be auto-dispatched despite the roles
+    # contradicting each other.
+    low_confidence = confidence < config.CONF_FLOOR
+    review_required = low_confidence or conflict
     degraded_roles = [s.role for s in signals if s.degraded]
 
     review_reason = ""
     if review_required:
         if conflict:
             review_reason = (
-                f"confidence {confidence:.2f} is below the floor "
-                f"{config.CONF_FLOOR:.2f} and the roles disagree: "
+                f"the roles disagree, so this is held for a human decision "
+                f"(confidence {confidence:.2f}, floor {config.CONF_FLOOR:.2f}): "
                 + "; ".join(conflicts)
             )
         elif degraded_roles:
@@ -478,10 +492,14 @@ def log_fusion(assessment: FusedAssessment) -> None:
                 "confidence": assessment.confidence,
                 "review_required": 1 if assessment.review_required else 0,
                 "degraded": 1 if assessment.degraded else 0,
-                "patterns": storage.jdump(assessment.patterns),
+                "patterns": storage.jdump(assessment.risk_patterns),
                 "conflicts": storage.jdump(assessment.conflicts),
-                "policy_version": assessment.policy_version,
-                "pipeline_version": assessment.pipeline_version,
+                "policy_version": assessment.data_state.get(
+                    "policy_version", config.POLICY_VERSION
+                ),
+                "pipeline_version": assessment.data_state.get(
+                    "pipeline_version", config.PIPELINE_VERSION
+                ),
             }
         ],
     )

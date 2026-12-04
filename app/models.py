@@ -112,7 +112,13 @@ class RoleSignal:
             "confidence": round(self.confidence, 4),
             "patterns": list(self.patterns),
             "evidence": [e.to_dict() for e in self.evidence],
-            "metrics": {k: round(v, 4) for k, v in self.metrics.items()},
+            # Role metrics are a mixed bag: most are numbers, but some are
+            # small dictionaries (e.g. the breakdown of critical site
+            # types). Round the numbers and pass the rest through.
+            "metrics": {
+                k: (round(v, 4) if isinstance(v, (int, float)) else v)
+                for k, v in self.metrics.items()
+            },
             "degraded": self.degraded,
             "degrade_reason": self.degrade_reason,
             "notes": list(self.notes),
@@ -188,11 +194,13 @@ CASE_STATUSES = (
 )
 
 # Allowed workflow transitions. `closed` and `resolved` are terminal.
+# Re-assignment is legal: handing a case to a different crew is a real
+# operation, not a backwards step.
 CASE_TRANSITIONS: dict[str, set[str]] = {
     "open": {"assigned", "in_progress", "escalated"},
-    "assigned": {"in_progress", "escalated", "open"},
-    "in_progress": {"resolved", "closed", "escalated"},
-    "escalated": {"assigned", "in_progress", "closed"},
+    "assigned": {"assigned", "in_progress", "escalated", "open"},
+    "in_progress": {"assigned", "resolved", "closed", "escalated"},
+    "escalated": {"assigned", "in_progress", "resolved", "closed"},
     "closed": set(),
     "resolved": set(),
 }

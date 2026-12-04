@@ -66,7 +66,7 @@ def replay(store: Store, scenario_id: str, source: str) -> dict[str, Any]:
             for result in batches:
                 result.status = "failed"
                 pipeline.write_batch_record(conn, result)
-        log_event("ingest", "replay.failed", logging.ERROR, scenario_id=scenario_id,
+        log_event("ingest", "replay.failed", logging.WARNING, scenario_id=scenario_id,
                   failed_file=batches[-1].file if batches else None)
         raise
     accepted = sum(b.accepted for b in batches)

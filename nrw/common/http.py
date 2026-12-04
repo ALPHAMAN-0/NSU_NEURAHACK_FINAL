@@ -1,6 +1,7 @@
 """Shared FastAPI pieces: request-id + metrics middleware and the error envelope (doc/08 s1)."""
 from __future__ import annotations
 
+import re
 import time
 import uuid
 
@@ -11,6 +12,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from nrw.common import metrics
 from nrw.common.logs import log_event, request_id_var
+
+REQUEST_ID_RE = re.compile(r"[A-Za-z0-9_-]{8,64}")
 
 
 class ApiError(Exception):
@@ -32,7 +35,9 @@ def envelope(status: int, code: str, message: str, details: list[dict] | None = 
 def install(app: FastAPI, component: str) -> None:
     @app.middleware("http")
     async def _observe(request: Request, call_next):
-        rid = request.headers.get("x-request-id") or uuid.uuid4().hex[:12]
+        # A client-supplied id is kept only if it is a plain token: it is written into every log line.
+        supplied = request.headers.get("x-request-id") or ""
+        rid = supplied if REQUEST_ID_RE.fullmatch(supplied) else uuid.uuid4().hex[:12]
         token = request_id_var.set(rid)
         start = time.perf_counter()
         status = 500

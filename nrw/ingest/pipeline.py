@@ -492,8 +492,10 @@ def write_batch_record(conn: sqlite3.Connection, result: BatchResult) -> None:
 
 def _observe(result: BatchResult) -> None:
     for rej in result.rejections:
-        log_event("ingest", "ingest.reject", logging.WARNING, batch_id=result.batch_id, entity=result.entity,
-                  row_number=rej["row_number"], reason_code=rej["reason_code"], field=rej["field"])
+        if result.status != "failed":   # a whole-file refusal is logged once, as ingest.failed
+            log_event("ingest", "ingest.reject", logging.WARNING, batch_id=result.batch_id, entity=result.entity,
+                      file=result.file, row_number=rej["row_number"], reason_code=rej["reason_code"],
+                      field=rej["field"])
         metrics.INGEST_REJECTIONS.labels(rej["reason_code"]).inc()
     metrics.INGEST_ROWS.labels(result.entity, "accepted").inc(result.accepted)
     metrics.INGEST_ROWS.labels(result.entity, "rejected").inc(result.rejected)

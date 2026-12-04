@@ -90,7 +90,8 @@ class AppState:
             for role in ("temporal", "hydraulic", "citizen", "impact"):
                 metrics.ROLE_STATUS.labels(role).set(1 if role in self.probe_status[1] else 0)
             metrics.PROBE_CHANGES.inc()
-            log_event("api", "health.change", component="model_service", status=self.probe_status[0],
+            level = logging.INFO if self.probe_status[0] == "up" else logging.WARNING
+            log_event("api", "health.change", level, component="model_service", status=self.probe_status[0],
                       roles=sorted(self.probe_status[1]))
         if trigger and self.recomputer is not None and not self.read_only:
             self.recomputer.request(trigger)

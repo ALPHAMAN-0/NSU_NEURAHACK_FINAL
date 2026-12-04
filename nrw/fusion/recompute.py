@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import threading
 import time
 from dataclasses import dataclass, field
@@ -173,22 +174,13 @@ def _guarded(ctx: DmaContext, roles: dict | None, request: ScoreRequest, policy:
     """Per-DMA guard: fusion -> fallback rules for that DMA -> error record (doc/05 section 3.3)."""
     if roles is not None and reason is None:
         try:
-            rec = fuse_dma(ctx, roles, policy)
-            log_event("fusion", "fusion.decision", dma_id=ctx.dma_id, ranker="fusion",
-                      score=rec["priority_score"], confidence=rec["confidence"], review_required=rec["review_required"],
-                      rules=[t["rule"] for t in rec["policy_trace"]], next_step=rec["next_step"],
-                      policy_version=policy["policy_version"])
-            return rec
+            return fuse_dma(ctx, roles, policy)
         except Exception:  # noqa: BLE001
             log_event("fusion", "fusion.error", level=40, exc=True, dma_id=ctx.dma_id, stage="fusion")
             reason = "fusion_error"
     try:
-        rec = fallback.fallback_dma(ctx, request.shared.citizen_reports, request.shared.gazetteer, policy,
-                                    reason or "unexpected_error")
-        log_event("fusion", "fusion.decision", dma_id=ctx.dma_id, ranker="fallback", score=rec["priority_score"],
-                  confidence=rec["confidence"], review_required=True, ranker_reason=rec["ranker_reason"],
-                  policy_version=policy["policy_version"])
-        return rec
+        return fallback.fallback_dma(ctx, request.shared.citizen_reports, request.shared.gazetteer, policy,
+                                     reason or "unexpected_error")
     except Exception:  # noqa: BLE001
         log_event("fusion", "fusion.error", level=40, exc=True, dma_id=ctx.dma_id, stage="fallback")
         return fallback.error_record(ctx)
@@ -309,12 +301,25 @@ class Recomputer:
         log_event("fusion", "fusion.run", snapshot_id=snap.snapshot_id, trigger=snap.trigger, ranker=snap.ranker,
                   ranker_reason=snap.ranker_reason, as_of=snap.as_of, duration_ms=round(seconds * 1000, 1),
                   policy_version=snap.policy_version, model_version=snap.model_version)
+        # One decision per DMA per recompute, after ranking, so each carries its rank (doc/11 s6.3).
+        for r in snap.records:
+            log_event("fusion", "fusion.decision", snapshot_id=snap.snapshot_id, as_of=snap.as_of, dma_id=r["dma_id"],
+                      rank=r["rank"], score=r["priority_score"], confidence=r["confidence"],
+                      band=r["confidence_band"], review_required=r["review_required"], conflicts=r["conflicts"],
+                      gaps=r["gaps"], degraded=r["degraded"], next_step=r["next_step"], ranker=r["ranker"],
+                      rules=[t["rule"] for t in r.get("policy_trace", [])],
+                      policy_version=snap.policy_version, model_version=snap.model_version)
+        if previous is None or previous.as_of != snap.as_of or previous.epoch != snap.epoch:
+            log_event("fusion", "clock.advanced", epoch=snap.epoch, snapshot_id=snap.snapshot_id,
+                      old_as_of=previous.as_of if previous else None,
+                      old_epoch=previous.epoch if previous else None, as_of=snap.as_of)
         before = {r["dma_id"]: r for r in previous.records} if previous and previous.epoch == snap.epoch else {}
         for r in snap.records:
             was = before.get(r["dma_id"], {}).get("frozen", {}).get("is_frozen", False)
             now = r["frozen"]["is_frozen"]
             if now and not was:
-                log_event("fusion", "freeze.applied", dma_id=r["dma_id"], frozen_at=r["frozen"]["frozen_at"])
+                log_event("fusion", "freeze.applied", logging.WARNING, dma_id=r["dma_id"],
+                          frozen_at=r["frozen"]["frozen_at"], as_of=snap.as_of)
             elif was and not now:
                 log_event("fusion", "freeze.released", dma_id=r["dma_id"], as_of=snap.as_of)
         prev_fb = previous is not None and previous.ranker == "fallback"

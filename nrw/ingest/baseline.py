@@ -67,7 +67,7 @@ def load_baseline(store: Store, trigger: str, actor: str | None = None) -> dict[
             for result in batches:
                 result.status = "failed"
                 pipeline.write_batch_record(conn, result)
-        log_event("ingest", "replay.failed", logging.ERROR, replay="baseline", trigger=trigger,
+        log_event("ingest", "replay.failed", logging.WARNING, replay="baseline", trigger=trigger,
                   failed_file=batches[-1].file if batches else None)
         raise
     log_event("ingest", "baseline.reset", epoch=epoch, trigger=trigger,

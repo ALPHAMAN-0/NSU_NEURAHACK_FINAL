@@ -1,0 +1,9 @@
+[project]
+name = "nrw-platform"
+version = "0.1.0"
+description = "Water Loss & Leak Prioritization Command Platform (NeuraHack 2026 final)"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

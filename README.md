@@ -1,156 +1,116 @@
-# Dhaka NRW Desk — Water Loss & Leak Prioritization Command Platform
+# Water Loss & Leak Prioritization Command Platform
 
-> **Team `RED_APPLE`** · NSUCEC NeuraHack 2026 Finals · **CPU-Only** · `policy_version = fusion-1.0`
+NeuraHack 2026 final (NSU). A decision-support platform for a water utility's control room: it reads imperfect
+signals (DMA metrics, pressure feeds, work orders, citizen reports), fuses four kinds of intelligence into one
+ranked investigation queue, explains every item with the evidence behind it, and keeps a human in charge of every
+case. It says how sure it is, and says less when data is late, stale or contradictory.
 
-A fast, CPU-only operational decision-support platform for city water utility **Non-Revenue Water (NRW)** control rooms. It ingests and cleans multi-source imperfect utility data across 8 Dhaka District Metering Areas (**DMAs**), fuses **4 specialized intelligence roles** into an explainable ranked investigation queue, respects scarce night-crew capacity (`CREW-N1`), enforces human case ownership, and degrades honestly when telemetry is missing, stale, or contradictory.
+All data is synthetic (the organisers' `Data_Pack/`). Zone codes such as `GUL` or `MDP` are not real places.
 
----
+## Quick start
 
-## Key Highlights
-* **Clean Schema-Guarded Ingest (`app/ingest.py`):** Validates every CSV/JSON row against JSON Schemas (`Draft 2020-12`) + DMA foreign keys, quarantines bad rows (`6/6` in `invalid_ingest.csv` logged to `ingest_rejections`), fixes CSV quirks (`|` quality flags, literal `"null"` roles, Bengali numerals `০–৯ → 0–9`), and isolates `ground_truth_tag` / `holdout_injection.csv` offline.
-* **Synthetic 27-Day Pre-Event Baseline (`app/extend_history.py`):** Extends the short `1–4` day starter history cleanly with `27` earlier baseline days (`2025-11-01` → `2025-11-27`, `216` rows, `SEED = 42`, tagged `is_synthetic = 1`), keeping original starter and scenario telemetry untouched (`is_synthetic = 0`).
-* **4 Distinct CPU Intelligence Roles + Policy Fusion:** `temporal`, `hydraulic`, `reports`, and `impact` each drive rankings and scores (proven via Leave-One-Role-Out ablation), combined under fixed weights without silent gap renormalization, with explicit conflict, staleness, and crew-limit handling.
-* **Human-Owned Workflows & Safe Wording (`app/cases.py`, `app/safe_language.py`):** Supports `create → assign → acknowledge → act → escalate → close` with immutable `case_audit` & `work_order_audit` trails, duplicate open-case guards (`HTTP 409`), and bilingual **English + বাংলা** alerts that never accuse theft or auto-dispatch crews.
-* **Operator Console (`app/ui/index.html`):** Split-screen `Dhaka NRW Desk` with Dark/Light theme, `EN | বাংলা` toggle, ranked queue (`Queue`, `Needs review`, `Ambiguous`, `Rejects`, `Cases`), PS §8 zone investigation brief, and a dedicated bottom Demo & Fault Simulation dock.
+Prerequisites: Docker with the Compose plugin, one free port (8000), internet for the first build only. No Python,
+Node or GPU on the host.
 
----
-
-## System Architecture
-
-```text
-  Data_Pack/ (8 DMAs, schemas, samples, scenarios A–E)
-         │
-         ▼
-  [app/ingest.py] ──► JSON Schema & FK validation · normalization · bad rows -> ingest_rejections (6/6)
-         │            ground_truth_tag / holdout -> isolated offline_labels & offline_holdout
-         ▼
-  [app/extend_history.py] ──► Deterministic 27-day pre-event baseline (2025-11-01..27, 216 rows, is_synthetic=1)
-         │
-         ▼
-  [SQLite WAL (app/db.py)] ──► 20 tables + scenario clock `meta.as_of` + rank_snapshots + case_audit
-         │
-         ├───────────────────┬───────────────────┬───────────────────┐
-         ▼                   ▼                   ▼                   ▼
-  [roles/temporal]    [roles/hydraulic]   [roles/reports]     [roles/impact]
-   (Weight 0.38)       (Weight 0.17)       (Weight 0.22)       (Weight 0.23)
-   • 27d median/MAD    • pressure_events   • BN/EN/Banglish    • Pop, pipe km,
-   • Robust z & CUSUM    kPa & severity      canon + BN digits   critical sites,
-   • Billing spike &   • Open WO & SLA     • MinHash + 6h        NRW & SLA urgency
-     heat-surge split  • Explicit gaps       intent dedup      • Recurring CREW-N1
-                         on 5/8 DMAs       • "Mirpur"/না guard   shift vs as_of
-         └───────────────────┴───────────────────┴───────────────────┘
-                                       │
-                                       ▼
-                     [app/fusion.py + app/safe_language.py]
-                     • Fixed weight denominator (gaps discounted, never inflated)
-                     • Scenario A billing artifact · Scenario B verification-first
-                     • Scenario C per-DMA stale/offline rank freeze & timestamps
-                     • Greedy CREW-N1 allocation · Materialized `_QUEUE_CACHE`
-                                       │
-         ┌─────────────────────────────┼─────────────────────────────┐
-         ▼                             ▼                             ▼
-  [FastAPI Backend]          [Operator UI (GET /)]        [Observe & Resilience]
-  /queue, /dma/{id},         Dhaka NRW Desk (Dark/Light,  /health, /metrics (Prometheus),
-  /cases, /audit/export,     EN/বাংলা alerts, Scenario    JSON event logs, /admin/fault
-  /reports/unassigned        A–E + Fault Demo Dock)       (role/model/DB snapshot fallback)
-```
-
----
-
-## Quick Start
-
-### Option 1 — Local Python Launch (Verified Primary Sequence)
-Prerequisites: Python `3.12+` (verified on CPython `3.14` with CPU-only packages in [requirements.txt](requirements.txt)).
-
-```powershell
-# 1. Install pinned CPU dependencies
-pip install -r requirements.txt
-
-# 2. Reset SQLite WAL database & load Data_Pack + 27-day pre-event history (<1s)
-python -m app.ingest --reset
-
-# 3. Start FastAPI backend + Operator UI (single worker for SQLite consistency)
-python -m app
-```
-
-Windows shortcut: double-click or run [start_nrw_desk.bat](start_nrw_desk.bat) to reset baseline, launch `http://127.0.0.1:8000/`, and open the browser automatically.
-
-### Option 2 — Docker Compose
 ```bash
 docker compose up --build
 ```
-* Defined in [Dockerfile](Dockerfile) (`python:3.14-slim`, `--only-binary=:all:`, `--workers 1`, `/health` healthcheck) and [compose.yaml](compose.yaml) (persists writable SQLite WAL state in volume `nrw_var:/app/var` via `NRW_DB_PATH=/app/var/nrw.db` separate from `/app/data/Data_Pack/`).
-* *Note:* Docker CLI is not installed on the local Windows demo laptop, so local end-to-end execution was verified via Option 1 (`python -m app.ingest --reset` + `python -m app` equivalent per Problem Statement §11).
 
----
+- Open <http://127.0.0.1:8000/>: the ranked queue of the 8 DMAs.
+- The Data_Pack baseline loads by itself on the first start. Nothing to copy, no `.env` needed (every setting has a
+  default; `.env.example` lists them). The stack has no secrets.
+- Health: `curl http://127.0.0.1:8000/health` shows `status: ok` and the model service `up`
+  (about 12 s after start in the recorded run); `docker compose ps` shows both services healthy.
+- Logs are JSON lines: `docker compose logs api` / `docker compose logs intelligence`. Metrics: `/metrics`.
 
-## Scenarios & Replay Controls
+Ports bind to 127.0.0.1 only. There is no login: the UI role (coordinator, crew lead, analyst) is a switch for the
+demo, not a security control ([ADR 0013](doc/adr/0013-no-authentication-role-switch.md)).
 
-Use the bottom **Demo Scenarios** bar at **`http://127.0.0.1:8000/`**, `POST /admin/replay`, or CLI (`python -m app.ingest --replay <A..E>` / `--reset`):
+## Scenarios and demo commands
 
-| Scenario | Trigger | Expected Platform Behavior |
-|---|---|---|
-| **Baseline (`reset`)** | `Reset` | Clean baseline (`as_of = 2025-12-01T16:14:00Z`), `8` DMAs ranked, `CREW-N1` `1/2` slots free (`CASE-WO-8831` seeded), `6/6` corrupted rows in **Rejects**. |
-| **A — Billing Spike** | `A` | `DMA-JTR-002` negative apparent loss (`-150 kL`) detected as `billing artifact`, confidence `0.15`, `review_required = true`, **no field dispatch**. |
-| **B — Report Flood** | `B` | `DMA-DHN-003` receives `10` BN/EN/Banglish reports (`4` explicit dups, `RPT-B-0006` semantic negation quarantined in **Ambiguous**, `4` unique clusters) vs flat SCADA → **verification-first**, confidence halved, `review_required = true`. |
-| **C — Stale Pressure** | `C` | Composable with `B`. `DMA-GUL-014` (`stale`, `208m`) and `DMA-MDP-007` (`offline`, `475m`) retain original `obs_ts`, freeze ranks in `rank_snapshots`, lower confidence (`<=0.55` / `<=0.35`); live `DMA-DHN-003` stays unaffected. |
-| **D — Combined Stress** | `D` | `DMA-MDP-007` aggregates across `2025-12-02` & `2025-12-03` to produce multi-cause narrative (`suspected physical loss + heat demand surge`). |
-| **E — Case Closure** | `E` | Closes `WO-8831` / `CASE-WO-8831` preserving `owner_role = crew_lead_night` in `case_audit` & `work_order_audit`, normalizes `DMA-GUL-014` metrics, frees `CREW-N1` slot (`1/2 → 2/2`), and refreshes ranking without clearing Scenario `C` staleness. |
+`nrwctl` runs inside the `api` container and calls the same API as the UI.
 
----
-
-## API & Observability Endpoints
-
-| Method & Path | Purpose |
-|---|---|
-| `GET /` | Serves the single-file Operator UI (`app/ui/index.html`) |
-| `GET /queue?limit=20` | Ranked DMA investigation queue served from zero-lock `_QUEUE_CACHE` (falls back to flagged cached snapshot if `db=down`) |
-| `GET /dma/{dma_id}` | Full DMA packet (`observations`, `pressure_events`, `pressure_status`, `critical_sites`, `work_orders`, `reports`, `role_outputs`, `decision`) |
-| `GET /crews` | Recurring-shift `CREW-N1` capacity evaluated against `meta.as_of` |
-| `GET /reports/unassigned` | Ambiguous location (`"Mirpur"`) and semantic negation (`"জলাবদ্ধতা না পানি নেই"`) quarantine tray |
-| `GET /ingest/rejections` | Schema/referential validation rejections (`invalid_ingest.csv` `6/6`) |
-| `GET /cases`, `POST /cases`, `POST /cases/{id}/transition`, `GET /cases/{id}/audit`, `GET /audit/export` | Human-owned case lifecycle (`409` duplicate open-case guard, `503` write block when `db=down`) and full audit JSON export |
-| `GET /health` | Component status (`ok`/`degraded`), `db_writable`, per-role health, `degraded_dma_count`, `policy_version`, `as_of` |
-| `GET /metrics` | Prometheus metrics (`http_requests_total`, `http_errors_total`, `http_request_duration_ms`, `ingest_ok_total`, `ingest_rejected_total`, `role_failure_total`, `fusion_conflict_total`, `case_transition_total`, `degraded_dma_count`) |
-| `POST /admin/replay`, `POST /admin/fault` | Scenario replay (`A–E`, `reset`) and runtime component fault simulation (`temporal`, `hydraulic`, `reports`, `impact`, `model`, `db`) |
-
----
-
-## Repository Layout
-
-```text
-├── app/                     # FastAPI backend, SQLite WAL DB, ingest, baseline ext, fusion, cases, resilience, UI
-├── roles/                   # 4 CPU-only intelligence modules: temporal, hydraulic, reports, impact
-├── src/                     # Shared lossless text canonicalizer (text_views.py) & MinHash dedup (guard.py)
-├── data/Data_Pack/          # Starter CSVs/GeoJSON (samples/), replay bundles (scenarios/ A–E), 10 JSON schemas
-├── tests/test_scenarios.py  # Automated acceptance suite (Scenarios A–E, rejects, leak guard, wording, faults, holdout)
-├── docs/                    # Architecture, role ablation evidence, data note, responsible design, load-test & guides
-├── loadtest.py              # Concurrent load test runner
-├── start_nrw_desk.bat       # One-click Windows local demo launcher
-├── Dockerfile               # Single-container CPU deployment (python:3.14-slim)
-├── compose.yaml             # Docker Compose service with separated writable /app/var volume
-└── requirements.txt         # Pinned CPU-only dependencies
+```bash
+docker compose exec api nrwctl reset-baseline     # new epoch, clean baseline (the audit trail is kept)
+docker compose exec api nrwctl replay b           # a | b | c | d | e | c-restore
+docker compose exec api nrwctl replay c           # B and C stack on one baseline, in either order
+docker compose exec api nrwctl ingest dma_metrics /data_pack/samples/invalid_ingest.csv   # 6 rows rejected and logged
+docker compose exec api nrwctl export-audit --epoch all > audit.csv
+docker compose stop intelligence                  # fallback ranker within seconds; start it again to recover
 ```
 
----
+| Scenario | What the platform does |
+|---|---|
+| B: report flood | 10 reports (8 social), 9 of them supply complaints, dedup to 3 distinct; `DMA-DHN-003` rises on report evidence only, confidence capped at 0.55, next step **verify**, human review required (reports vs flat metrics conflict) |
+| C: stale pressure | `DMA-GUL-014` stale and `DMA-MDP-007` offline: rank frozen at each feed's last live time, confidence capped (0.60 / 0.40), caveats with UTC and UTC+6 times. `DMA-DHN-003` stays live and untouched |
+| E: case closure | `WO-8831` closes from the file with its owner kept; one audit event; the ranking refreshes |
+| A: billing spike | Detected from the signature (metered above inflow + `billing_batch`), not from the DMA id; the open work order and the hospital still count |
+| D: heat + leak | Both causes reported: demand surge and night-flow uplift |
 
-## Testing, Validation & Load Benchmark
+Replay order and the data clock are explained in [doc/09](doc/09-scenarios-and-demo.md).
 
-* **Acceptance & Resilience Suite:**
-  ```powershell
-  python tests/test_scenarios.py
-  ```
-  Covers baseline ranking (`2/8` GeoJSON preservation), `6/6` `invalid_ingest.csv` rejections, `ground_truth_tag` / `offline_holdout` isolation, Scenarios `A–E` (`B+C`, `C->E`), bilingual `assert_safe_text()` compliance, `/admin/fault` resilience (`reports=down`, `model=down`, `db=down`), case lifecycle audit export, and offline holdout self-test (`DMA-BRD-005` positive vs `DMA-UTT-011` negative control).
-* **Concurrent Load Test (`python loadtest.py --self-host --n 2000 --concurrency 30`):**
-  * `GET /queue?limit=20` (`2,000` warm requests @ `30` concurrency): **`403.8 req/s`**, `p50 = 53.25 ms`, `p95 = 190.45 ms`, `p99 = 281.41 ms`, **`0.0000%` error rate**.
-  * `GET /health` (`300` requests @ `15` concurrency): **`626.2 req/s`**, `p50 = 21.68 ms`, `p99 = 48.13 ms`, **`0.0000%` error rate**.
+## How it works
 
----
+```text
+Data_Pack + generated history ──> ingest (schema validation, reject log) ──> SQLite (append-only history, epochs)
+        ──> 4 intelligence roles (model service)  ──> fusion policy layer ──> ranked snapshot ──> operator UI + API
+            Temporal · Hydraulic · Citizen · Impact      conflict rules, caps,     crew plan,           cases + audit
+                                                         rank freeze, fallback     confidence           health/logs/metrics
+```
 
-## Documentation Index
-* [Architecture & Data Flow](docs/architecture.md)
-* [Intelligence Roles & Leave-One-Role-Out Evidence](docs/roles_evidence.md)
-* [Data Methodology, Synthetic Baseline & Assumptions](docs/data_note.md)
-* [Responsible Design & Human Review Boundaries](docs/responsible_design.md)
-* [Load Test Method & Latency Report](docs/load_test_report.md)
-* [Full Technical Context](docs/PROJECT_FULL_CONTEXT.md) · [Simplified 2-Minute Overview](docs/PROJECT_SIMPLIFIED_GUIDE.md)
+- **Temporal**: night flow and apparent loss against each DMA's own 28-day baseline (CUSUM + deviation); billing
+  artifact and demand-surge signatures.
+- **Hydraulic**: pressure events, feed freshness, work-order age, SLA and priority hints.
+- **Citizen**: Bangla / English / Banglish reports; language detected from the text, location from hint, landmark,
+  gazetteer alias or coordinates (vague ones go to review), dedup by explicit link, social repost and character
+  n-gram TF-IDF.
+- **Impact**: critical sites (clinic, school, hospital) by distance, population, NRW band.
+- **Fusion** (one policy file, `config/policy-0.1.0.yaml`): weighted priority score, confidence with caps for
+  stale / offline / conflict / late data, `review_required`, next step (verify, acoustic survey, DMA review), crew
+  plan for the one night crew (2 jobs). If the model service is down, a rules-only fallback ranker takes over with
+  low confidence and review on every item.
+
+No item is ever dispatched automatically. Explanations are templates filled from stored values (no LLM). The full
+architecture diagram is in [doc/02](doc/02-architecture.md).
+
+## Evidence
+
+`ops/evidence/capture.sh --yes` replays the whole demo sequence on a clean stack and saves every output unedited
+(see [ops/evidence/README.md](ops/evidence/README.md)). From the recorded run:
+
+| What | Result |
+|---|---|
+| Load test, `GET /api/v1/queue`, 10 / 25 / 50 users x 60 s | p95 12.5 / 15.2 / 13.9 ms, p99 20.8 / 38.4 / 33.8 ms, 0 errors ([steps.md](ops/evidence/loadtest/steps.md)) |
+| Model service stopped | Fallback ranker serving after 7 s; fusion back 10 s after restart |
+| One role down (`DISABLED_ROLES=citizen`) | Remaining roles fused, gap shown on every item |
+| B then C vs C then B | Equal for every DMA |
+| Validation harness | Tagged rows 8 / 8, holdout leak found and negative control clean, every role moves the order ([validation.md](ops/evidence/validation/validation.md)) |
+
+## Tests
+
+```bash
+python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest -q
+python tools/validate_offline.py        # offline validation against ground-truth tags, holdout, ablation
+python tools/trace_requirements.py      # regenerates doc/15 (requirement -> tests -> evidence)
+```
+
+The suite covers ingest and every invalid row, the roles, fusion, every scenario acceptance check, the case
+workflow and audit, the UI, wording, log redaction and the event catalogue.
+
+## Documentation
+
+Start with [doc/README.md](doc/README.md). Key documents: [problem and scope](doc/01-problem-and-scope.md),
+[architecture](doc/02-architecture.md), [deployment, observability and load test](doc/11-deployment-observability-load-test.md),
+[data note](doc/12-data-note.md), [responsible-design note](doc/13-responsible-design-note.md),
+[assumptions and limitations](doc/14-assumptions-and-limitations.md),
+[requirements traceability](doc/15-requirements-traceability.md), [ADRs](doc/adr/README.md).
+
+## Branches
+
+| Branch  | Purpose            |
+|---------|--------------------|
+| `main`  | Stable, default    |
+| `one`   | Working branch one |
+| `two`   | Working branch two |
+| `three` | Working branch three |

@@ -1,0 +1,8 @@
+# 1. Coordinator assigns CASE-WO-8831 to CREW-N1 without a review note (the item needs human review)
+HTTP 303 -> http://127.0.0.1:8010/cases/CASE-WO-8831?err=review_note_required&field=review_note
+# 2. Coordinator assigns with a review note
+HTTP 303 -> http://127.0.0.1:8010/cases/CASE-WO-8831?ok=assigned
+# 3. Analyst tries to acknowledge (not an analyst action)
+HTTP 303 -> http://127.0.0.1:8010/cases/CASE-WO-8831?err=role_not_allowed&field=actor.role
+# 4. Crew lead acknowledges
+HTTP 303 -> http://127.0.0.1:8010/cases/CASE-WO-8831?ok=acknowledged

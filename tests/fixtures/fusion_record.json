@@ -1,0 +1,48 @@
+{
+  "snapshot_id": "SNAP-FIXTURE-0001",
+  "dma_id": "DMA-GUL-014",
+  "as_of": "2025-12-01T16:14:00Z",
+  "computed_at": "2026-12-04T12:00:00Z",
+  "policy_version": "policy-0.1.0",
+  "model_version": "roles-0.1.0",
+  "ranker": "fusion",
+  "ranker_reason": null,
+  "rank": 1,
+  "priority_score": 55.0,
+  "factors": [
+    {"name": "temporal", "value": 0.6, "weight": 0.35, "contribution": 21.0},
+    {"name": "hydraulic", "value": 0.5, "weight": 0.2, "contribution": 10.0},
+    {"name": "citizen", "value": 0.4, "weight": 0.15, "contribution": 6.0},
+    {"name": "impact", "value": 0.6, "weight": 0.3, "contribution": 18.0}
+  ],
+  "roles": {
+    "temporal": {"status": "ok", "score": 0.6, "confidence": 0.8, "patterns": ["night_flow_uplift"], "assumptions": []},
+    "hydraulic": {"status": "ok", "score": 0.5, "confidence": 0.9, "patterns": ["pressure_event", "long_open_work_order"], "assumptions": []},
+    "citizen": {"status": "ok", "score": 0.4, "confidence": 0.7, "patterns": ["report_cluster"], "assumptions": []},
+    "impact": {"status": "ok", "score": 0.6, "confidence": 0.9, "patterns": [], "assumptions": []}
+  },
+  "patterns": [
+    {"type": "night_flow_uplift", "role": "temporal", "evidence": {"deviation_pct": 18.1}}
+  ],
+  "conflicts": [],
+  "gaps": [],
+  "policy_trace": [{"rule": "agreement", "effect": "confidence +0.10", "values": {"signals": 3}}],
+  "confidence": 0.62,
+  "confidence_band": "medium",
+  "review_required": true,
+  "review_reasons": ["fixture"],
+  "degraded": false,
+  "freshness": {
+    "metrics": {"status": "on_time", "last_observation_ts": "2025-12-01T00:00:00Z", "flags": ["ok"], "flags_effective_at": "2025-12-01T00:00:00Z"},
+    "pressure": {"sensor_id": "SNS-GUL-14A", "status": "live", "last_live_at": null}
+  },
+  "frozen": {"is_frozen": false, "frozen_at": null, "changes_since_freeze": []},
+  "next_step": "acoustic_survey",
+  "alternatives": [
+    {"hypothesis": "physical_loss", "status": "supported", "evidence_fields": ["night_flow_kl_h"]}
+  ],
+  "human_decisions": ["Who owns the case"],
+  "caveats": [],
+  "impact": {"nrw_band_kl_day": {"low": 43.0, "high": 79.2}, "critical_sites": [{"site_id": "SITE-001", "site_type": "clinic", "distance_m": 140.0}], "population_est": 42000},
+  "crew": {"required_crew_type": "acoustic_survey", "feasible": true, "crew_id": "CREW-N1", "slot": 1, "slots_total": 2, "reason": null}
+}

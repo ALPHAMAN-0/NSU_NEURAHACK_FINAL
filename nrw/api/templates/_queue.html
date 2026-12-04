@@ -1,0 +1,147 @@
+{% if not snap %}
+<div class="empty" role="status">
+  <h2>No ranking snapshot yet</h2>
+  <p>The baseline is loading or the first recompute has not finished. The queue is not empty: it has not been computed yet.
+  This page refreshes itself every 5 seconds.</p>
+</div>
+{% else %}
+{% set any_capacity = rows|selectattr('in_capacity')|list|length > 0 %}
+
+{# Overview board: the whole ranking in one view. Every cell comes from the same fusion record as the row below it. #}
+<div class="board-wrap">
+<table class="board" aria-label="Ranking overview, one line per DMA">
+  <thead><tr><th>Rank</th><th>DMA</th><th>Priority and factors</th><th>Confidence and data</th><th>Review</th><th>Next step</th><th>Crew</th><th>Case</th></tr></thead>
+  <tbody>
+  {% if not any_capacity %}
+  <tr class="waterline"><td colspan="8"><div class="wl"><span>No free crew slot this shift – every item needs a coordinator decision without a crew</span></div></td></tr>
+  {% endif %}
+  {% for r in rows %}{% set item = r.item %}{% set cr = item.crew or {} %}{% set m = item.freshness.metrics %}{% set p = item.freshness.pressure %}
+  <tr class="{% if r.in_capacity %}in-capacity{% endif %}{% if item.review_required %} needs-review{% endif %}">
+    <td class="b-rank">#{{ item.rank }}</td>
+    <td class="b-dma"><a class="mono" href="#row-{{ item.dma_id }}">{{ item.dma_id }}</a><span>{{ item.name }}</span></td>
+    <td class="b-prio"><b>{{ item.priority_score|num(1) }}</b>
+      <span class="mini" aria-hidden="true">{% for s in r.segments %}{% if s.width > 0 %}<span class="seg seg-{{ s.role or 'rule' }}" style="width: {{ s.width }}%"></span>{% endif %}{% endfor %}</span></td>
+    <td class="b-conf"><b>{{ item.confidence|conf }}</b> <span class="band band-{{ item.confidence_band }}">{{ item.confidence_band }}</span>
+      {% if m.status not in ('live', 'none') or p.status not in ('live', 'none') or item.frozen.is_frozen or item.gaps %}
+      <span class="flags">
+        {% if m.status not in ('live', 'none') %}<span class="badge feed-{{ m.status }}">metrics {{ m.status }}</span>{% endif %}
+        {% if p.status not in ('live', 'none') %}<span class="badge feed-{{ p.status }}">pressure {{ p.status }}</span>{% endif %}
+        {% if item.frozen.is_frozen %}<span class="tag tag-frozen" title="Rank frozen {{ item.frozen.frozen_at|both }}">frozen</span>{% endif %}
+        {% if item.gaps %}<span class="badge gap">role gap</span>{% endif %}
+      </span>{% endif %}</td>
+    <td>{% if item.review_required %}<span class="tag tag-review" title="{{ item.review_reasons|join('; ') }}">Needs review</span>{% else %}<span class="tag tag-none">no</span>{% endif %}</td>
+    <td class="b-next">{{ item.next_step_text }}</td>
+    <td class="b-crew">{% if cr.feasible and cr.slot %}<span class="mono">{{ cr.crew_id }}</span> · slot {{ cr.slot }}/{{ cr.slots_total }}
+        {% elif cr.feasible %}<span class="mono">{{ cr.crew_id }}</span>
+        {% else %}<span class="muted" title="{{ r.crew_text }}">no slot</span>{% endif %}</td>
+    <td class="b-case">{% for c in item.cases %}{% if loop.first %}<a class="mono small" href="/cases/{{ c.case_id }}">{{ c.case_id }}</a> <span class="badge st-{{ c.status }}">{{ c.status|words }}</span>{% endif %}{% else %}<span class="muted">none</span>{% endfor %}</td>
+  </tr>
+  {% if r.capacity_line_after %}
+  <tr class="waterline"><td colspan="8"><div class="wl"><span>Tonight's free crew slots end here</span><span class="wl-note">items below have no crew slot this shift</span></div></td></tr>
+  {% endif %}
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if not any_capacity %}
+<div class="capacity-line" role="note">Crew capacity line: no item has a crew slot this shift – every item below needs a coordinator decision without a crew</div>
+{% endif %}
+{% for r in rows %}{% set item = r.item %}
+<article class="qrow{% if item.review_required %} needs-review{% endif %}{% if item.degraded %} degraded{% endif %}" id="row-{{ item.dma_id }}">
+  <div class="qrank"><span class="rank">#{{ item.rank }}</span></div>
+  <div class="qmain">
+    <header class="qhead">
+      <span class="qid">
+        <a class="dma mono" href="/dma/{{ item.dma_id }}">{{ item.dma_id }}</a>
+        <span class="dname">{{ item.name }}</span>
+      </span>
+      <span class="chips">
+        {% for label in r.labels %}<span class="chip">{{ label }}</span>{% else %}<span class="chip chip-none">no unusual pattern</span>{% endfor %}
+      </span>
+      <span class="score" title="Fused priority score, 0 to 100">Priority <b>{{ item.priority_score|num(1) }}</b><span class="muted">/100</span></span>
+    </header>
+
+    <div class="qbody">
+      <div class="qfactors">
+        <div class="bar" role="img" aria-label="Factor contributions: {% for s in r.segments %}{{ s.label }} {{ s.points|num(1) }} points{% if not loop.last %}, {% endif %}{% endfor %}">
+          {% for s in r.segments %}{% if s.width > 0 %}<span class="seg seg-{{ s.role or 'rule' }}" style="width: {{ s.width }}%" title="{{ s.label }}: {{ s.points|num(1) }} points"></span>{% endif %}{% endfor %}
+        </div>
+        <table class="factors">
+          {% for s in r.segments %}
+          <tr>
+            <td class="fl"><span class="key key-{{ s.role or 'rule' }}">{{ s.letter }}</span> {{ s.label }}</td>
+            <td class="fp">{{ s.points|num(1) }} pts</td>
+            <td class="fw muted">{{ s.value|num }} × {{ s.weight|num }}</td>
+            <td class="fd">{{ s.line }}</td>
+          </tr>
+          {% endfor %}
+        </table>
+        <div class="qline fresh">
+          {% set m = item.freshness.metrics %}{% set p = item.freshness.pressure %}
+          <span><span class="k">Metrics</span> <span class="badge feed-{{ m.status }}">{{ m.status }}</span>
+            last reading {{ m.last_observation_ts|both }}{% if m.flags and m.flags != ['ok'] %}; flags {{ m.flags|join('|') }} from {{ m.flags_effective_at|both }}{% endif %}</span>
+          <span><span class="k">Pressure</span> <span class="badge feed-{{ p.status }}">{{ p.status }}</span>
+            {% if p.status == 'none' %}no pressure telemetry
+            {% else %}<span class="mono">{{ p.sensor_id }}</span> {% if p.last_live_at %}last live {{ p.last_live_at|both }}{% else %}no feed timestamp{% endif %}{% endif %}</span>
+        </div>
+        {% if item.frozen.is_frozen %}
+        <div class="qline frozen">rank frozen {{ item.frozen.frozen_at|both }} – score held at the freeze time; other DMAs are still re-ranked around it</div>
+        {% endif %}
+        {% if item.gaps %}
+        <div class="qline"><span class="badge gap">Role gap: {{ item.gaps|map('roletext')|join(', ') }} unavailable</span></div>
+        {% endif %}
+      </div>
+
+      <div class="qdecide">
+        <div class="qline qconf">
+          <span>Confidence <b>{{ item.confidence|conf }}</b> <span class="band band-{{ item.confidence_band }}">{{ item.confidence_band }}</span></span>
+          <span class="meter meter-{{ item.confidence_band }}" aria-hidden="true"><span style="width: {{ ((item.confidence or 0) * 100)|round(1) }}%"></span></span>
+          {% if item.degraded %}<span class="badge warn">degraded – this DMA only</span>{% endif %}
+        </div>
+        {% if item.review_required %}
+        <div class="qline"><span class="review-flag">Needs human review: {{ item.review_reasons|join('; ') }}</span></div>
+        {% endif %}
+        <div class="qline qnext"><span class="k">Next step</span> <b>{{ item.next_step_text }}</b></div>
+        <div class="qline"><span class="k">Crew</span> {{ r.crew_text }}{% if item.crew.required_crew_type %} <span class="muted">(needs {{ item.crew.required_crew_type|words }})</span>{% endif %}</div>
+        <div class="qline">
+          <span class="k">Case</span>
+          {% for c in item.cases %}
+            <span><a class="mono" href="/cases/{{ c.case_id }}">{{ c.case_id }}</a> <span class="badge st-{{ c.status }}">{{ c.status|words }}</span>
+            owner {{ c.owner|datarole }}</span>{% if not loop.last %} · {% endif %}
+          {% else %}<span class="muted">no open case</span>{% endfor %}
+        </div>
+        <div class="qline">
+          <span class="k">Review</span>
+          {% if item.latest_review %}
+            <span>{{ item.latest_review.event_type|event }}{% if item.latest_review.reason %} ({{ item.latest_review.reason|fpreason }}){% endif %}
+            by {{ item.latest_review.actor_name }} on <span class="mono">{{ (item.latest_review.evidence_ref or '').split('/')[0] }}</span></span>
+          {% else %}<span class="muted">no analyst review</span>{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</article>
+{% if r.capacity_line_after %}
+<div class="capacity-line" role="note">Crew capacity line – items above fit tonight's free crew slots; items below have no crew slot this shift</div>
+{% endif %}
+{% endfor %}
+
+<section class="panel">
+  <h2>Reports needing location review</h2>
+  {% if unresolved %}
+  <p class="muted">These reports count toward no DMA. The location is never guessed; a person decides.</p>
+  <table class="tbl">
+    <thead><tr><th>Report</th><th>Time</th><th>Channel</th><th>Reason</th><th>Candidate DMAs</th><th>Text (as received)</th></tr></thead>
+    <tbody>
+    {% for u in unresolved %}
+    <tr><td class="mono">{{ u.report_id }}</td><td>{{ u.ts|both }}</td><td>{{ u.channel }}</td><td>{{ u.reason|words }}</td>
+      <td class="mono">{{ u.candidate_dma_ids|join(', ') or 'none' }}</td><td><q class="human">{{ u.text }}</q></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">None in this snapshot: every report in the window was matched to a DMA or had no supply complaint.</p>
+  {% endif %}
+</section>
+{% endif %}

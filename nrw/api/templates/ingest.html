@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Ingest log · NRW command platform{% endblock %}
+{% block content %}
+<h1>Ingest log <small class="muted">batches and rejected rows · a rejected row is never shown, only its number, field and reason</small></h1>
+
+{% if highlight %}
+<section class="panel">
+  <h2>Batch <span class="mono">{{ highlight.batch_id }}</span></h2>
+  <p>{{ highlight.entity }} from <span class="mono">{{ highlight.file_name }}</span>: status <b>{{ highlight.status }}</b> ·
+     accepted {{ highlight.accepted }} · rejected {{ highlight.rejected }} · unchanged {{ highlight.unchanged }} · origin {{ highlight.row_origin }}</p>
+</section>
+{% endif %}
+
+<div class="grid2">
+<section class="panel">
+  <h2>Upload a file</h2>
+  <p class="muted">Rows are validated against the schemas. Accepted rows are labelled <span class="mono">upload</span>; invalid rows are rejected and logged with a reason code.
+    Scenario replays and baseline resets go through <span class="mono">nrwctl</span>, not this page.</p>
+  <form method="post" action="/ui/ingest" enctype="multipart/form-data" class="stack">
+    <label>Entity <select name="entity" required>
+      {% for e in entities %}<option value="{{ e }}">{{ e }}</option>{% endfor %}
+    </select></label>
+    <label>File (CSV, JSON or GeoJSON, at most {{ (max_bytes / 1048576)|round(1) }} MiB) <input type="file" name="file" required></label>
+    <button type="submit" {% if read_only %}disabled{% endif %}>Ingest</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>Rejected rows <small class="muted">latest 300</small></h2>
+  <table class="tbl">
+    <thead><tr><th>Batch</th><th>Epoch</th><th>Row</th><th>Field</th><th>Reason code</th></tr></thead>
+    <tbody>{% for r in rejections %}
+      <tr><td class="mono small">{{ r.batch_id }}</td><td>{{ r.epoch }}</td><td>{{ r.row_number }}</td><td class="mono">{{ r.field or '—' }}</td><td class="mono">{{ r.reason_code }}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">No rejected row</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+</div>
+
+<section class="panel">
+  <h2>Batches <small class="muted">latest 100</small></h2>
+  <table class="tbl">
+    <thead><tr><th>Batch</th><th>Epoch</th><th>Source</th><th>Entity</th><th>File</th><th>Origin</th><th>Status</th><th>Accepted</th><th>Rejected</th><th>Unchanged</th><th>Finished</th></tr></thead>
+    <tbody>{% for b in batches %}
+      <tr{% if highlight and b.batch_id == highlight.batch_id %} class="hl"{% endif %}>
+        <td class="mono small">{{ b.batch_id }}</td><td>{{ b.epoch if b.epoch is not none else '—' }}</td><td>{{ b.source }}</td><td>{{ b.entity }}</td>
+        <td class="mono small">{{ b.file_name }}</td><td>{{ b.row_origin or '—' }}</td><td><span class="badge batch-{{ b.status }}">{{ b.status }}</span></td>
+        <td>{{ b.accepted }}</td><td>{{ b.rejected }}</td><td>{{ b.unchanged }}</td><td class="small">{{ b.finished_at|both }}</td></tr>
+    {% else %}<tr><td colspan="11" class="muted">No batch yet</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endblock %}

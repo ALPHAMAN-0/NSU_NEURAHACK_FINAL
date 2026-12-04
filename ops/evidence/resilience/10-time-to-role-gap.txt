@@ -1,0 +1,1 @@
+citizen role reported unavailable and fused around 10s after the restart

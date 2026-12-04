@@ -1,0 +1,2 @@
+{"scenario_id": "d", "applied": true, "changed": true, "snapshot_id": "SNAP-8-00002"}
+  dma_metrics            dma_metrics_overlay.csv            complete  accepted=2 rejected=0 unchanged=0

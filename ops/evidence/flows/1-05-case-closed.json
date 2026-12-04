@@ -1,0 +1,27 @@
+{
+    "case_id": "CASE-WO-8831",
+    "epoch": 6,
+    "dma_id": "DMA-GUL-014",
+    "source": "work_order",
+    "status": "closed",
+    "owner": "crew_lead_night",
+    "assigned_to": {
+        "role": "crew_lead_night",
+        "crew_id": "CREW-N1"
+    },
+    "escalated_to": null,
+    "opened_by": "ingest",
+    "opened_at": "2025-11-18T08:00:00Z",
+    "updated_at": "2026-12-04T08:44:58Z",
+    "wo_id": "WO-8831",
+    "type": "suspected_leak",
+    "type_label": "Suspected leak – needs verification",
+    "priority_hint": "high",
+    "sla_hours_remaining": 36.0,
+    "assignee_role": "crew_lead_night",
+    "closed_at": "2025-12-01T20:15:00Z",
+    "resolution_code": "leak_repaired",
+    "notes": "Acoustic survey confirmed joint leak; clamped.",
+    "next_step": "verify",
+    "review_required": false
+}

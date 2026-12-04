@@ -1,0 +1,171 @@
+{
+  "equal_per_dma": true,
+  "c_then_b": {
+    "DMA-MDP-007": {
+      "rank": 1,
+      "priority_score": 68.12,
+      "confidence": 0.4,
+      "review_required": true,
+      "degraded": true,
+      "frozen": true,
+      "frozen_at": "2025-12-01T10:05:00Z",
+      "conflicts": []
+    },
+    "DMA-GUL-014": {
+      "rank": 2,
+      "priority_score": 66.23,
+      "confidence": 0.6,
+      "review_required": true,
+      "degraded": true,
+      "frozen": true,
+      "frozen_at": "2025-12-01T14:32:00Z",
+      "conflicts": []
+    },
+    "DMA-DHN-003": {
+      "rank": 3,
+      "priority_score": 22.04,
+      "confidence": 0.55,
+      "review_required": true,
+      "degraded": false,
+      "frozen": false,
+      "frozen_at": null,
+      "conflicts": [
+        "report_vs_scada_conflict"
+      ]
+    },
+    "DMA-JTR-002": {
+      "rank": 4,
+      "priority_score": 19.36,
+      "confidence": 0.692,
+      "review_required": false,
+      "degraded": false,
+      "frozen": false,
+      "frozen_at": null,
+      "conflicts": []
+    },
+    "DMA-MDP-019": {
+      "rank": 5,
+      "priority_score": 7.86,
+      "confidence": 0.692,
+      "review_required": false,
+      "degraded": false,
+      "frozen": false,
+      "frozen_at": null,
+      "conflicts": []
+    },
+    "DMA-UTT-011": {
+      "rank": 6,
+      "priority_score": 4.67,
+      "confidence": 0.692,
+      "review_required": false,
+      "degraded": false,
+      "frozen": false,
+      "frozen_at": null,
+      "conflicts": []
+    },
+    "DMA-BRD-005": {
+      "rank": 7,
+      "priority_score": 3.56,
+      "confidence": 0.692,
+      "review_required": false,
+      "degraded": false,
+      "frozen": false,
+      "frozen_at": null,
+      "conflicts": []
+    },
+    "DMA-MOT-012": {
+      "rank": 8,
+      "priority_score": 1.48,
+      "confidence": 0.692,
+      "review_required": false,
+      "degraded": false,
+      "frozen": false,
+      "frozen_at": null,
+      "conflicts": []
+    }
+  },
+  "b_then_c": {
+    "DMA-MDP-007": {
+      "rank": 1,
+      "priority_score": 68.12,
+      "confidence": 0.4,
+      "review_required": true,
+      "degraded": true,
+      "frozen": true,
+      "frozen_at": "2025-12-01T10:05:00Z",
+      "conflicts": []
+    },
+    "DMA-GUL-014": {
+      "rank": 2,
+      "priority_score": 66.23,
+      "confidence": 0.6,
+      "review_required": true,
+      "degraded": true,
+      "frozen": true,
+      "frozen_at": "2025-12-01T14:32:00Z",
+      "conflicts": []
+    },
+    "DMA-DHN-003": {
+      "rank": 3,
+      "priority_score": 22.04,
+      "confidence": 0.55,
+      "review_required": true,
+      "degraded": false,
+      "frozen": false,
+      "frozen_at": null,
+      "conflicts": [
+        "report_vs_scada_conflict"
+      ]
+    },
+    "DMA-JTR-002": {
+      "rank": 4,
+      "priority_score": 19.36,
+      "confidence": 0.692,
+      "review_required": false,
+      "degraded": false,
+      "frozen": false,
+      "frozen_at": null,
+      "conflicts": []
+    },
+    "DMA-MDP-019": {
+      "rank": 5,
+      "priority_score": 7.86,
+      "confidence": 0.692,
+      "review_required": false,
+      "degraded": false,
+      "frozen": false,
+      "frozen_at": null,
+      "conflicts": []
+    },
+    "DMA-UTT-011": {
+      "rank": 6,
+      "priority_score": 4.67,
+      "confidence": 0.692,
+      "review_required": false,
+      "degraded": false,
+      "frozen": false,
+      "frozen_at": null,
+      "conflicts": []
+    },
+    "DMA-BRD-005": {
+      "rank": 7,
+      "priority_score": 3.56,
+      "confidence": 0.692,
+      "review_required": false,
+      "degraded": false,
+      "frozen": false,
+      "frozen_at": null,
+      "conflicts": []
+    },
+    "DMA-MOT-012": {
+      "rank": 8,
+      "priority_score": 1.48,
+      "confidence": 0.692,
+      "review_required": false,
+      "degraded": false,
+      "frozen": false,
+      "frozen_at": null,
+      "conflicts": []
+    }
+  }
+}

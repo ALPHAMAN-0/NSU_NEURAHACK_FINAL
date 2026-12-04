@@ -1,0 +1,84 @@
+{
+    "items": [
+        {
+            "event_id": "EVT-a77b92700a104b05",
+            "seq": 15,
+            "epoch": 6,
+            "dma_id": "DMA-GUL-014",
+            "case_id": "CASE-WO-8831",
+            "event_type": "assigned",
+            "from_status": "open",
+            "to_status": "assigned",
+            "actor_role": "coordinator",
+            "actor_name": "Coordinator A",
+            "source": "ui",
+            "ts": "2026-12-04T08:44:58Z",
+            "as_of": "2025-12-01T16:14:00Z",
+            "reason": null,
+            "evidence_ref": "SNAP-6-00001/DMA-GUL-014",
+            "confidence_at_action": 0.9,
+            "review_required_at_action": false,
+            "policy_version": "policy-0.1.0",
+            "model_version": "roles-0.1.0",
+            "details": {
+                "assigned_to": {
+                    "crew_id": "CREW-N1",
+                    "role": "crew_lead_night"
+                },
+                "review_note": "Night-flow uplift and open WO; acoustic survey first"
+            },
+            "idempotency_key": null
+        },
+        {
+            "event_id": "EVT-03e2361822e34c33",
+            "seq": 16,
+            "epoch": 6,
+            "dma_id": "DMA-GUL-014",
+            "case_id": "CASE-WO-8831",
+            "event_type": "acknowledged",
+            "from_status": "assigned",
+            "to_status": "in_progress",
+            "actor_role": "crew_lead",
+            "actor_name": "Crew Lead B",
+            "source": "ui",
+            "ts": "2026-12-04T08:44:58Z",
+            "as_of": "2025-12-01T16:14:00Z",
+            "reason": null,
+            "evidence_ref": "SNAP-6-00002/DMA-GUL-014",
+            "confidence_at_action": 0.9,
+            "review_required_at_action": false,
+            "policy_version": "policy-0.1.0",
+            "model_version": "roles-0.1.0",
+            "details": {},
+            "idempotency_key": null
+        },
+        {
+            "event_id": "EVT-14e672c726bf4fa3",
+            "seq": 17,
+            "epoch": 6,
+            "dma_id": "DMA-GUL-014",
+            "case_id": "CASE-WO-8831",
+            "event_type": "work_order_update",
+            "from_status": "in_progress",
+            "to_status": "closed",
+            "actor_role": null,
+            "actor_name": null,
+            "source": "ingest:work_order_update.json",
+            "ts": "2026-12-04T08:44:58Z",
+            "as_of": "2025-12-01T20:15:00Z",
+            "reason": null,
+            "evidence_ref": null,
+            "confidence_at_action": null,
+            "review_required_at_action": null,
+            "policy_version": "policy-0.1.0",
+            "model_version": "roles-0.1.0",
+            "details": {
+                "closed_at": "2025-12-01T20:15:00Z",
+                "notes": "Acoustic survey confirmed joint leak; clamped.",
+                "resolution_code": "leak_repaired",
+                "status": "closed"
+            },
+            "idempotency_key": "work_order_update.json:305c93e9e5ae2aee3473057c2ed6ccc1c7594df4e640c1decbb903435a67d90f:WO-8831"
+        }
+    ]
+}

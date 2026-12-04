@@ -1,0 +1,46 @@
+{
+    "items": [
+        {
+            "batch_id": "BATCH-8b0cc984df65",
+            "epoch": 1,
+            "row_number": 7,
+            "reason_code": "missing_required_field",
+            "field": "dma_id"
+        },
+        {
+            "batch_id": "BATCH-8b0cc984df65",
+            "epoch": 1,
+            "row_number": 6,
+            "reason_code": "not_a_number",
+            "field": "metered_consumption_kl"
+        },
+        {
+            "batch_id": "BATCH-8b0cc984df65",
+            "epoch": 1,
+            "row_number": 5,
+            "reason_code": "schema_violation",
+            "field": "data_quality_flags"
+        },
+        {
+            "batch_id": "BATCH-8b0cc984df65",
+            "epoch": 1,
+            "row_number": 4,
+            "reason_code": "unknown_dma_id",
+            "field": "dma_id"
+        },
+        {
+            "batch_id": "BATCH-8b0cc984df65",
+            "epoch": 1,
+            "row_number": 3,
+            "reason_code": "invalid_timestamp",
+            "field": "ts"
+        },
+        {
+            "batch_id": "BATCH-8b0cc984df65",
+            "epoch": 1,
+            "row_number": 2,
+            "reason_code": "schema_violation",
+            "field": "metered_consumption_kl"
+        }
+    ]
+}

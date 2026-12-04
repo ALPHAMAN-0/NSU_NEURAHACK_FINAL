@@ -1,0 +1,89 @@
+ Image nrw-platform:local Building 
+ Image nrw-platform:local Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.07kB done
+#1 DONE 0.0s
+
+#2 [api internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.28kB done
+#2 DONE 0.0s
+
+#3 [auth] library/python:pull token for registry-1.docker.io
+#3 DONE 0.0s
+
+#4 [intelligence internal] load metadata for docker.io/library/python:3.12-slim
+#4 DONE 1.6s
+
+#5 [intelligence internal] load .dockerignore
+#5 transferring context: 156B done
+#5 DONE 0.0s
+
+#6 [intelligence app  1/10] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#6 DONE 0.0s
+
+#7 [intelligence internal] load build context
+#7 transferring context: 25.79kB done
+#7 DONE 0.0s
+
+#8 [api app  3/10] COPY requirements.txt ./
+#8 CACHED
+
+#9 [api app  2/10] WORKDIR /app
+#9 CACHED
+
+#10 [api app  4/10] RUN pip install -r requirements.txt
+#10 CACHED
+
+#11 [api app  5/10] COPY nrw ./nrw
+#11 CACHED
+
+#12 [api app  6/10] COPY config ./config
+#12 CACHED
+
+#13 [intelligence app  7/10] COPY tools ./tools
+#13 DONE 0.0s
+
+#14 [intelligence app  8/10] COPY data/generated ./data/generated
+#14 DONE 0.0s
+
+#15 [api app  9/10] COPY ops ./ops
+#15 DONE 0.0s
+
+#16 [intelligence app 10/10] RUN printf '#!/bin/sh\nexec python -m nrw.cli "$@"\n' > /usr/local/bin/nrwctl     && chmod +x /usr/local/bin/nrwctl     && useradd --create-home --uid 10001 nrw     && mkdir -p /var/lib/nrw     && chown -R nrw:nrw /var/lib/nrw /app
+#16 DONE 0.1s
+
+#17 [intelligence] exporting to image
+#17 exporting layers 0.0s done
+#17 writing image sha256:56cd5e0545643d87b83767428cf90b2f489fa89acd31362f48ef3dfb1384d204 done
+#17 naming to docker.io/library/nrw-platform:local done
+#17 DONE 0.0s
+
+#18 [api] exporting to image
+#18 exporting layers 0.0s done
+#18 writing image sha256:29f8fc2190cb60735945bd494e323edc0824b48c08df387f9bb6b51d38d3142d done
+#18 naming to docker.io/library/nrw-platform:local done
+#18 DONE 0.0s
+
+#19 [api] resolving provenance for metadata file
+#19 DONE 0.0s
+
+#20 [intelligence] resolving provenance for metadata file
+#20 DONE 0.0s
+ Image nrw-platform:local Built 
+ Image nrw-platform:local Built 
+ Network nrwev_default Creating 
+ Network nrwev_default Creating 
+ Volume nrwev_nrw-data Creating 
+ Volume nrwev_nrw-data Creating 
+ Volume nrwev_nrw-data Created 
+ Volume nrwev_nrw-data Created 
+ Network nrwev_default Created 
+ Network nrwev_default Created 
+ Container nrwev-intelligence-1 Creating 
+ Container nrwev-api-1 Creating 
+ Container nrwev-api-1 Created 
+ Container nrwev-intelligence-1 Created 
+ Container nrwev-api-1 Starting 
+ Container nrwev-intelligence-1 Starting 
+ Container nrwev-api-1 Started 
+ Container nrwev-intelligence-1 Started 

@@ -1,0 +1,2 @@
+ Container nrwev-intelligence-1 Starting 
+ Container nrwev-intelligence-1 Started 

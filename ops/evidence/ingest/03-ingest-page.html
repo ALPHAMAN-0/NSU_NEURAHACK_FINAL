@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ingest log · NRW command platform</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="brand-name">NRW command platform</span>
+    <span class="brand-sub">Leak and loss prioritization · synthetic data · decision support only</span>
+  </div>
+  <nav class="nav" aria-label="Pages">
+    <a href="/" >Queue</a>
+    <a href="/cases" >Cases</a>
+    <a href="/map" >Map</a>
+    <a href="/ingest" aria-current="page">Ingest log</a>
+  </nav>
+  <form class="role-switch" method="post" action="/ui/role">
+    <input type="hidden" name="next" value="/ingest">
+    <label for="role-select">Acting as</label>
+    <select id="role-select" name="role" data-autosubmit>
+      
+      <option value="coordinator" selected>Control room coordinator</option>
+      
+      <option value="crew_lead" >Crew / leak detection lead</option>
+      
+      <option value="analyst" >NRW analyst</option>
+      
+    </select>
+    <span class="operator" title="Synthetic operator name; there is no login">Coordinator A</span>
+    <noscript><button type="submit">Switch</button></noscript>
+  </form>
+</header>
+
+
+<section id="status" class="status" aria-label="System status"
+         hx-get="/ui/partials/status" hx-trigger="every 5s" hx-swap="outerHTML" data-poll
+         data-snapshot="2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6 (data time 2025-12-01 16:14 UTC | 2025-12-01 22:14 UTC+6)">
+  <dl class="strip">
+    <div><dt>Data time</dt><dd>2025-12-01 16:14 UTC | 2025-12-01 22:14 UTC+6</dd></div>
+    <div><dt>System time</dt><dd>2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6</dd></div>
+    <div><dt>Snapshot</dt><dd>
+      <span class="mono">SNAP-1-00002</span> computed 2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6
+      <span class="muted">(2 s ago, trigger probe)</span>
+      </dd></div>
+    <div><dt>Ranker</dt><dd>
+      <span class="badge ranker-fusion">fusion</span>
+      
+      </dd></div>
+    <div><dt>Model service</dt><dd>
+      <span class="badge svc-up">up</span>
+      </dd></div>
+    <div><dt>Datastore</dt><dd><span class="badge store-ok">ok</span></dd></div>
+    <div><dt>Role gaps</dt><dd>
+      none</dd></div>
+    <div><dt>Recompute</dt><dd>
+      up to date</dd></div>
+    <div><dt>Review</dt><dd>
+      0 of 8 items need human review</dd></div>
+    <div><dt>Versions</dt><dd class="mono">policy-0.1.0 · roles-0.1.0 · api-0.1.0</dd></div>
+  </dl>
+  
+  
+  
+</section>
+
+<div id="conn-lost" class="banner banner-err" role="alert" hidden>
+  Connection lost – data shown is from <span data-snapshot-time></span>
+</div>
+
+
+<main>
+
+<h1>Ingest log <small class="muted">batches and rejected rows · a rejected row is never shown, only its number, field and reason</small></h1>
+
+
+
+<div class="grid2">
+<section class="panel">
+  <h2>Upload a file</h2>
+  <p class="muted">Rows are validated against the schemas. Accepted rows are labelled <span class="mono">upload</span>; invalid rows are rejected and logged with a reason code.
+    Scenario replays and baseline resets go through <span class="mono">nrwctl</span>, not this page.</p>
+  <form method="post" action="/ui/ingest" enctype="multipart/form-data" class="stack">
+    <label>Entity <select name="entity" required>
+      <option value="dma_master">dma_master</option><option value="dma_metrics">dma_metrics</option><option value="citizen_reports">citizen_reports</option><option value="work_orders">work_orders</option><option value="pressure_events">pressure_events</option><option value="critical_sites">critical_sites</option><option value="crews">crews</option><option value="landmark_gazetteer">landmark_gazetteer</option><option value="pressure_feed_status">pressure_feed_status</option><option value="work_order_update">work_order_update</option><option value="dma_boundaries">dma_boundaries</option>
+    </select></label>
+    <label>File (CSV, JSON or GeoJSON, at most 2.0 MiB) <input type="file" name="file" required></label>
+    <button type="submit" >Ingest</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>Rejected rows <small class="muted">latest 300</small></h2>
+  <table class="tbl">
+    <thead><tr><th>Batch</th><th>Epoch</th><th>Row</th><th>Field</th><th>Reason code</th></tr></thead>
+    <tbody>
+      <tr><td class="mono small">BATCH-8b0cc984df65</td><td>1</td><td>7</td><td class="mono">dma_id</td><td class="mono">missing_required_field</td></tr>
+    
+      <tr><td class="mono small">BATCH-8b0cc984df65</td><td>1</td><td>6</td><td class="mono">metered_consumption_kl</td><td class="mono">not_a_number</td></tr>
+    
+      <tr><td class="mono small">BATCH-8b0cc984df65</td><td>1</td><td>5</td><td class="mono">data_quality_flags</td><td class="mono">schema_violation</td></tr>
+    
+      <tr><td class="mono small">BATCH-8b0cc984df65</td><td>1</td><td>4</td><td class="mono">dma_id</td><td class="mono">unknown_dma_id</td></tr>
+    
+      <tr><td class="mono small">BATCH-8b0cc984df65</td><td>1</td><td>3</td><td class="mono">ts</td><td class="mono">invalid_timestamp</td></tr>
+    
+      <tr><td class="mono small">BATCH-8b0cc984df65</td><td>1</td><td>2</td><td class="mono">metered_consumption_kl</td><td class="mono">schema_violation</td></tr>
+    </tbody>
+  </table>
+</section>
+</div>
+
+<section class="panel">
+  <h2>Batches <small class="muted">latest 100</small></h2>
+  <table class="tbl">
+    <thead><tr><th>Batch</th><th>Epoch</th><th>Source</th><th>Entity</th><th>File</th><th>Origin</th><th>Status</th><th>Accepted</th><th>Rejected</th><th>Unchanged</th><th>Finished</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="mono small">BATCH-8b0cc984df65</td><td>1</td><td>api</td><td>dma_metrics</td>
+        <td class="mono small">invalid_ingest.csv</td><td>starter</td><td><span class="badge batch-complete">complete</span></td>
+        <td>0</td><td>6</td><td>0</td><td class="small">2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6</td></tr>
+    
+      <tr>
+        <td class="mono small">BATCH-940af5b0474d</td><td>1</td><td>baseline:startup</td><td>dma_metrics</td>
+        <td class="mono small">dma_metrics_history.csv</td><td>generated</td><td><span class="badge batch-complete">complete</span></td>
+        <td>224</td><td>0</td><td>0</td><td class="small">2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6</td></tr>
+    
+      <tr>
+        <td class="mono small">BATCH-9c5773ec2ce3</td><td>1</td><td>baseline:startup</td><td>dma_boundaries</td>
+        <td class="mono small">dma_boundaries.geojson</td><td>starter</td><td><span class="badge batch-complete">complete</span></td>
+        <td>2</td><td>0</td><td>0</td><td class="small">2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6</td></tr>
+    
+      <tr>
+        <td class="mono small">BATCH-165799d7d206</td><td>1</td><td>baseline:startup</td><td>work_orders</td>
+        <td class="mono small">work_orders.csv</td><td>starter</td><td><span class="badge batch-complete">complete</span></td>
+        <td>4</td><td>0</td><td>0</td><td class="small">2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6</td></tr>
+    
+      <tr>
+        <td class="mono small">BATCH-fbf6261d6c82</td><td>1</td><td>baseline:startup</td><td>citizen_reports</td>
+        <td class="mono small">citizen_reports.csv</td><td>starter</td><td><span class="badge batch-complete">complete</span></td>
+        <td>5</td><td>0</td><td>0</td><td class="small">2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6</td></tr>
+    
+      <tr>
+        <td class="mono small">BATCH-80e37e3fce63</td><td>1</td><td>baseline:startup</td><td>dma_metrics</td>
+        <td class="mono small">dma_metrics.csv</td><td>starter</td><td><span class="badge batch-complete">complete</span></td>
+        <td>17</td><td>0</td><td>0</td><td class="small">2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6</td></tr>
+    
+      <tr>
+        <td class="mono small">BATCH-b949cca54d94</td><td>1</td><td>baseline:startup</td><td>pressure_events</td>
+        <td class="mono small">pressure_events.csv</td><td>starter</td><td><span class="badge batch-complete">complete</span></td>
+        <td>3</td><td>0</td><td>0</td><td class="small">2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6</td></tr>
+    
+      <tr>
+        <td class="mono small">BATCH-148a320938fb</td><td>1</td><td>baseline:startup</td><td>crews</td>
+        <td class="mono small">crews.csv</td><td>starter</td><td><span class="badge batch-complete">complete</span></td>
+        <td>5</td><td>0</td><td>0</td><td class="small">2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6</td></tr>
+    
+      <tr>
+        <td class="mono small">BATCH-58b71038705f</td><td>1</td><td>baseline:startup</td><td>critical_sites</td>
+        <td class="mono small">critical_sites.csv</td><td>starter</td><td><span class="badge batch-complete">complete</span></td>
+        <td>5</td><td>0</td><td>0</td><td class="small">2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6</td></tr>
+    
+      <tr>
+        <td class="mono small">BATCH-2f41c9dc2c4a</td><td>1</td><td>baseline:startup</td><td>landmark_gazetteer</td>
+        <td class="mono small">landmark_gazetteer.csv</td><td>starter</td><td><span class="badge batch-complete">complete</span></td>
+        <td>8</td><td>0</td><td>0</td><td class="small">2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6</td></tr>
+    
+      <tr>
+        <td class="mono small">BATCH-c30444806119</td><td>1</td><td>baseline:startup</td><td>dma_master</td>
+        <td class="mono small">dma_master.csv</td><td>starter</td><td><span class="badge batch-complete">complete</span></td>
+        <td>8</td><td>0</td><td>0</td><td class="small">2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6</td></tr>
+    </tbody>
+  </table>
+</section>
+
+</main>
+
+<footer class="foot">
+  All data is synthetic. Zone codes are codes, not place names. The platform recommends; people decide.
+  It never dispatches a crew, operates a valve or changes billing.
+</footer>
+</body>
+</html>

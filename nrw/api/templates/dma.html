@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}{{ record.dma_id }} evidence · NRW command platform{% endblock %}
+{% block content %}
+{% set rec = record %}
+<p class="crumb"><a href="/">← Queue</a></p>
+<h1><span class="mono">{{ rec.dma_id }}</span> {{ master.name }} <small class="muted">zone code {{ master.zone_code }} · evidence card</small></h1>
+
+<section class="card-six" aria-label="Priority case summary">
+  <pre class="six">{{ card.rank }}
+Pattern:   {{ card.pattern }}
+Evidence:  {{ card.evidence }}
+Impact:    {{ card.impact }}
+Next step: {{ card.next_step }}
+Caveat:    {{ card.caveat }}</pre>
+  <div class="qline">
+    <span>Confidence <b>{{ rec.confidence|conf }}</b> <span class="band band-{{ rec.confidence_band }}">{{ rec.confidence_band }}</span></span>
+    {% if rec.review_required %}<span class="review-flag">Needs human review: {{ rec.review_reasons|join('; ') }}</span>{% endif %}
+    {% if rec.degraded %}<span class="badge warn">degraded – this DMA only</span>{% endif %}
+    <span class="muted">Data time {{ rec.as_of|both }}</span>
+  </div>
+  <div class="bar" role="img" aria-label="Factor contributions">
+    {% for s in segments %}{% if s.width > 0 %}<span class="seg seg-{{ s.role or 'rule' }}" style="width: {{ s.width }}%" title="{{ s.label }}: {{ s.points|num(1) }} points"></span>{% endif %}{% endfor %}
+  </div>
+  <p class="muted">Priority {{ rec.priority_score|num(1) }}/100 = {% for s in segments %}{{ s.label }} {{ s.points|num(1) }}{% if not loop.last %} + {% endif %}{% endfor %}</p>
+</section>
+
+<div class="grid2">
+<section class="panel">
+  <h2>Freshness and freeze</h2>
+  {% set m = rec.freshness.metrics %}{% set p = rec.freshness.pressure %}
+  <table class="tbl">
+    <tr><th>Metrics feed</th><td><span class="badge feed-{{ m.status }}">{{ m.status }}</span></td>
+      <td>last reading observed {{ m.last_observation_ts|both }}<br>
+          flags {{ m.flags|join('|') or 'none' }} apply from {{ m.flags_effective_at|both }}</td></tr>
+    <tr><th>Pressure feed</th><td><span class="badge feed-{{ p.status }}">{{ p.status }}</span></td>
+      <td>{% if p.status == 'none' %}no pressure telemetry for this DMA
+          {% else %}<span class="mono">{{ p.sensor_id }}</span>: {% if p.last_live_at %}last live {{ p.last_live_at|both }}{% else %}no feed timestamp (status derived from the pressure-events file); no delay is computed{% endif %}{% endif %}</td></tr>
+    <tr><th>Rank</th><td colspan="2">{% if rec.frozen.is_frozen %}<span class="frozen">rank frozen {{ rec.frozen.frozen_at|both }}</span> – the score is computed from records observed up to the freeze time{% else %}live – scored at the data time{% endif %}</td></tr>
+  </table>
+  <h3>Caveats</h3>
+  <ul>{% for c in rec.caveats %}<li>{{ c }}</li>{% else %}<li class="muted">None recorded</li>{% endfor %}</ul>
+  {% if rec.frozen.is_frozen %}
+  <h3>Changes since freeze <small class="muted">received after the freeze; not counted in the score</small></h3>
+  <ul>{% for c in rec.frozen.changes_since_freeze %}<li>{{ c|times }}</li>{% else %}<li class="muted">None</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Where signals disagree</h2>
+  <table class="tbl role-scores">
+    <thead><tr>{% for name in roles %}<th>{{ name|roletext }}</th>{% endfor %}</tr></thead>
+    <tbody><tr>{% for name in roles %}{% set rs = rec.roles.get(name) or {'status': 'unavailable'} %}
+      <td>{% if rs.status == 'ok' %}score <b>{{ rs.score|num }}</b><br><span class="muted">confidence {{ rs.confidence|conf }}</span>{% else %}<span class="badge gap">unavailable</span>{% endif %}</td>
+    {% endfor %}</tr></tbody>
+  </table>
+  {% if conflicts %}
+  <ul>
+  {% for c in conflicts %}
+    <li><b>{{ c.rule|rule }}</b>{% if c.trace %}: {{ c.trace.effect }} <span class="muted">({{ c.trace['values']|compact }})</span>{% endif %}</li>
+  {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No conflict between roles was recorded for this item.</p>
+  {% endif %}
+  {% if rec.gaps %}<p><span class="badge gap">Role gap: {{ rec.gaps|map('roletext')|join(', ') }} unavailable</span> – an unavailable role counts as 0, which is not the same as no risk.</p>{% endif %}
+
+  <h2>What humans still decide</h2>
+  <ul>{% for h in rec.human_decisions %}<li>{{ h }}</li>{% endfor %}</ul>
+</section>
+</div>
+
+<section class="panel">
+  <h2>Role outputs <small class="muted">four rank-affecting roles; each feeds the single fusion outcome</small></h2>
+  <div class="roles4">
+  {% for name in roles %}{% set rs = rec.roles.get(name) or {'status': 'unavailable'} %}
+    <div class="rolebox role-{{ name }}">
+      <h3><span class="key key-{{ name }}">{{ name[0]|upper }}</span> {{ name|roletext }}
+        {% if rs.status == 'ok' %}<span class="badge feed-live">ok</span>{% else %}<span class="badge gap">unavailable</span>{% endif %}</h3>
+      {% if rs.status == 'ok' %}
+      <p>score <b>{{ rs.score|num }}</b> · confidence {{ rs.confidence|conf }}</p>
+      <p>Patterns: {% for pt in rs.patterns %}<span class="chip">{{ pt|pattern }}</span>{% else %}<span class="muted">none</span>{% endfor %}</p>
+      <p>Assumptions: {% for a in rs.assumptions %}<span class="chip chip-none">{{ a }}</span>{% else %}<span class="muted">none</span>{% endfor %}</p>
+      <dl class="details">
+        {% for k, v in rs.details.items() if k != 'reports' %}
+        <div><dt>{{ k|words }}</dt><dd>{{ v|compact }}</dd></div>
+        {% endfor %}
+      </dl>
+      {% else %}
+      <p class="muted">This role did not report for this snapshot. It is shown as unavailable, not as zero risk, and the item needs human review.</p>
+      {% endif %}
+    </div>
+  {% endfor %}
+  </div>
+</section>
+
+<div class="grid2">
+<section class="panel">
+  <h2>Fusion trace <small class="muted">policy rules that fired, with the stored values used</small></h2>
+  {% if rec.policy_trace %}
+  <table class="tbl">
+    <thead><tr><th>Rule</th><th>Effect</th><th>Values</th></tr></thead>
+    <tbody>{% for t in rec.policy_trace %}
+      <tr><td>{{ t.rule|rule }} <span class="muted mono">{{ t.rule }}</span></td><td>{{ t.effect }}</td><td>{{ t['values']|compact }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted">No policy rule adjusted this item; the score is the weighted sum of the role scores.</p>{% endif %}
+</section>
+
+<section class="panel">
+  <h2>Alternatives considered</h2>
+  <table class="tbl">
+    <thead><tr><th>Hypothesis</th><th>Status</th><th>Evidence fields</th></tr></thead>
+    <tbody>{% for a in rec.alternatives %}
+      <tr><td>{{ a.hypothesis|hyp }}</td><td><span class="badge alt-{{ a.status }}">{{ a.status|hstatus }}</span></td>
+        <td class="mono small">{{ a.evidence_fields|join(', ') }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+</section>
+</div>
+
+<div class="grid2">
+<section class="panel">
+  <h2>Last 7 daily rows <small class="muted">G = generated history (labelled), never a starter row</small></h2>
+  <p>{% if baseline_mix %}{{ baseline_mix }}{% else %}<span class="muted">No baseline mix recorded</span>{% endif %}{% if baseline_median is not none %} · baseline median night flow {{ baseline_median|num(1) }} kL/h{% endif %}</p>
+  <table class="tbl">
+    <thead><tr><th>Day (ts)</th><th>Night flow kL/h</th><th>Inflow kL</th><th>Metered kL</th><th>Apparent loss kL</th><th>Flags</th><th>Origin</th></tr></thead>
+    <tbody>{% for r in rows %}
+      <tr{% if r.row_origin == 'generated' %} class="generated"{% endif %}>
+        <td>{% if r.is_intraday %}point-in-time check at {{ r.ts|both }}{% else %}{{ r.ts|both }}{% endif %}</td>
+        <td>{{ r.night_flow_kl_h|num(1) }}</td><td>{{ r.inflow_kl|num(1) }}</td><td>{{ r.metered_consumption_kl|num(1) }}</td>
+        <td>{{ r.apparent_loss_kl|num(1) }}</td><td class="mono">{{ r.flags_text }}</td><td><b>{{ r.origin_mark }}</b></td></tr>
+    {% else %}<tr><td colspan="7" class="muted">No stored daily rows up to the data time</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+
+<section class="panel">
+  <h2>Impact and critical sites</h2>
+  <p>{{ card.impact }}</p>
+  <table class="tbl">
+    <thead><tr><th>Site</th><th>Name</th><th>Type</th><th>Distance to DMA centroid</th></tr></thead>
+    <tbody>{% for s in sites %}
+      <tr><td class="mono">{{ s.site_id }}</td><td>{{ s.name or '—' }}</td><td>{{ s.site_type }}</td><td>{{ s.distance_m|num(0) }} m</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">No critical site recorded in this DMA; the criterion counts as 0</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="muted">Distance is to the DMA centroid because the leak location is not known.</p>
+</section>
+</div>
+
+<section class="panel">
+  <h2>Citizen reports</h2>
+  {% if reports and reports[0].annotated %}
+  <p class="muted">Reports in the Citizen role's 6-hour window. Duplicate groups and detected language come from the role output; the supplied language label is not trusted.</p>
+  {% elif reports %}
+  <p class="muted">The Citizen role did not report; these are stored reports hinted to this DMA, without duplicate groups.</p>
+  {% endif %}
+  <table class="tbl">
+    <thead><tr><th>Report</th><th>Time</th><th>Channel</th><th>Language</th><th>Group</th><th>Located by</th><th>Text (as received)</th></tr></thead>
+    <tbody>{% for r in reports %}
+      <tr><td class="mono">{{ r.report_id }}</td><td>{{ r.ts|both }}</td><td>{{ r.channel }}</td>
+        <td>{% if r.annotated %}{{ r.language }}{% if r.supplied_language and r.supplied_language != r.language %} <span class="muted">(supplied {{ r.supplied_language }})</span>{% endif %}{% else %}{{ r.language or '—' }} <span class="muted">(supplied)</span>{% endif %}</td>
+        <td class="mono">{% if r.annotated %}{{ r.group_id }}{% if r.dedup_rule %} <span class="muted">({{ r.dedup_rule }})</span>{% endif %}{% else %}—{% endif %}</td>
+        <td class="small">{{ (r.located_by or [])|join(', ') or '—' }}</td>
+        <td><q class="human">{{ r.text }}</q></td></tr>
+    {% else %}<tr><td colspan="7" class="muted">No report in the window</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+
+<div class="grid2">
+<section class="panel bn-panel">
+  <h2>Bangla alert <small class="muted">sample for operators, rendered from this record</small></h2>
+  {% if alert.text %}
+  <p class="bn" lang="bn"><span class="bn-label">{{ alert.label }}</span><br>{{ alert.text }}</p>
+  {% else %}<p class="muted">No sentence has its fields in this record.</p>{% endif %}
+  <p class="muted">{{ alert.note }} A sentence is left out when its field is missing; no number is filled in by default.</p>
+</section>
+
+<section class="panel">
+  <h2>Cases for this DMA</h2>
+  <ul>{% for c in cases %}
+    <li><a class="mono" href="/cases/{{ c.case_id }}">{{ c.case_id }}</a> <span class="badge st-{{ c.status }}">{{ c.status|words }}</span>
+      owner {{ c.owner|datarole }}{% if c.type_label %} · {{ c.type_label }}{% endif %}</li>
+  {% else %}<li class="muted">No case</li>{% endfor %}</ul>
+  {% if not open_cases %}
+  <form method="post" action="/ui/cases">
+    <input type="hidden" name="dma_id" value="{{ rec.dma_id }}">
+    <button type="submit" {% if read_only %}disabled{% endif %}>Open a case for {{ rec.dma_id }}</button>
+    <span class="muted">Owner: {{ role_label }}</span>
+  </form>
+  {% endif %}
+
+  <h2>Analyst review</h2>
+  {% if latest_review %}
+  <p>Latest: {{ latest_review.event_type|event }}{% if latest_review.reason %} ({{ latest_review.reason|fpreason }}){% endif %}
+     by {{ latest_review.actor_name }}, {{ latest_review.ts|both }}, on snapshot <span class="mono">{{ (latest_review.evidence_ref or '').split('/')[0] }}</span>.
+     {% if latest_review.details.review_note %}Note: <q class="human">{{ latest_review.details.review_note }}</q>{% endif %}</p>
+  {% endif %}
+  {% if role == 'analyst' %}
+  <p class="muted">A review is recorded in the audit history. It never changes the score or the rank.</p>
+  <form method="post" action="/ui/dma/{{ rec.dma_id }}/review" class="stack">
+    <input type="hidden" name="action" value="validate_signal">
+    <label>Note <textarea name="note" maxlength="2000" required rows="2"></textarea></label>
+    <button type="submit" {% if read_only %}disabled{% endif %}>Validate signal</button>
+  </form>
+  <form method="post" action="/ui/dma/{{ rec.dma_id }}/review" class="stack">
+    <input type="hidden" name="action" value="mark_false_positive">
+    <label>Reason <select name="reason" required>
+      {% for k, v in fp_reasons.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}
+    </select></label>
+    <label>Note <textarea name="note" maxlength="2000" required rows="2"></textarea></label>
+    <button type="submit" {% if read_only %}disabled{% endif %}>Mark false positive</button>
+  </form>
+  {% else %}
+  <p class="muted">Switch to the NRW analyst role to validate a signal or mark this alert as a false positive.</p>
+  {% endif %}
+</section>
+</div>
+
+<p class="identity mono">snapshot {{ rec.snapshot_id }} | {{ rec.policy_version }} | {{ rec.model_version or 'no model (fallback)' }} | ranker {{ rec.ranker }}{% if rec.ranker_reason %} ({{ rec.ranker_reason }}){% endif %} | computed {{ rec.computed_at|both }} | data time {{ rec.as_of|both }}</p>
+{% endblock %}

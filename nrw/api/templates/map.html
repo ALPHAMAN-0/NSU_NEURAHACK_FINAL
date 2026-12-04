@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Map · NRW command platform{% endblock %}
+{% block content %}
+<h1>DMA map <small class="muted">synthetic coordinates · no basemap · polygons for 2 of 8 DMAs, markers for the rest</small></h1>
+<div class="layout">
+<section class="main-col panel">
+  <svg class="map" viewBox="0 0 {{ width }} {{ height }}" role="img" aria-label="Synthetic DMA map with polygons, centroid markers and critical sites">
+    <defs>
+      <pattern id="map-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+        <rect width="40" height="40" fill="#f8fafc"/>
+        <path d="M40 0H0V40" class="map-grid-line"/>
+      </pattern>
+    </defs>
+    <rect x="0" y="0" width="{{ width }}" height="{{ height }}" class="map-bg"/>
+    {% for s in shapes %}
+    <a href="/dma/{{ s.dma_id }}">
+      <polygon points="{{ s.points }}" class="dma-shape band-line-{{ s.band }}{% if s.degraded %} degraded-line{% endif %}" style="fill-opacity: {{ s.opacity }}">
+        <title>{{ s.dma_id }} #{{ s.rank }} · priority {{ s.priority|num(1) }} · confidence {{ s.band }}{% if s.degraded %} · degraded{% endif %}{% if s.review %} · needs human review{% endif %}</title>
+      </polygon>
+      <text x="{{ s.lx }}" y="{{ s.ly }}" class="map-label">{{ s.dma_id }} #{{ s.rank }}</text>
+    </a>
+    {% endfor %}
+    {% for m in markers %}
+    <a href="/dma/{{ m.dma_id }}">
+      <circle cx="{{ m.cx }}" cy="{{ m.cy }}" r="{{ m.r }}" class="dma-marker band-line-{{ m.band }}{% if m.degraded %} degraded-line{% endif %}" style="fill-opacity: {{ m.opacity }}">
+        <title>{{ m.dma_id }} #{{ m.rank }} · priority {{ m.priority|num(1) }} · confidence {{ m.band }} · no polygon in the data{% if m.degraded %} · degraded{% endif %}{% if m.review %} · needs human review{% endif %}</title>
+      </circle>
+      <text x="{{ m.lx }}" y="{{ m.ly }}" class="map-label">{{ m.dma_id }} #{{ m.rank }}</text>
+    </a>
+    {% endfor %}
+    {% for s in sites %}
+    <g class="site">
+      <rect x="{{ s.x - 4 }}" y="{{ s.y - 4 }}" width="8" height="8" class="site-mark site-{{ s.site_type }}"><title>{{ s.site_id }} {{ s.name }} ({{ s.site_type }})</title></rect>
+    </g>
+    {% endfor %}
+  </svg>
+</section>
+<aside class="side-col panel legend">
+  <h2>Legend</h2>
+  <p>Fill strength follows the fused priority score (0–100) of the latest snapshot, not a fixed threshold.</p>
+  <p>Outline: <span class="lg lg-high">solid</span> high confidence · <span class="lg lg-medium">dashed</span> medium · <span class="lg lg-low">dotted</span> low.
+     <span class="lg lg-degraded">Orange outline</span>: degraded feed for that DMA.</p>
+  <p>Small squares: critical sites (clinic, school, hospital).</p>
+  <p>Coordinates are synthetic: zone codes are never read as real places.</p>
+  <table class="tbl">
+    <thead><tr><th>DMA</th><th>Rank</th><th>Shape</th></tr></thead>
+    <tbody>{% for d in dmas %}
+      <tr><td><a class="mono" href="/dma/{{ d.dma_id }}">{{ d.dma_id }}</a></td><td>{{ d.status.rank if d.status else '—' }}</td><td>{% if d.polygon %}polygon{% else %}marker{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+</aside>
+</div>
+{% endblock %}

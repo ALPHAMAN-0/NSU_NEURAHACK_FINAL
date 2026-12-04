@@ -1,0 +1,3 @@
+{"scenario_id": "e", "applied": true, "changed": false, "snapshot_id": "SNAP-6-00004"}
+  work_order_update      work_order_update.json             complete  accepted=0 rejected=0 unchanged=1
+  dma_metrics            dma_metrics_normalize.csv          complete  accepted=0 rejected=0 unchanged=1

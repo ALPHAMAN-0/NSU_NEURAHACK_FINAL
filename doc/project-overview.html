@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NRW Platform Briefing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Noto+Sans+Bengali:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  work: a presenter's briefing pack, calm and exact, every fact checked against the repo
+   IDEA   a utility's schematic: the platform drawn like a water network, signals flowing through stations
+   PICTURE the pipeline schematic (data -> ingest -> 4 roles -> fusion -> app, monitoring underneath)
+   COLOUR white ground, water blue leads, deep-water hero field, hydrant red-orange only for "needs review"
+   TYPE   Barlow Semi Condensed (utility signage) + Barlow; Noto Sans Bengali for the alert
+   LAYOUT title across the top, schematic full width beneath, then bands with "Say it" beside "For the judges" */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#08141b);--ink:light-dark(#0d1b24,#e4edf2);--muted:light-dark(#475966,#9db1bd);--water:light-dark(#0868a0,#5ab8ea);--tint:light-dark(#eaf4fa,#0e2230);--rule:light-dark(#d3e1ea,#1d3644);--alert:light-dark(#c2410c,#ff8a57);--alerttint:light-dark(#fff1e9,#2a160d);--hero:light-dark(#075586,#0a2637);--code:light-dark(#f3f7fa,#0d1d28)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Barlow,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;line-height:1.08;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(28px,3.4vw,38px);margin-bottom:14px}
+h3{font-size:21px;margin:0 0 6px}
+p{margin:0 0 12px}
+a{color:var(--water)}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px);border-top:1px solid var(--rule)}
+.band.alt{background:var(--tint)}
+.hero{background:var(--hero);color:#fff;border:0;padding-bottom:28px}
+.hero .lead{font-size:19px;max-width:62ch;color:#e3f2fb;margin-top:14px}
+.hero .how{font-size:15px;color:#bfe0f2;max-width:70ch}
+.scheme{overflow-x:auto;margin:22px 0 0;border-radius:10px;background:rgba(255,255,255,.04)}
+.swipe{display:none;font-size:14px;color:#bfe0f2;margin:6px 0 0}
+@media(max-width:900px){.swipe{display:block}}
+.capslist{display:none;margin:10px 0 0;padding-left:20px;font-size:15px}
+@media(max-width:600px){.mk b{display:none}.capslist{display:block}}
+.scheme svg{display:block;width:100%;min-width:880px;height:auto;color:#a8d9f3}
+.p-box{fill:rgba(255,255,255,.07);stroke:#cfe9f8;stroke-width:1.5}
+.p-role{fill:rgba(255,255,255,.15);stroke:#cfe9f8;stroke-width:1.2}
+.p-store{fill:rgba(255,255,255,.12);stroke:#cfe9f8;stroke-width:1.2}
+.p-mon{fill:rgba(255,255,255,.1);stroke:#8fc9e8;stroke-dasharray:5 4}
+.p-t{fill:#fff;font:600 16px "Barlow Semi Condensed",Barlow,sans-serif}
+.p-s{fill:#cde7f6;font:13px Barlow,sans-serif}
+.p-w{fill:#ffd2bb;font:600 14px Barlow,sans-serif}
+.p-l{fill:#a8d9f3;font:italic 12.5px Barlow,sans-serif}
+.p-a{stroke:currentColor;stroke-width:1.8;fill:none}
+.p-d{stroke:#8fc9e8;stroke-width:1.2;stroke-dasharray:2 4;fill:none}
+.p-f{stroke:#ffb08a;stroke-width:1.8;stroke-dasharray:7 5;fill:none}
+.p-fl{fill:#ffcfb6;font:italic 12.5px Barlow,sans-serif}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:10px;margin-top:18px}
+.figs div{background:rgba(255,255,255,.08);border-radius:8px;padding:10px 14px}
+.figs b{display:block;font:700 clamp(26px,3vw,32px)/1.1 "Barlow Semi Condensed",sans-serif;color:#fff}
+.figs span{font-size:14px;color:#cde7f6}
+nav.toc{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+nav.toc .scroll{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px);max-width:1240px;margin:0 auto}
+nav.toc a{flex:none;text-decoration:none;color:var(--ink);font-size:14.5px;padding:8px 10px;border-radius:6px;min-height:40px;display:flex;align-items:center}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--tint);outline:2px solid var(--water);outline-offset:-2px}
+@media(min-width:900px){nav.toc{position:sticky;top:0}}
+.pair{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(18px,3vw,40px);align-items:start}
+@media(max-width:760px){.pair{grid-template-columns:minmax(0,1fr)}}
+.say{background:var(--bg);border:1px solid var(--rule);border-left:5px solid var(--water);border-radius:8px;padding:16px 18px;font-size:18px;line-height:1.55}
+.band.alt .say{background:var(--bg)}
+.say .lab,.judge .lab{display:block;font:600 14px Barlow,sans-serif;color:var(--water);margin-bottom:6px}
+.judge .lab{color:var(--muted)}
+.judge ul{margin:0;padding-left:20px}
+.judge li{margin-bottom:6px}
+.note{font-size:14.5px;color:var(--muted)}
+.tag{display:inline-block;font-size:13.5px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--alerttint);color:var(--alert);white-space:nowrap}
+.tagb{background:var(--tint);color:var(--water)}
+code,.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--rule)}
+th{font-weight:600;color:var(--muted);font-size:14px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:980px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.grid2,.grid4{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:16px}
+.card h3 small{font:500 15px Barlow,sans-serif;color:var(--muted)}
+.wbar{height:10px;background:var(--tint);border-radius:5px;margin:8px 0 10px;overflow:hidden}
+.band.alt .wbar{background:var(--rule)}
+.wbar i{display:block;height:100%;background:var(--water)}
+.card dl{margin:0;font-size:15px}
+.card dt{font-weight:600;margin-top:8px}
+.card dd{margin:0;color:var(--muted)}
+.ladder{position:relative;margin:34px 0 8px;height:64px}
+.ladder .zones{position:absolute;inset:22px 0 18px 0;display:flex;border-radius:6px;overflow:hidden}
+.ladder .zones span{display:flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:600}
+.z1{background:var(--alerttint);color:var(--alert)}
+.z2{background:var(--tint);color:var(--muted)}
+.z3{background:color-mix(in srgb,var(--water) 22%,var(--bg));color:var(--water)}
+.mk{position:absolute;top:0;bottom:0;width:0;border-left:2px solid var(--ink)}
+.mk b{position:absolute;top:-4px;transform:translateX(-50%);font:600 13.5px Barlow,sans-serif;white-space:nowrap;background:var(--bg);padding:0 3px}
+.band.alt .mk b{background:var(--tint)}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.lt{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.6em;gap:6px 10px;align-items:center;font-size:15px}
+.lt .bar{height:14px;border-radius:3px;background:var(--water)}
+.lt .bar.p99{background:color-mix(in srgb,var(--water) 45%,var(--bg))}
+.lt .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lt .hd{font-weight:600;grid-column:1/-1;margin-top:10px}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps>li{display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--rule)}
+.steps>li::before{counter-increment:s;content:counter(s);font:700 22px/1.2 "Barlow Semi Condensed",sans-serif;color:var(--water)}
+.cmd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.cmd code{background:var(--code);border:1px solid var(--rule);border-radius:6px;padding:6px 10px;flex:1 1 18em}
+button.copy{font:600 14px Barlow,sans-serif;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--water);background:var(--bg);color:var(--water);cursor:pointer}
+button.copy:hover{background:var(--tint)}
+button.copy:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+.bn{font-family:"Noto Sans Bengali",Barlow,sans-serif;font-size:17px;line-height:1.8}
+.qa dt{font-weight:600;font-size:17px;margin-top:16px}
+.qa dd{margin:4px 0 0;max-width:80ch}
+.check{list-style:none;padding:0;margin:0}
+.check li{padding:6px 0 6px 28px;position:relative}
+.check li::before{content:"";position:absolute;left:2px;top:11px;width:14px;height:14px;border:2px solid var(--water);border-radius:3px}
+.cycle{overflow-x:auto}
+.cycle svg{display:block;width:100%;min-width:640px;height:auto;color:var(--ink)}
+.c-box{fill:var(--tint);stroke:var(--water);stroke-width:1.5}
+.c-esc{fill:var(--alerttint);stroke:var(--alert);stroke-width:1.5}
+.c-t{fill:var(--ink);font:600 16px "Barlow Semi Condensed",sans-serif}
+.c-l{fill:var(--muted);font:13px Barlow,sans-serif}
+.c-a{stroke:var(--muted);stroke-width:1.6;fill:none}
+footer{padding:28px max(5vw,16px);color:var(--muted);font-size:14.5px;border-top:1px solid var(--rule)}
+@media(max-width:600px){table{font-size:13.5px}th,td{padding:7px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-weight:600;color:var(--muted)}.say{font-size:17px}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <h1>Water Loss &amp; Leak Prioritization Command Platform</h1>
+    <p class="lead">A control-room tool for a city water utility. It reads several imperfect data feeds, uses four AI roles to rank which district to investigate first, explains every recommendation with evidence, says plainly when it is unsure, and leaves every crew decision to a person.</p>
+    <p class="how">How to use this page: read the blue <b>Say it</b> boxes in your own words. The <b>For the judges</b> side has the exact terms and numbers to use when they ask for detail. Every number here comes from the code, the tests or the recorded run of 4 December 2026 (branch <code>siam</code>).</p>
+    <figure class="scheme" role="group" aria-label="Platform schematic">
+      <svg viewBox="0 0 1200 410" role="img" aria-label="Data flows from the Data_Pack through ingest into a SQLite store, is scored by four AI roles, combined by the fusion policy into one record per district, and shown in the operator app. A rules-only fallback ranker bypasses the roles if they are down. Health, logs and metrics watch every stage.">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <rect class="p-box" x="20" y="105" width="170" height="130" rx="10"/>
+        <text class="p-t" x="105" y="138" text-anchor="middle">Data_Pack</text>
+        <text class="p-s" x="105" y="162" text-anchor="middle">8 starter files</text>
+        <text class="p-s" x="105" y="182" text-anchor="middle">scenarios A to E</text>
+        <text class="p-s" x="105" y="202" text-anchor="middle">+ 28 days of labelled</text>
+        <text class="p-s" x="105" y="220" text-anchor="middle">generated history</text>
+        <path class="p-a" d="M190 170H236" marker-end="url(#ah)"/>
+        <rect class="p-box" x="240" y="105" width="180" height="130" rx="10"/>
+        <text class="p-t" x="330" y="138" text-anchor="middle">Ingest</text>
+        <text class="p-s" x="330" y="162" text-anchor="middle">clean the quirks</text>
+        <text class="p-s" x="330" y="182" text-anchor="middle">check every row</text>
+        <text class="p-s" x="330" y="202" text-anchor="middle">against the schemas</text>
+        <text class="p-s" x="330" y="222" text-anchor="middle">reject and log bad rows</text>
+        <path class="p-a" d="M330 235V259" marker-end="url(#ah)"/>
+        <rect class="p-store" x="268" y="262" width="124" height="46" rx="20"/>
+        <text class="p-t" x="330" y="291" text-anchor="middle">SQLite store</text>
+        <text class="p-t" x="585" y="34" text-anchor="middle">Intelligence service</text>
+        <rect class="p-role" x="480" y="48" width="210" height="54" rx="8"/>
+        <text class="p-t" x="494" y="71">Temporal</text><text class="p-w" x="676" y="71" text-anchor="end">35%</text>
+        <text class="p-s" x="494" y="91">night flow vs own baseline</text>
+        <rect class="p-role" x="480" y="110" width="210" height="54" rx="8"/>
+        <text class="p-t" x="494" y="133">Hydraulic</text><text class="p-w" x="676" y="133" text-anchor="end">20%</text>
+        <text class="p-s" x="494" y="153">pressure, work-order age</text>
+        <rect class="p-role" x="480" y="172" width="210" height="54" rx="8"/>
+        <text class="p-t" x="494" y="195">Citizen reports</text><text class="p-w" x="676" y="195" text-anchor="end">15%</text>
+        <text class="p-s" x="494" y="215">Bangla/English text, dedup</text>
+        <rect class="p-role" x="480" y="234" width="210" height="54" rx="8"/>
+        <text class="p-t" x="494" y="257">Impact</text><text class="p-w" x="676" y="257" text-anchor="end">30%</text>
+        <text class="p-s" x="494" y="277">clinics, people, loss, SLA</text>
+        <path class="p-a" d="M420 170C450 170 450 75 476 75" marker-end="url(#ah)"/>
+        <path class="p-a" d="M420 170C450 170 450 137 476 137" marker-end="url(#ah)"/>
+        <path class="p-a" d="M420 170C450 170 450 199 476 199" marker-end="url(#ah)"/>
+        <path class="p-a" d="M420 170C450 170 450 261 476 261" marker-end="url(#ah)"/>
+        <path class="p-a" d="M690 75C722 75 722 170 746 170" marker-end="url(#ah)"/>
+        <path class="p-a" d="M690 137C718 137 718 170 746 170"/>
+        <path class="p-a" d="M690 199C718 199 718 170 746 170"/>
+        <path class="p-a" d="M690 261C722 261 722 170 746 170"/>
+        <rect class="p-box" x="750" y="95" width="190" height="150" rx="10"/>
+        <text class="p-t" x="845" y="126" text-anchor="middle">Fusion policy</text>
+        <text class="p-s" x="845" y="150" text-anchor="middle">one score, 0 to 100</text>
+        <text class="p-s" x="845" y="170" text-anchor="middle">conflict and freshness rules</text>
+        <text class="p-s" x="845" y="190" text-anchor="middle">confidence + review flag</text>
+        <text class="p-s" x="845" y="210" text-anchor="middle">crew plan (2 night slots)</text>
+        <text class="p-s" x="845" y="230" text-anchor="middle">rank freeze when stale</text>
+        <path class="p-a" d="M940 170H996" marker-end="url(#ah)"/>
+        <text class="p-l" x="968" y="160" text-anchor="middle">snapshot</text>
+        <rect class="p-box" x="1000" y="95" width="180" height="150" rx="10"/>
+        <text class="p-t" x="1090" y="126" text-anchor="middle">Operator app</text>
+        <text class="p-s" x="1090" y="150" text-anchor="middle">ranked queue</text>
+        <text class="p-s" x="1090" y="170" text-anchor="middle">evidence card</text>
+        <text class="p-s" x="1090" y="190" text-anchor="middle">Bangla alert sample</text>
+        <text class="p-s" x="1090" y="210" text-anchor="middle">cases and audit</text>
+        <text class="p-s" x="1090" y="230" text-anchor="middle">map, ingest log</text>
+        <text class="p-w" x="1090" y="275" text-anchor="middle">a person decides</text>
+        <text class="p-s" x="1090" y="295" text-anchor="middle">nothing auto-dispatched</text>
+        <path class="p-f" d="M392 300H430V326H845V249" marker-end="url(#ah)"/>
+        <text class="p-fl" x="640" y="346" text-anchor="middle">fallback ranker (rules only) if the roles are down</text>
+        <path class="p-d" d="M330 308V366M585 288V318M900 245V366M1090 305V366"/>
+        <rect class="p-mon" x="20" y="366" width="1160" height="36" rx="8"/>
+        <text class="p-t" x="600" y="390" text-anchor="middle">Monitoring on both services: /health, JSON logs, /metrics (optional Prometheus)</text>
+      </svg>
+    </figure>
+    <p class="swipe">Swipe sideways to see the whole diagram.</p>
+    <div class="figs">
+      <div><b>4</b><span>AI roles, all move the rank</span></div>
+      <div><b>8</b><span>districts (DMAs) ranked</span></div>
+      <div><b>243</b><span>automated tests, all passing</span></div>
+      <div><b>0 errors</b><span>at 50 users, p95 under 16 ms</span></div>
+      <div><b>204</b><span>requirements traced to tests or evidence</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Sections"><div class="scroll">
+  <a href="#pitch">Short pitch</a><a href="#problem">Problem</a><a href="#duties">Responsibilities</a><a href="#roles">AI roles</a><a href="#fusion">Fusion</a><a href="#people">Users and cases</a><a href="#data">Data</a><a href="#scenarios">Scenarios</a><a href="#resilience">Failures</a><a href="#deploy">Deploy and load</a><a href="#safety">Safety</a><a href="#method">How we built it</a><a href="#demo">Demo script</a><a href="#qa">Judge questions</a><a href="#limits">Limits</a><a href="#words">Glossary</a>
+</div></nav>
+
+<section class="band" id="pitch"><div class="wrap pair">
+  <div><h2>The 30-second version</h2>
+    <div class="say"><span class="lab">Say it</span>Water utilities lose a lot of water to leaks, but they have few crews and many confusing signals. Our platform takes meter data, pressure sensors, work orders and citizen complaints, and four AI parts each give their opinion. A fusion layer combines them into one ranked list, with the evidence and an honest confidence level. If data is late or the AI is down, it says so and gets more careful. A person always makes the final call.</div>
+  </div>
+  <div class="judge"><span class="lab">For the judges</span>
+    <ul>
+      <li>Four rank-affecting roles: Temporal, Hydraulic, Citizen, Impact. They are a separate stateless service called by the API (<code>POST /v1/score</code>).</li>
+      <li>A dedicated fusion policy layer outputs one record per district: score, <code>confidence</code>, <code>review_required</code>, conflicts, gaps, next step, alternatives, policy version.</li>
+      <li>Per-district degraded mode with a rank freeze on stale or offline feeds. A rules-only fallback ranker takes over if the model service is down. Nothing is ever auto-dispatched.</li>
+      <li>Reproducible with <code>docker compose up --build</code>. <code>/health</code>, JSON logs and <code>/metrics</code> on both services. Locust load test on <code>GET /api/v1/queue</code> at 10, 25 and 50 users.</li>
+      <li>CPU only. Python 3.12, FastAPI, SQLite, server-rendered pages (Jinja2 + HTMX). No GPU, no LLM.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band alt" id="problem"><div class="wrap pair">
+  <div><h2>The problem: many imperfect signals, too few crews</h2>
+    <div class="say"><span class="lab">Say it</span>Picture a busy evening in the control room. Low-pressure complaints are climbing in one ward, one district's night flow has been rising for a week, a billing batch is making another district's numbers look strange, and only one night crew is free. Social media repeats the same rumour. Choosing wrong wastes the crew and leaves people without water for longer. Trusting a confident machine when its sensor data is late is just as bad.</div>
+  </div>
+  <div class="judge"><span class="lab">For the judges</span>
+    <p>The questions the coordinator needs answered, and where the platform answers each:</p>
+    <table class="stack"><thead><tr><th>Question</th><th>Answered by</th></tr></thead><tbody>
+      <tr><td data-l="Question">Is this physical loss or a data artifact?</td><td data-l="Answered by">Five alternatives on every evidence card (physical loss, billing artifact, heat demand surge, duplicated reports, sensor fault), each marked supported, not supported or cannot assess</td></tr>
+      <tr><td data-l="Question">What is the impact on schools and clinics?</td><td data-l="Answered by">Impact role: nearest critical site, its type and distance (hospital, clinic, school), population, estimated loss band</td></tr>
+      <tr><td data-l="Question">What is the safe next step?</td><td data-l="Answered by">Only three: verify, acoustic survey ("verify before excavation") or DMA review. Never excavate, close valves or change bills</td></tr>
+      <tr><td data-l="Question">Does it admit what it doesn't know?</td><td data-l="Answered by">Confidence caps, a "needs human review" flag, per-feed freshness with timestamps, and a "rank frozen" note when pressure data stops</td></tr>
+    </tbody></table>
+    <p class="note">All data is synthetic (the organisers' Data_Pack). Zone codes such as GUL or MDP are invented and are not read as real place names.</p>
+  </div>
+</div></section>
+
+<section class="band" id="duties"><div class="wrap">
+  <h2>What the platform is responsible for, across the three tracks</h2>
+  <p>The brief has three tracks. This is what each one asked for and what we built for it.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Track</th><th>Responsibility</th><th>What we built</th><th>Where it shows</th></tr></thead><tbody>
+    <tr><td data-l="Track">Application</td><td data-l="Responsibility">Ranked queue with visible factors</td><td data-l="What we built">Queue page: each row has a stacked bar of the four role contributions, confidence band, review flag, crew slot</td><td data-l="Where">Queue page <code>/</code></td></tr>
+    <tr><td data-l="Track">Application</td><td data-l="Responsibility">Evidence and explanations</td><td data-l="What we built">Evidence card per district: role panels, fusion trace (which rules fired, with values), alternatives, disagreements, what humans decide, Bangla alert</td><td data-l="Where"><code>/dma/{id}</code></td></tr>
+    <tr><td data-l="Track">Application</td><td data-l="Responsibility">Case workflow with audit</td><td data-l="What we built">Assign, acknowledge, escalate and close; owner and status on every case; append-only audit with CSV export; analyst false-positive marking</td><td data-l="Where"><code>/cases</code></td></tr>
+    <tr><td data-l="Track">AI / decision intelligence</td><td data-l="Responsibility">At least 3 roles, all affecting rank</td><td data-l="What we built">Four roles with weights 35 / 20 / 15 / 30. Removing any one changes the order in at least one state (measured)</td><td data-l="Where">Intelligence service</td></tr>
+    <tr><td data-l="Track">AI / decision intelligence</td><td data-l="Responsibility">Fusion that handles conflict, plus uncertainty</td><td data-l="What we built">Seven policy rules, confidence caps, <code>review_required</code>, rank freeze, crew plan</td><td data-l="Where">Fusion policy in the API</td></tr>
+    <tr><td data-l="Track">Deployment and testing</td><td data-l="Responsibility">Deploy, observe, degrade safely, load test</td><td data-l="What we built">Docker Compose (two services, one image), health, logs, metrics, fallback ranker, Locust test with recorded results</td><td data-l="Where"><code>ops/evidence/</code></td></tr>
+    <tr><td data-l="Track">All</td><td data-l="Responsibility">Data ingest and scenarios</td><td data-l="What we built">All 8 files validated against the schemas, bad rows rejected and logged, history extended and labelled, scenarios A to E replayable</td><td data-l="Where"><code>nrwctl replay</code></td></tr>
+    <tr><td data-l="Track">All</td><td data-l="Responsibility">Documentation</td><td data-l="What we built">16 design documents, 15 decision records, a data note, a responsible-design note, and a table tracing every requirement to its tests</td><td data-l="Where"><code>doc/</code></td></tr>
+  </tbody></table></div>
+</div></section>
+
+<section class="band alt" id="roles"><div class="wrap">
+  <h2>Four AI roles, and every one can move the rank</h2>
+  <div class="pair" style="margin-bottom:22px">
+    <div class="say"><span class="lab">Say it</span>Instead of one black-box score, we have four specialists. One watches water flow at night, one watches pressure and old repair jobs, one reads citizen complaints in Bangla and English, and one judges how many people and which clinics or schools are affected. Each gives a score from 0 to 1 and says how confident it is.</div>
+    <div class="judge"><span class="lab">For the judges</span><p>Priority score = 100 × (0.35 × Temporal + 0.20 × Hydraulic + 0.15 × Citizen + 0.30 × Impact). Citizen has the smallest weight on purpose: complaints alone can add at most 15 points, so a viral flood cannot dominate. Weights are hand-set in one versioned file, <code>config/policy-0.1.0.yaml</code>. It has had one commit and was fixed before any validation run.</p></div>
+  </div>
+  <div class="grid4">
+    <div class="card"><h3>Temporal <small>35%</small></h3><div class="wbar"><i style="width:100%"></i></div>
+      <p>Is more water disappearing at night than usual for this district?</p>
+      <dl><dt>Method</dt><dd>28-day median baseline per district, % deviation of night flow, one-sided CUSUM drift test, apparent loss = inflow − metered.</dd>
+      <dt>Patterns</dt><dd>night-flow uplift (≥ +10%), billing artifact, heat demand surge.</dd></dl></div>
+    <div class="card"><h3>Hydraulic <small>20%</small></h3><div class="wbar"><i style="width:57%"></i></div>
+      <p>Is the pipe network under stress, and how long has a job been waiting?</p>
+      <dl><dt>Method</dt><dd>Fixed-weight rules: pressure event severity and recency (60%), open work-order age and type (40%), sensor feed freshness.</dd>
+      <dt>Patterns</dt><dd>pressure event, long-open work order (≥ 7 days).</dd></dl></div>
+    <div class="card"><h3>Citizen reports <small>15%</small></h3><div class="wbar"><i style="width:43%"></i></div>
+      <p>What are people complaining about, where, and how many are really different reports?</p>
+      <dl><dt>Method</dt><dd>Script and language detection (Bangla, English, Banglish), landmark-to-district matching, character n-gram TF-IDF for duplicates, keyword classes with negation.</dd>
+      <dt>Patterns</dt><dd>report cluster (≥ 3 distinct complaints in 6 h).</dd></dl></div>
+    <div class="card"><h3>Impact <small>30%</small></h3><div class="wbar"><i style="width:86%"></i></div>
+      <p>If this is real, who suffers and how urgent is it?</p>
+      <dl><dt>Method</dt><dd>Multi-criteria score: critical sites by type and distance (30%), population (25%), estimated loss volume (25%), SLA urgency and priority (20%).</dd>
+      <dt>Patterns</dt><dd>none; it moves rank through its score.</dd></dl></div>
+  </div>
+  <p class="note" style="margin-top:14px">Explanations are not a fifth role: the evidence card and the Bangla alert are templates filled only from stored values, so they never change a score and can never invent a reading. Crew allocation is a simple constrained allocation down the ranked list: the crew type must match the next step, the crew must be on shift, and it must have a free slot.</p>
+</div></section>
+
+<section class="band" id="fusion"><div class="wrap">
+  <h2>Fusion gives three separate answers: where to look, how sure, and whether a human must check</h2>
+  <div class="pair">
+    <div class="say"><span class="lab">Say it</span>The fusion layer is the referee. It adds up the four opinions into one priority score, then asks: do the signals agree or fight? Is any data late? Is any AI part missing? Each problem lowers the confidence, and if anything is doubtful the item is marked "needs human review". The score says where to look first; the confidence says how sure we are. We keep them separate on purpose.</div>
+    <div class="judge"><span class="lab">For the judges</span>
+      <ul><li>Confidence = weighted mean of the role confidences, adjusted by rules, then the lowest cap that applies, never above 0.90.</li>
+      <li><code>review_required</code> is set by: confidence below 0.50, a degraded feed, any conflict, any missing role, the fallback ranker, or a billing artifact.</li>
+      <li>A missing role counts as 0 and the weights are not rescaled, so a missing role can never raise a score.</li>
+      <li>Ties are broken by Impact, then SLA hours left, then district ID, so the same data always gives the same order.</li></ul>
+    </div>
+  </div>
+  <h3 style="margin-top:28px">Every warning caps confidence below the high band</h3>
+  <div class="ladder" aria-label="Confidence scale from 0 to 1 with caps">
+    <div class="zones"><span class="z1" style="width:50%">low</span><span class="z2" style="width:25%">medium</span><span class="z3" style="width:25%">high</span></div>
+    <div class="mk" style="left:30%"><b>fallback 0.30</b></div>
+    <div class="mk" style="left:40%;top:16px"><b>offline 0.40</b></div>
+    <div class="mk" style="left:55%"><b>conflict 0.55</b></div>
+    <div class="mk" style="left:60%;top:16px"><b>stale 0.60</b></div>
+    <div class="mk" style="left:70%"><b>late or missing 0.70</b></div>
+    <div class="mk" style="left:90%;top:16px"><b>max 0.90</b></div>
+  </div>
+  <div class="axis"><span>0</span><span>0.50</span><span>0.75</span><span>1.0</span></div>
+  <ul class="capslist"><li>Fallback ranker: 0.30</li><li>Sensor offline: 0.40</li><li>Conflict: 0.55</li><li>Sensor stale: 0.60</li><li>Late or missing data: 0.70</li><li>Never above 0.90</li></ul>
+  <p class="note">So stale or missing data can never show high confidence. One test checks 35 combinations of scenario and disabled role, and none reaches the high band.</p>
+  <h3 style="margin-top:22px">The policy rules</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Rule</th><th>When it fires</th><th>What it does</th></tr></thead><tbody>
+    <tr><td data-l="Rule"><code>report_vs_scada_conflict</code></td><td data-l="When">Complaints spike (≥ 5 raw in 6 h, or a cluster) but meters stay flat and no recent pressure event</td><td data-l="Does">Next step "verify" (verification first), hydraulic confidence × 0.5, confidence cap 0.55, review</td></tr>
+    <tr><td data-l="Rule"><code>degraded_feed</code></td><td data-l="When">That district's pressure sensor is stale or offline, or its metrics are flagged stale</td><td data-l="Does">Only that district: rank frozen at the last good time, cap 0.60 (stale) or 0.40 (offline), review, caveat with timestamps</td></tr>
+    <tr><td data-l="Rule"><code>missing_or_late_data</code></td><td data-l="When">A role is missing, no pressure sensor, estimated values, missing inflow, or data more than a day old</td><td data-l="Does">Cap 0.70, reason listed as a caveat</td></tr>
+    <tr><td data-l="Rule"><code>billing_artifact</code></td><td data-l="When">Billing batch flag and negative apparent loss</td><td data-l="Does">Meter-based evidence excluded, next step DMA review, review; open work orders and impact still count</td></tr>
+    <tr><td data-l="Rule"><code>demand_surge</code></td><td data-l="When">Consumption and inflow both up ≥ 5% with night flow flat</td><td data-l="Does">Not a loss by itself; with a night-flow uplift both causes are reported</td></tr>
+    <tr><td data-l="Rule"><code>role_unavailable</code></td><td data-l="When">A role fails, times out (0.5 s) or is disabled</td><td data-l="Does">Its term is 0, listed as a gap, review</td></tr>
+    <tr><td data-l="Rule"><code>agreement</code></td><td data-l="When">Two independent signals agree and nothing else fired</td><td data-l="Does">Confidence +0.10</td></tr>
+  </tbody></table></div>
+</div></section>
+
+<section class="band alt" id="people"><div class="wrap">
+  <h2>Three users, and a human owns every case</h2>
+  <div class="pair">
+    <div class="say"><span class="lab">Say it</span>Three people use it. The coordinator looks at the ranked list and assigns a crew. The crew lead accepts the job and closes it. The NRW analyst checks signals and can mark an alert as a false positive, giving the reason. Every case always has an owner and a status, and every action is written to an audit trail that can't be edited.</div>
+    <div class="judge"><span class="lab">For the judges</span>
+      <ul><li>No login: a role switch picks Coordinator A, Crew Lead B or Analyst C (synthetic names). The switch is not a security control; it sets the actor recorded in the audit.</li>
+      <li>Assigning an item that needs review requires a written review note. A crew is refused if it is off shift, busy or already at its job limit (<code>CREW-N1</code>: 2 jobs a shift).</li>
+      <li>Analyst actions: <code>validate_signal</code> and <code>mark_false_positive</code> with a reason (billing spike, demand surge, duplicate reports, sensor fault, other). A review never changes the score; people decide.</li>
+      <li>Audit is append-only, kept across baseline resets, and exported as CSV (<code>nrwctl export-audit</code>).</li></ul>
+    </div>
+  </div>
+  <figure class="cycle" style="margin:24px 0 0">
+    <svg viewBox="0 0 900 210" role="img" aria-label="Case lifecycle: open, assigned, in progress, closed; escalate from any open state; escalated cases can be assigned again">
+      <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+      <rect class="c-box" x="10" y="40" width="140" height="50" rx="8"/><text class="c-t" x="80" y="71" text-anchor="middle">open</text>
+      <rect class="c-box" x="250" y="40" width="140" height="50" rx="8"/><text class="c-t" x="320" y="71" text-anchor="middle">assigned</text>
+      <rect class="c-box" x="490" y="40" width="140" height="50" rx="8"/><text class="c-t" x="560" y="71" text-anchor="middle">in progress</text>
+      <rect class="c-box" x="740" y="40" width="140" height="50" rx="8"/><text class="c-t" x="810" y="71" text-anchor="middle">closed</text>
+      <rect class="c-esc" x="370" y="150" width="160" height="50" rx="8"/><text class="c-t" x="450" y="181" text-anchor="middle">escalated</text>
+      <path class="c-a" d="M150 65H246" marker-end="url(#ah2)"/><text class="c-l" x="198" y="32" text-anchor="middle">assign</text><text class="c-l" x="198" y="48" text-anchor="middle">coordinator</text>
+      <path class="c-a" d="M390 65H486" marker-end="url(#ah2)"/><text class="c-l" x="438" y="32" text-anchor="middle">acknowledge</text><text class="c-l" x="438" y="48" text-anchor="middle">crew lead</text>
+      <path class="c-a" d="M630 65H736" marker-end="url(#ah2)"/><text class="c-l" x="683" y="32" text-anchor="middle">close</text><text class="c-l" x="683" y="48" text-anchor="middle">+ resolution code</text>
+      <path class="c-a" d="M80 90V175H366" marker-end="url(#ah2)"/>
+      <path class="c-a" d="M560 90V175H534" marker-end="url(#ah2)"/>
+      <path class="c-a" d="M410 150L345 94" marker-end="url(#ah2)"/>
+      <text class="c-l" x="200" y="168" text-anchor="middle">escalate + reason (any role)</text>
+      <text class="c-l" x="300" y="130" text-anchor="middle">assign again</text>
+      <path class="c-a" d="M530 190H810V94" marker-end="url(#ah2)"/><text class="c-l" x="680" y="182" text-anchor="middle">close</text>
+    </svg>
+    <figcaption class="note">Every arrow is a human action, and every action writes one audit event. A case can also be closed straight from open or assigned. Scenario E closes a work order from a file; that keeps the owner and is audited too.</figcaption>
+  </figure>
+</div></section>
+
+<section class="band" id="data"><div class="wrap">
+  <h2>Data is checked on the way in, history is labelled, and the answer key never reaches the ranking</h2>
+  <div class="pair">
+    <div class="say"><span class="lab">Say it</span>The organisers gave us small, messy sample data on purpose. We clean it, check every row against the official format, and throw out bad rows with a reason. The real data only covers a few days, so we generated 28 days of normal history for each district and labelled every generated row. The data also contains the "right answers" for testing. We drop those the moment data arrives, so the AI can't cheat.</div>
+    <div class="judge"><span class="lab">For the judges</span>
+      <ul><li>All 8 baseline files plus the district map are loaded and checked against the JSON schemas. Original rows are never changed.</li>
+      <li><code>invalid_ingest.csv</code>: all 6 rows rejected and logged by row number, reason code and field. The reasons are missing <code>dma_id</code>, not a number, unknown flag, unknown DMA, invalid timestamp, and negative consumption. The rejected value is never logged.</li>
+      <li>Quirks handled: pipe-separated flags become arrays, literal <code>"null"</code> means missing, language labels are not trusted, missing <code>duplicate_of</code> links are found by text similarity, vague locations such as "Mirpur" go to review instead of a guess.</li>
+      <li>Generated history: 224 rows (8 districts × 28 days), fixed seed, <code>generator_version gen-0.1.0</code>, stored with <code>row_origin = generated</code>. It is deliberately flat: no leaks, surges or billing spikes added.</li>
+      <li><code>ground_truth_tag</code> is dropped at ingest and never stored. A test allows that name in exactly one place in the app, and the AI service rejects any request that contains it. Extra check on 4 Dec: scrambling or deleting every tag gave a byte-identical ranking, while changing one real reading changed it.</li>
+      <li><code>holdout_injection.csv</code> is read only by the offline validation tool, in its own in-memory database, never by the running system.</li></ul>
+    </div>
+  </div>
+  <h3 style="margin-top:26px">Validation (offline, against the tags)</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Check</th><th>Result</th></tr></thead><tbody>
+    <tr><td data-l="Check">Tagged rows: does the Temporal role find the tagged pattern?</td><td data-l="Result">8 of 8 (leak onsets, billing artifacts, heat surges). No false patterns on the 224 generated rows</td></tr>
+    <tr><td data-l="Check">Holdout: injected leak in <code>DMA-BRD-005</code>, clean control <code>DMA-UTT-011</code></td><td data-l="Result">Leak found (night-flow uplift, rank 3, confidence 0.694); control raised nothing</td></tr>
+    <tr><td data-l="Check">Citizen role with the links and district hints hidden</td><td data-l="Result">4 of 5 duplicate links recovered; 12 of 12 districts recovered; 2 Banglish reports labelled "en" correctly detected</td></tr>
+    <tr><td data-l="Check">Role ablation: remove each role's term</td><td data-l="Result">Every role changes the order in at least one state, so none is decorative</td></tr>
+  </tbody></table></div>
+</div></section>
+
+<section class="band alt" id="scenarios"><div class="wrap">
+  <h2>Scenarios A to E: what happens, from the recorded run</h2>
+  <p>Replays are run with <code>nrwctl replay a|b|c|d|e</code>. B and C are the two the judges choose from. They also work together on one baseline, in either order, with identical results.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Scenario</th><th>Situation</th><th>What the platform does</th><th>Recorded result</th></tr></thead><tbody>
+    <tr><td data-l="Scenario"><b>B</b> report flood <span class="tag">judge pick</span></td><td data-l="Situation">10 complaints in 18 minutes about <code>DMA-DHN-003</code>, mostly social media, mixed Bangla and English, but meters stay flat</td><td data-l="Does">Removes duplicates across languages, sees complaints vs flat meters as a conflict, recommends verification first, lowers confidence</td><td data-l="Result">9 supply complaints become 3 distinct (4 explicit + 2 found duplicates). Conflict fired, confidence 0.55, next step verify, needs review. Rank only moves #4 → #3</td></tr>
+    <tr><td data-l="Scenario"><b>C</b> stale pressure <span class="tag">judge pick</span></td><td data-l="Situation">Pressure sensor of <code>GUL-014</code> goes stale, <code>MDP-007</code> goes offline, <code>DHN-003</code> stays live</td><td data-l="Does">Degraded mode for those two districts only, freezes their rank, keeps the last real readings with their original times</td><td data-l="Result">GUL-014 confidence 0.60, rank frozen 14:32 UTC; MDP-007 0.40, frozen 10:05 UTC; DHN-003 untouched (0.797). Bangla alert says the data is 208 minutes late</td></tr>
+    <tr><td data-l="Scenario"><b>A</b> billing spike</td><td data-l="Situation"><code>DMA-JTR-002</code>: metered 612 kL is above inflow 462 kL, so apparent loss is −150</td><td data-l="Does">Calls it a billing artifact, not a leak; still counts the open work order and the nearby hospital</td><td data-l="Result">Pattern billing artifact, next step DMA review, confidence 0.567, needs review, rank stays #3</td></tr>
+    <tr><td data-l="Scenario"><b>D</b> combined stress</td><td data-l="Situation">Heat demand and a real leak in <code>DMA-MDP-007</code> at once</td><td data-l="Does">Reports both causes side by side</td><td data-l="Result">Night-flow uplift + demand surge, rank #1, confidence 0.803</td></tr>
+    <tr><td data-l="Scenario"><b>E</b> case closure</td><td data-l="Situation">Work order <code>WO-8831</code> closed in the field; metrics return to normal</td><td data-l="Does">Merges the update by ID, keeps the owner, records closure time, code and notes, re-ranks</td><td data-l="Result">Case closed in the audit with owner <code>crew_lead_night</code> kept; GUL-014 drops from 70.7 to 24.1 points and MDP-007 becomes #1</td></tr>
+  </tbody></table></div>
+  <div class="pair" style="margin-top:22px">
+    <div class="say"><span class="lab">Say it</span>For the report flood, the system does not panic. Ten loud posts are really three complaints, and the meters say nothing changed, so it says "go and check first" and lowers its confidence. For the sensor outage, it only becomes careful about the two districts with bad sensors, freezes their place in the list, and tells you exactly how old the data is.</div>
+    <div class="judge"><span class="lab">The Bangla alert from the recorded run (Scenario C)</span>
+      <p class="bn" lang="bn">DMA-GUL-014 এলাকায় রাতে পানির প্রবাহ স্বাভাবিকের চেয়ে ১৮% বেশি। পানির চাপ মাপার সেন্সর থেকে তথ্য আসতে ২০৮ মিনিট দেরি হচ্ছে। তাই এই মূল্যায়নের ওপর আস্থা মাঝারি। পরবর্তী নিরাপদ পদক্ষেপ হলো শব্দ শনাক্তকারী যন্ত্র দিয়ে পাইপে লিক আছে কি না যাচাই করতে মাঠে দল পাঠানো।</p>
+      <p class="note">In English: night flow in DMA-GUL-014 is 18% above normal. Pressure data is 208 minutes late, so confidence is medium. The safe next step is to send a field team with an acoustic detector to check for a leak. Every number in it comes from the stored record.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="resilience"><div class="wrap">
+  <h2>When something breaks, the platform says so and gets more careful</h2>
+  <div class="pair">
+    <div class="say"><span class="lab">Say it</span>We tested what happens when things fail. If the AI service stops, a simple rule-based ranker takes over within seconds. Everything is marked "needs human review" and a banner explains why. When the service comes back, normal ranking returns by itself. Bad files are rejected with reasons, and one bad district never affects the others.</div>
+    <div class="judge"><span class="lab">For the judges</span>
+      <div class="scroll"><table class="stack"><thead><tr><th>Failure</th><th>Behaviour</th><th>Recorded</th></tr></thead><tbody>
+        <tr><td data-l="Failure">Model service down</td><td data-l="Behaviour">Fallback ranker (rules only), confidence 0.30, all items need review, banner</td><td data-l="Recorded">Fallback in 7 s after <code>docker compose stop intelligence</code>; fusion back 10 s after start</td></tr>
+        <tr><td data-l="Failure">One role down</td><td data-l="Behaviour">Other three fused, gap shown, confidence ≤ 0.70</td><td data-l="Recorded">Live with <code>DISABLED_ROLES=citizen</code>; restored 9 s after restart</td></tr>
+        <tr><td data-l="Failure">Stale or offline feed</td><td data-l="Behaviour">Per-district degraded mode and rank freeze</td><td data-l="Recorded">Scenario C above</td></tr>
+        <tr><td data-l="Failure">Invalid ingest</td><td data-l="Behaviour">Rejected and logged, ranking untouched</td><td data-l="Recorded">6 of 6 rows rejected</td></tr>
+        <tr><td data-l="Failure">Database write error</td><td data-l="Behaviour">Retry 3 times, then read-only mode serving the last snapshot</td><td data-l="Recorded">Automated test</td></tr>
+        <tr><td data-l="Failure">Low confidence</td><td data-l="Behaviour">Human review, no automatic dispatch anywhere</td><td data-l="Recorded">By design, tested</td></tr>
+      </tbody></table></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt" id="deploy"><div class="wrap pair">
+  <div><h2>One command to run it, and it stays fast under load</h2>
+    <div class="say"><span class="lab">Say it</span>Anyone can start the whole system with one Docker command. We can see its health, logs and metrics while it runs. We load-tested the main screen's data feed with up to 50 simulated users: every request succeeded, and almost all came back in about 15 thousandths of a second.</div>
+    <div class="judge" style="margin-top:16px"><span class="lab">For the judges</span>
+      <ul><li>Two services from one image: <code>api</code> (ingest, fusion, cases, UI, JSON API) and <code>intelligence</code> (four stateless roles). One SQLite file on a volume; Data_Pack mounted read-only.</li>
+      <li>Every fusion decision, case transition, ingest batch, freeze, fallback and health change is a JSON log event; fusion decisions carry the policy and model versions, which <code>/api/v1/version</code> also reports. <code>/metrics</code> uses the Prometheus format. Phone numbers and free text are kept out of logs (tested on every route).</li>
+      <li>Locust, <code>GET /api/v1/queue</code>, 60 s per step, 0.5–1.5 s think time, Apple M2. Raw output in <code>ops/evidence/loadtest/</code>.</li></ul>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Latency per step (ms), 0 errors in every step</h3>
+    <div class="lt">
+      <span class="hd">10 users · 595 requests · 9.9 per second</span>
+      <span>p50</span><div class="bar" style="width:18%"></div><span class="v">7.5 ms</span>
+      <span>p95</span><div class="bar" style="width:31%"></div><span class="v">12.5 ms</span>
+      <span>p99</span><div class="bar p99" style="width:52%"></div><span class="v">20.8 ms</span>
+      <span class="hd">25 users · 1,457 requests · 24.3 per second</span>
+      <span>p50</span><div class="bar" style="width:20%"></div><span class="v">8.2 ms</span>
+      <span>p95</span><div class="bar" style="width:38%"></div><span class="v">15.2 ms</span>
+      <span>p99</span><div class="bar p99" style="width:96%"></div><span class="v">38.4 ms</span>
+      <span class="hd">50 users · 2,988 requests · 49.8 per second</span>
+      <span>p50</span><div class="bar" style="width:13%"></div><span class="v">5.2 ms</span>
+      <span>p95</span><div class="bar" style="width:35%"></div><span class="v">13.9 ms</span>
+      <span>p99</span><div class="bar p99" style="width:85%"></div><span class="v">33.8 ms</span>
+    </div>
+    <p class="note" style="margin-top:12px">Bars are scaled to 40 ms. Throughput rises with users because each user waits 0.5–1.5 s between requests; the server is not the limit.</p>
+  </div>
+</div></section>
+
+<section class="band" id="safety"><div class="wrap pair">
+  <div><h2>Safety rules are built into the code, not just promised</h2>
+    <div class="say"><span class="lab">Say it</span>This system never accuses anyone of theft, never touches bills or valves, and never sends a crew by itself. It uses careful words such as "suspected loss" and "needs verification". It works only with made-up data, and it keeps personal details out of its logs.</div>
+  </div>
+  <div class="judge"><span class="lab">For the judges</span>
+    <ul><li>No billing, valve or punitive actions exist in the code. Next steps are verify, acoustic survey or DMA review only.</li>
+    <li>A wording test fails the build if generated text contains words such as "theft", "fraud", "illegal" or "confirmed leak". Human field notes are quoted as human text.</li>
+    <li>The work-order type <code>illegal_connection_review</code> is shown as a neutral "connection review – needs verification" label.</li>
+    <li>No LLM: explanations are templates bound to stored fields, so nothing can be invented (decision record 0009).</li>
+    <li>Synthetic identities only; free text and phone numbers are kept out of logs; no secrets in the repo (gitleaks scan clean).</li>
+    <li>Timestamps are stored in UTC and shown in both UTC and Bangladesh time (UTC+6).</li></ul>
+  </div>
+</div></section>
+
+<section class="band alt" id="method"><div class="wrap">
+  <h2>How we built it: design first, then small tested steps, then evidence from real runs</h2>
+  <div class="pair">
+    <div class="say"><span class="lab">Say it</span>Before writing code, we turned every rule in the problem statement into a numbered requirement and designed the system on paper. Then we built it in ten small steps and tested each one before moving on. At the end we ran the whole demo on a fresh system, recorded every output, and wrote only real results into the documents.</div>
+    <div class="judge"><span class="lab">For the judges</span>
+      <ul><li>Requirements: every rule in the PDF got a stable ID (for example AI-05, SCN-C3), compiled in <code>CLAUDE.md</code>. 204 IDs are traced to tests, evidence or documents in <code>doc/15-requirements-traceability.md</code>, which a script regenerates.</li>
+      <li>Design: 16 documents and 15 decision records (SQLite, server-rendered UI, no LLM, fixed weights, ground-truth dropped at ingest, and more).</li>
+      <li>Build: 10 milestones (contracts → ingest → roles → fusion → cases and API → UI → scenario tests → observability and load test → evidence). Each was committed only when its tests passed.</li>
+      <li>Tests: 243 automated tests, including one acceptance test per scenario check, B and C in both orders, the PII test and the no-high-confidence-when-stale test.</li>
+      <li>Evidence: <code>ops/evidence/capture.sh</code> replayed the demo on a clean volume and saved raw outputs. Running the real stack before that found one defect the tests had missed (the model-service probe stopped after its first status change); it was fixed with a new test.</li></ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="demo"><div class="wrap">
+  <h2>The live demo, step by step</h2>
+  <div class="pair">
+    <ol class="steps">
+      <li><div><h3>Start and show health</h3>
+        <div class="cmd"><code>docker compose up --build -d</code><button class="copy" data-c="docker compose up --build -d">Copy</button></div>
+        <div class="cmd"><code>curl http://127.0.0.1:8000/health</code><button class="copy" data-c="curl http://127.0.0.1:8000/health">Copy</button></div>
+        <p>Say: "Both services are up and the model service reports all four roles as OK."</p></div></li>
+      <li><div><h3>Reset and show the queue</h3>
+        <div class="cmd"><code>docker compose exec api nrwctl reset-baseline</code><button class="copy" data-c="docker compose exec api nrwctl reset-baseline">Copy</button></div>
+        <p>Open <code>http://127.0.0.1:8000/</code>. Say: "GUL-014 is first: night flow up, a pressure event, and a work order open 13 days. Each bar shows how much each AI role contributed." Open its evidence card.</p></div></li>
+      <li><div><h3>The judge picks B or C</h3>
+        <div class="cmd"><code>docker compose exec api nrwctl replay b</code><button class="copy" data-c="docker compose exec api nrwctl replay b">Copy</button></div>
+        <p>B: open DHN-003. Show the duplicate groups, the conflict rule in the fusion trace, "verify" and "needs human review".</p>
+        <div class="cmd"><code>docker compose exec api nrwctl replay c</code><button class="copy" data-c="docker compose exec api nrwctl replay c">Copy</button></div>
+        <p>C: show "rank frozen" on GUL-014 and MDP-007, DHN-003 untouched, and the Bangla alert. Then show the freeze ending:</p>
+        <div class="cmd"><code>docker compose exec api nrwctl replay c-restore</code><button class="copy" data-c="docker compose exec api nrwctl replay c-restore">Copy</button></div></div></li>
+      <li><div><h3>Case flow</h3>
+        <p>Switch role to Coordinator, assign <code>CASE-WO-8831</code> to <code>CREW-N1</code> with a review note. Switch to Crew Lead and acknowledge. Show the case page: sent to, owner, next step, status and the audit timeline.</p></div></li>
+      <li><div><h3>Break it on purpose</h3>
+        <div class="cmd"><code>docker compose stop intelligence</code><button class="copy" data-c="docker compose stop intelligence">Copy</button></div>
+        <p>Within seconds the banner appears and everything needs review. Then:</p>
+        <div class="cmd"><code>docker compose start intelligence</code><button class="copy" data-c="docker compose start intelligence">Copy</button></div></div></li>
+      <li><div><h3>Bad data is refused</h3>
+        <div class="cmd"><code>docker compose exec api nrwctl ingest dma_metrics /data_pack/samples/invalid_ingest.csv</code><button class="copy" data-c="docker compose exec api nrwctl ingest dma_metrics /data_pack/samples/invalid_ingest.csv">Copy</button></div>
+        <p>Show the ingest page: 6 rows rejected, each with its reason. Finish on the architecture diagram and the load-test table.</p></div></li>
+    </ol>
+    <div>
+      <div class="say"><span class="lab">If the judges ask for B and C together</span>Run <code>replay b</code> then <code>replay c</code> without a reset. The result is identical to running C first and then B. That was checked in the recorded run and by a test.</div>
+      <div class="card" style="margin-top:16px"><h3>Before you present</h3>
+        <ul class="check">
+          <li>Docker Desktop is running and port 8000 is free</li>
+          <li>Run the demo once end to end on the presenting laptop</li>
+          <li>Have this page and <code>ops/evidence/loadtest/steps.md</code> open in tabs</li>
+          <li>Know where the scenario commands are (this section)</li>
+          <li>If the network is slow, the stack needs no internet after the image is built</li>
+        </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt" id="qa"><div class="wrap">
+  <h2>Questions judges may ask, with short answers</h2>
+  <dl class="qa">
+    <dt>Isn't this just thresholds with colours?</dt><dd>No. Each district is measured against its own 28-day baseline, with a CUSUM drift test, text deduplication with TF-IDF, and a multi-criteria impact score. Every colour comes from a fusion value, and removing any role changes the ranking.</dd>
+    <dt>How do you know all four roles matter?</dt><dd>The offline ablation removes each role's term in turn. Every role changes the order in at least one state. Results are in <code>ops/evidence/validation/</code>.</dd>
+    <dt>How did you choose the weights?</dt><dd>Hand-set and transparent, in one versioned policy file that was fixed before validation. They match the Data_Pack's tags (8 of 8), but they are not validated against real field data, and we say so.</dd>
+    <dt>Could the model be cheating with the ground-truth tags?</dt><dd>No. The tag is dropped at ingest and never stored, the AI service rejects it, and scrambling every tag produced an identical ranking.</dd>
+    <dt>What happens with a viral post or a flood of complaints?</dt><dd>Duplicates are merged across Bangla and English. Complaints carry only 15% of the score, and complaints against flat meters trigger a conflict: verify first, confidence capped at 0.55.</dd>
+    <dt>What if the pressure sensor stops updating?</dt><dd>Only that district goes into degraded mode. Its rank is frozen at the last good time, confidence is capped at 0.60 or 0.40, it needs review, and the card shows how old the data is.</dd>
+    <dt>Why no LLM?</dt><dd>An LLM can invent readings. Templates filled from stored values cannot, and they run on CPU with no internet.</dd>
+    <dt>Why SQLite and not PostgreSQL?</dt><dd>For a 7-hour build: one file, no password, no extra container. The tables are plain SQL, so moving to PostgreSQL later is straightforward. A database failure switches to read-only mode.</dd>
+    <dt>Can it dispatch a crew by itself?</dt><dd>No. No code path assigns or closes a case automatically. Assigning an uncertain item even requires a written review note.</dd>
+    <dt>Why are score and confidence separate?</dt><dd>They answer different questions: where to look first, and how sure we are. A high-impact district with stale data should stay high on the list but be clearly marked as uncertain.</dd>
+    <dt>How does it handle crew limits?</dt><dd>Only <code>CREW-N1</code> is free tonight, with 2 slots. The crew plan gives slots down the ranked list, matching the crew type to the next step. Everything below shows "no crew this shift". It is advice, never an assignment.</dd>
+    <dt>Is it reproducible?</dt><dd>Yes: <code>docker compose up --build</code>, then <code>nrwctl reset-baseline</code>. Replays are idempotent, and the same data always gives the same order.</dd>
+  </dl>
+</div></section>
+
+<section class="band" id="limits"><div class="wrap pair">
+  <div><h2>What we are honest about</h2>
+    <div class="say"><span class="lab">Say it</span>It is a prototype on synthetic data. The weights are sensible starting values, not tuned on real field results, and only three districts have pressure sensors. We designed it to admit these gaps instead of hiding them.</div>
+  </div>
+  <div class="judge"><span class="lab">For the judges</span>
+    <ul><li>Synthetic data only; the generated history is flat by design, so real seasonality is not modelled.</li>
+    <li>Weights and thresholds are initial values (<code>policy-0.1.0</code>), checked only against the Data_Pack tags.</li>
+    <li>Only 3 of 8 districts have a pressure sensor, so the other 5 can reach at most medium confidence.</li>
+    <li>Known false positives, documented: billing spikes, heat demand surges, duplicated or viral reports, stale sensors. The analyst can mark each one in the app.</li>
+    <li>The Bangla alert is a template; a native speaker should review its wording.</li>
+    <li>No login (role switch only), one API process on SQLite, no CI workflow.</li>
+    <li>Not yet launched on a second clean machine.</li></ul>
+  </div>
+</div></section>
+
+<section class="band alt" id="words"><div class="wrap">
+  <h2>Words to know</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>Word</th><th>Plain meaning</th></tr></thead><tbody>
+    <tr><td data-l="Word">NRW</td><td data-l="Meaning">Non-revenue water: water that is lost before anyone is billed for it (leaks, meter errors)</td></tr>
+    <tr><td data-l="Word">DMA</td><td data-l="Meaning">District metering area: a zone of the network with metered inflow. The data has 8</td></tr>
+    <tr><td data-l="Word">Night flow</td><td data-l="Meaning">The lowest flow overnight. Few people use water at night, so a rise often means a leak</td></tr>
+    <tr><td data-l="Word">Apparent loss</td><td data-l="Meaning">Inflow minus metered consumption. It widens when a leak starts</td></tr>
+    <tr><td data-l="Word">SCADA</td><td data-l="Meaning">The utility's sensor and control system (pressure, flow)</td></tr>
+    <tr><td data-l="Word">Fusion</td><td data-l="Meaning">Combining the four roles' outputs into one score, confidence and review decision</td></tr>
+    <tr><td data-l="Word">Confidence</td><td data-l="Meaning">How sure the system is, from 0 to 0.90. High is 0.75 and above</td></tr>
+    <tr><td data-l="Word">Needs human review</td><td data-l="Meaning">The <code>review_required</code> flag: a person must confirm before anything is assigned</td></tr>
+    <tr><td data-l="Word">Rank freeze</td><td data-l="Meaning">When a district's sensor data goes stale, its score is held at the last good time instead of guessing</td></tr>
+    <tr><td data-l="Word">Fallback ranker</td><td data-l="Meaning">A simple rules-only ranking used when the AI service is down</td></tr>
+    <tr><td data-l="Word">CUSUM</td><td data-l="Meaning">A statistical test that adds up small daily increases to spot a slow, steady drift</td></tr>
+    <tr><td data-l="Word">TF-IDF</td><td data-l="Meaning">A text-similarity method; we use it on character pieces, so it works across Bangla, English and Banglish spellings</td></tr>
+    <tr><td data-l="Word">p95 latency</td><td data-l="Meaning">95% of requests were answered faster than this time</td></tr>
+    <tr><td data-l="Word">Ablation</td><td data-l="Meaning">Removing one part to see whether the result changes, which proves that part matters</td></tr>
+  </tbody></table></div>
+</div></section>
+
+<footer><div class="wrap">Source: branch <code>siam</code> of NSU_NURO_Final, the design documents in <code>doc/</code>, the policy file <code>config/policy-0.1.0.yaml</code>, and the recorded run of 4 December 2026 in <code>ops/evidence/</code>. All data is synthetic, from the NeuraHack 2026 Data_Pack.</div></footer>
+
+<script>
+{
+  for (const b of document.querySelectorAll('button.copy')) {
+    b.addEventListener('click', async () => {
+      const t = b.dataset.c || '';
+      try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; }
+      catch (e) { b.textContent = 'Select and copy'; }
+      setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+    });
+  }
+  new MutationObserver(() => {
+    for (const c of document.querySelectorAll('.stack td:not([data-l])')) {
+      let i = 0, p = c; while ((p = p.previousElementSibling)) i += p.colSpan;
+      c.dataset.l = c.closest('table').rows[0].cells[i]?.textContent || '';
+    }
+  }).observe(document, { childList: true, subtree: true });
+}
+</script>
+</body>
+</html>

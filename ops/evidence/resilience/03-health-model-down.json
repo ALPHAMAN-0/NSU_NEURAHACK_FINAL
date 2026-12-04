@@ -1,0 +1,32 @@
+{
+    "status": "degraded",
+    "reasons": [
+        "fallback_ranker:transport_error",
+        "model_service_down"
+    ],
+    "components": {
+        "datastore": {
+            "status": "ok"
+        },
+        "model_service": {
+            "status": "down",
+            "roles": {
+                "temporal": "unavailable",
+                "hydraulic": "unavailable",
+                "citizen": "unavailable",
+                "impact": "unavailable"
+            }
+        },
+        "last_ingest_batch": {
+            "batch_id": "BATCH-a5739da76c86",
+            "status": "complete",
+            "entity": "pressure_feed_status",
+            "finished_at": "2026-12-04T08:44:19Z"
+        }
+    },
+    "ranker": "fallback",
+    "ranker_reason": "transport_error",
+    "as_of": "2025-12-01T18:00:00Z",
+    "snapshot_computed_at": "2026-12-04T08:44:26Z",
+    "snapshot_id": "SNAP-5-00006"
+}

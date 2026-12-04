@@ -1,0 +1,183 @@
+# HELP nrw_http_requests_total HTTP requests
+# TYPE nrw_http_requests_total counter
+nrw_http_requests_total{method="GET",route="/health",status="200"} 3.0
+nrw_http_requests_total{method="POST",route="/v1/score",status="200"} 10.0
+# HELP nrw_http_requests_created HTTP requests
+# TYPE nrw_http_requests_created gauge
+nrw_http_requests_created{method="GET",route="/health",status="200"} 1.7963738919549387e+09
+nrw_http_requests_created{method="POST",route="/v1/score",status="200"} 1.7963738969978342e+09
+# HELP nrw_http_request_seconds HTTP request latency
+# TYPE nrw_http_request_seconds histogram
+nrw_http_request_seconds_bucket{le="0.005",method="GET",route="/health"} 3.0
+nrw_http_request_seconds_bucket{le="0.01",method="GET",route="/health"} 3.0
+nrw_http_request_seconds_bucket{le="0.025",method="GET",route="/health"} 3.0
+nrw_http_request_seconds_bucket{le="0.05",method="GET",route="/health"} 3.0
+nrw_http_request_seconds_bucket{le="0.1",method="GET",route="/health"} 3.0
+nrw_http_request_seconds_bucket{le="0.25",method="GET",route="/health"} 3.0
+nrw_http_request_seconds_bucket{le="0.5",method="GET",route="/health"} 3.0
+nrw_http_request_seconds_bucket{le="1.0",method="GET",route="/health"} 3.0
+nrw_http_request_seconds_bucket{le="2.5",method="GET",route="/health"} 3.0
+nrw_http_request_seconds_bucket{le="5.0",method="GET",route="/health"} 3.0
+nrw_http_request_seconds_bucket{le="+Inf",method="GET",route="/health"} 3.0
+nrw_http_request_seconds_count{method="GET",route="/health"} 3.0
+nrw_http_request_seconds_sum{method="GET",route="/health"} 0.0020563339994623675
+nrw_http_request_seconds_bucket{le="0.005",method="POST",route="/v1/score"} 1.0
+nrw_http_request_seconds_bucket{le="0.01",method="POST",route="/v1/score"} 8.0
+nrw_http_request_seconds_bucket{le="0.025",method="POST",route="/v1/score"} 9.0
+nrw_http_request_seconds_bucket{le="0.05",method="POST",route="/v1/score"} 10.0
+nrw_http_request_seconds_bucket{le="0.1",method="POST",route="/v1/score"} 10.0
+nrw_http_request_seconds_bucket{le="0.25",method="POST",route="/v1/score"} 10.0
+nrw_http_request_seconds_bucket{le="0.5",method="POST",route="/v1/score"} 10.0
+nrw_http_request_seconds_bucket{le="1.0",method="POST",route="/v1/score"} 10.0
+nrw_http_request_seconds_bucket{le="2.5",method="POST",route="/v1/score"} 10.0
+nrw_http_request_seconds_bucket{le="5.0",method="POST",route="/v1/score"} 10.0
+nrw_http_request_seconds_bucket{le="+Inf",method="POST",route="/v1/score"} 10.0
+nrw_http_request_seconds_count{method="POST",route="/v1/score"} 10.0
+nrw_http_request_seconds_sum{method="POST",route="/v1/score"} 0.07986891600103263
+# HELP nrw_http_request_seconds_created HTTP request latency
+# TYPE nrw_http_request_seconds_created gauge
+nrw_http_request_seconds_created{method="GET",route="/health"} 1.796373891954967e+09
+nrw_http_request_seconds_created{method="POST",route="/v1/score"} 1.7963738969978426e+09
+# HELP nrw_ingest_rows_total Ingested items by result
+# TYPE nrw_ingest_rows_total counter
+# HELP nrw_ingest_rejections_total Rejected items by reason
+# TYPE nrw_ingest_rejections_total counter
+# HELP nrw_recomputes_total Recomputes by ranker and reason
+# TYPE nrw_recomputes_total counter
+# HELP nrw_recompute_seconds Recompute duration
+# TYPE nrw_recompute_seconds histogram
+nrw_recompute_seconds_bucket{le="0.005"} 0.0
+nrw_recompute_seconds_bucket{le="0.01"} 0.0
+nrw_recompute_seconds_bucket{le="0.025"} 0.0
+nrw_recompute_seconds_bucket{le="0.05"} 0.0
+nrw_recompute_seconds_bucket{le="0.075"} 0.0
+nrw_recompute_seconds_bucket{le="0.1"} 0.0
+nrw_recompute_seconds_bucket{le="0.25"} 0.0
+nrw_recompute_seconds_bucket{le="0.5"} 0.0
+nrw_recompute_seconds_bucket{le="0.75"} 0.0
+nrw_recompute_seconds_bucket{le="1.0"} 0.0
+nrw_recompute_seconds_bucket{le="2.5"} 0.0
+nrw_recompute_seconds_bucket{le="5.0"} 0.0
+nrw_recompute_seconds_bucket{le="7.5"} 0.0
+nrw_recompute_seconds_bucket{le="10.0"} 0.0
+nrw_recompute_seconds_bucket{le="+Inf"} 0.0
+nrw_recompute_seconds_count 0.0
+nrw_recompute_seconds_sum 0.0
+# HELP nrw_recompute_seconds_created Recompute duration
+# TYPE nrw_recompute_seconds_created gauge
+nrw_recompute_seconds_created 1.7963738891893947e+09
+# HELP nrw_recompute_failures_total Recomputes that failed
+# TYPE nrw_recompute_failures_total counter
+nrw_recompute_failures_total 0.0
+# HELP nrw_recompute_failures_created Recomputes that failed
+# TYPE nrw_recompute_failures_created gauge
+nrw_recompute_failures_created 1.7963738891894195e+09
+# HELP nrw_snapshot_age_seconds Age of the served snapshot (wall clock)
+# TYPE nrw_snapshot_age_seconds gauge
+nrw_snapshot_age_seconds 0.0
+# HELP nrw_role_available 1 when a role is available
+# TYPE nrw_role_available gauge
+nrw_role_available{role="temporal"} 1.0
+nrw_role_available{role="hydraulic"} 1.0
+nrw_role_available{role="citizen"} 1.0
+nrw_role_available{role="impact"} 1.0
+# HELP nrw_role_seconds Role run time per scoring call
+# TYPE nrw_role_seconds histogram
+nrw_role_seconds_bucket{le="0.005",role="temporal"} 9.0
+nrw_role_seconds_bucket{le="0.01",role="temporal"} 10.0
+nrw_role_seconds_bucket{le="0.025",role="temporal"} 10.0
+nrw_role_seconds_bucket{le="0.05",role="temporal"} 10.0
+nrw_role_seconds_bucket{le="0.075",role="temporal"} 10.0
+nrw_role_seconds_bucket{le="0.1",role="temporal"} 10.0
+nrw_role_seconds_bucket{le="0.25",role="temporal"} 10.0
+nrw_role_seconds_bucket{le="0.5",role="temporal"} 10.0
+nrw_role_seconds_bucket{le="0.75",role="temporal"} 10.0
+nrw_role_seconds_bucket{le="1.0",role="temporal"} 10.0
+nrw_role_seconds_bucket{le="2.5",role="temporal"} 10.0
+nrw_role_seconds_bucket{le="5.0",role="temporal"} 10.0
+nrw_role_seconds_bucket{le="7.5",role="temporal"} 10.0
+nrw_role_seconds_bucket{le="10.0",role="temporal"} 10.0
+nrw_role_seconds_bucket{le="+Inf",role="temporal"} 10.0
+nrw_role_seconds_count{role="temporal"} 10.0
+nrw_role_seconds_sum{role="temporal"} 0.01840675100174849
+nrw_role_seconds_bucket{le="0.005",role="hydraulic"} 10.0
+nrw_role_seconds_bucket{le="0.01",role="hydraulic"} 10.0
+nrw_role_seconds_bucket{le="0.025",role="hydraulic"} 10.0
+nrw_role_seconds_bucket{le="0.05",role="hydraulic"} 10.0
+nrw_role_seconds_bucket{le="0.075",role="hydraulic"} 10.0
+nrw_role_seconds_bucket{le="0.1",role="hydraulic"} 10.0
+nrw_role_seconds_bucket{le="0.25",role="hydraulic"} 10.0
+nrw_role_seconds_bucket{le="0.5",role="hydraulic"} 10.0
+nrw_role_seconds_bucket{le="0.75",role="hydraulic"} 10.0
+nrw_role_seconds_bucket{le="1.0",role="hydraulic"} 10.0
+nrw_role_seconds_bucket{le="2.5",role="hydraulic"} 10.0
+nrw_role_seconds_bucket{le="5.0",role="hydraulic"} 10.0
+nrw_role_seconds_bucket{le="7.5",role="hydraulic"} 10.0
+nrw_role_seconds_bucket{le="10.0",role="hydraulic"} 10.0
+nrw_role_seconds_bucket{le="+Inf",role="hydraulic"} 10.0
+nrw_role_seconds_count{role="hydraulic"} 10.0
+nrw_role_seconds_sum{role="hydraulic"} 0.010824000001775858
+nrw_role_seconds_bucket{le="0.005",role="citizen"} 10.0
+nrw_role_seconds_bucket{le="0.01",role="citizen"} 10.0
+nrw_role_seconds_bucket{le="0.025",role="citizen"} 10.0
+nrw_role_seconds_bucket{le="0.05",role="citizen"} 10.0
+nrw_role_seconds_bucket{le="0.075",role="citizen"} 10.0
+nrw_role_seconds_bucket{le="0.1",role="citizen"} 10.0
+nrw_role_seconds_bucket{le="0.25",role="citizen"} 10.0
+nrw_role_seconds_bucket{le="0.5",role="citizen"} 10.0
+nrw_role_seconds_bucket{le="0.75",role="citizen"} 10.0
+nrw_role_seconds_bucket{le="1.0",role="citizen"} 10.0
+nrw_role_seconds_bucket{le="2.5",role="citizen"} 10.0
+nrw_role_seconds_bucket{le="5.0",role="citizen"} 10.0
+nrw_role_seconds_bucket{le="7.5",role="citizen"} 10.0
+nrw_role_seconds_bucket{le="10.0",role="citizen"} 10.0
+nrw_role_seconds_bucket{le="+Inf",role="citizen"} 10.0
+nrw_role_seconds_count{role="citizen"} 10.0
+nrw_role_seconds_sum{role="citizen"} 0.015772791000017605
+nrw_role_seconds_bucket{le="0.005",role="impact"} 10.0
+nrw_role_seconds_bucket{le="0.01",role="impact"} 10.0
+nrw_role_seconds_bucket{le="0.025",role="impact"} 10.0
+nrw_role_seconds_bucket{le="0.05",role="impact"} 10.0
+nrw_role_seconds_bucket{le="0.075",role="impact"} 10.0
+nrw_role_seconds_bucket{le="0.1",role="impact"} 10.0
+nrw_role_seconds_bucket{le="0.25",role="impact"} 10.0
+nrw_role_seconds_bucket{le="0.5",role="impact"} 10.0
+nrw_role_seconds_bucket{le="0.75",role="impact"} 10.0
+nrw_role_seconds_bucket{le="1.0",role="impact"} 10.0
+nrw_role_seconds_bucket{le="2.5",role="impact"} 10.0
+nrw_role_seconds_bucket{le="5.0",role="impact"} 10.0
+nrw_role_seconds_bucket{le="7.5",role="impact"} 10.0
+nrw_role_seconds_bucket{le="10.0",role="impact"} 10.0
+nrw_role_seconds_bucket{le="+Inf",role="impact"} 10.0
+nrw_role_seconds_count{role="impact"} 10.0
+nrw_role_seconds_sum{role="impact"} 0.0010532500009503565
+# HELP nrw_role_seconds_created Role run time per scoring call
+# TYPE nrw_role_seconds_created gauge
+nrw_role_seconds_created{role="temporal"} 1.7963738969908874e+09
+nrw_role_seconds_created{role="hydraulic"} 1.7963738969922864e+09
+nrw_role_seconds_created{role="citizen"} 1.7963738969969306e+09
+nrw_role_seconds_created{role="impact"} 1.7963738969970875e+09
+# HELP nrw_model_service_up 1 when the model-service probe says up
+# TYPE nrw_model_service_up gauge
+nrw_model_service_up 0.0
+# HELP nrw_fallback_active 1 when the served snapshot uses the fallback ranker
+# TYPE nrw_fallback_active gauge
+nrw_fallback_active 0.0
+# HELP nrw_degraded_dmas DMAs in degraded mode in the served snapshot
+# TYPE nrw_degraded_dmas gauge
+nrw_degraded_dmas 0.0
+# HELP nrw_review_required_items Items with review_required in the served snapshot
+# TYPE nrw_review_required_items gauge
+nrw_review_required_items 0.0
+# HELP nrw_case_transitions_total Case transitions by action
+# TYPE nrw_case_transitions_total counter
+# HELP nrw_datastore_read_only 1 when the datastore is in read-only mode
+# TYPE nrw_datastore_read_only gauge
+nrw_datastore_read_only 0.0
+# HELP nrw_probe_changes_total Model-service probe result changes
+# TYPE nrw_probe_changes_total counter
+nrw_probe_changes_total 0.0
+# HELP nrw_probe_changes_created Model-service probe result changes
+# TYPE nrw_probe_changes_created gauge
+nrw_probe_changes_created 1.7963738891894584e+09
+

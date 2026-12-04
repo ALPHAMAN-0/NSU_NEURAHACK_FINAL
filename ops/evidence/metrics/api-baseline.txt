@@ -1,0 +1,184 @@
+# HELP nrw_http_requests_total HTTP requests
+# TYPE nrw_http_requests_total counter
+nrw_http_requests_total{method="GET",route="/health",status="200"} 12.0
+nrw_http_requests_total{method="GET",route="/api/v1/queue",status="200"} 11.0
+nrw_http_requests_total{method="GET",route="/api/v1/version",status="200"} 1.0
+# HELP nrw_http_requests_created HTTP requests
+# TYPE nrw_http_requests_created gauge
+nrw_http_requests_created{method="GET",route="/health",status="200"} 1.796373842151871e+09
+nrw_http_requests_created{method="GET",route="/api/v1/queue",status="200"} 1.7963738421551e+09
+nrw_http_requests_created{method="GET",route="/api/v1/version",status="200"} 1.7963738526157503e+09
+# HELP nrw_http_request_seconds HTTP request latency
+# TYPE nrw_http_request_seconds histogram
+nrw_http_request_seconds_bucket{le="0.005",method="GET",route="/health"} 12.0
+nrw_http_request_seconds_bucket{le="0.01",method="GET",route="/health"} 12.0
+nrw_http_request_seconds_bucket{le="0.025",method="GET",route="/health"} 12.0
+nrw_http_request_seconds_bucket{le="0.05",method="GET",route="/health"} 12.0
+nrw_http_request_seconds_bucket{le="0.1",method="GET",route="/health"} 12.0
+nrw_http_request_seconds_bucket{le="0.25",method="GET",route="/health"} 12.0
+nrw_http_request_seconds_bucket{le="0.5",method="GET",route="/health"} 12.0
+nrw_http_request_seconds_bucket{le="1.0",method="GET",route="/health"} 12.0
+nrw_http_request_seconds_bucket{le="2.5",method="GET",route="/health"} 12.0
+nrw_http_request_seconds_bucket{le="5.0",method="GET",route="/health"} 12.0
+nrw_http_request_seconds_bucket{le="+Inf",method="GET",route="/health"} 12.0
+nrw_http_request_seconds_count{method="GET",route="/health"} 12.0
+nrw_http_request_seconds_sum{method="GET",route="/health"} 0.01033949999964534
+nrw_http_request_seconds_bucket{le="0.005",method="GET",route="/api/v1/queue"} 11.0
+nrw_http_request_seconds_bucket{le="0.01",method="GET",route="/api/v1/queue"} 11.0
+nrw_http_request_seconds_bucket{le="0.025",method="GET",route="/api/v1/queue"} 11.0
+nrw_http_request_seconds_bucket{le="0.05",method="GET",route="/api/v1/queue"} 11.0
+nrw_http_request_seconds_bucket{le="0.1",method="GET",route="/api/v1/queue"} 11.0
+nrw_http_request_seconds_bucket{le="0.25",method="GET",route="/api/v1/queue"} 11.0
+nrw_http_request_seconds_bucket{le="0.5",method="GET",route="/api/v1/queue"} 11.0
+nrw_http_request_seconds_bucket{le="1.0",method="GET",route="/api/v1/queue"} 11.0
+nrw_http_request_seconds_bucket{le="2.5",method="GET",route="/api/v1/queue"} 11.0
+nrw_http_request_seconds_bucket{le="5.0",method="GET",route="/api/v1/queue"} 11.0
+nrw_http_request_seconds_bucket{le="+Inf",method="GET",route="/api/v1/queue"} 11.0
+nrw_http_request_seconds_count{method="GET",route="/api/v1/queue"} 11.0
+nrw_http_request_seconds_sum{method="GET",route="/api/v1/queue"} 0.02703358200233197
+nrw_http_request_seconds_bucket{le="0.005",method="GET",route="/api/v1/version"} 1.0
+nrw_http_request_seconds_bucket{le="0.01",method="GET",route="/api/v1/version"} 1.0
+nrw_http_request_seconds_bucket{le="0.025",method="GET",route="/api/v1/version"} 1.0
+nrw_http_request_seconds_bucket{le="0.05",method="GET",route="/api/v1/version"} 1.0
+nrw_http_request_seconds_bucket{le="0.1",method="GET",route="/api/v1/version"} 1.0
+nrw_http_request_seconds_bucket{le="0.25",method="GET",route="/api/v1/version"} 1.0
+nrw_http_request_seconds_bucket{le="0.5",method="GET",route="/api/v1/version"} 1.0
+nrw_http_request_seconds_bucket{le="1.0",method="GET",route="/api/v1/version"} 1.0
+nrw_http_request_seconds_bucket{le="2.5",method="GET",route="/api/v1/version"} 1.0
+nrw_http_request_seconds_bucket{le="5.0",method="GET",route="/api/v1/version"} 1.0
+nrw_http_request_seconds_bucket{le="+Inf",method="GET",route="/api/v1/version"} 1.0
+nrw_http_request_seconds_count{method="GET",route="/api/v1/version"} 1.0
+nrw_http_request_seconds_sum{method="GET",route="/api/v1/version"} 0.00045920900083729066
+# HELP nrw_http_request_seconds_created HTTP request latency
+# TYPE nrw_http_request_seconds_created gauge
+nrw_http_request_seconds_created{method="GET",route="/health"} 1.7963738421518872e+09
+nrw_http_request_seconds_created{method="GET",route="/api/v1/queue"} 1.796373842155111e+09
+nrw_http_request_seconds_created{method="GET",route="/api/v1/version"} 1.796373852615778e+09
+# HELP nrw_ingest_rows_total Ingested items by result
+# TYPE nrw_ingest_rows_total counter
+nrw_ingest_rows_total{entity="dma_master",result="accepted"} 8.0
+nrw_ingest_rows_total{entity="dma_master",result="rejected"} 0.0
+nrw_ingest_rows_total{entity="dma_master",result="unchanged"} 0.0
+nrw_ingest_rows_total{entity="landmark_gazetteer",result="accepted"} 8.0
+nrw_ingest_rows_total{entity="landmark_gazetteer",result="rejected"} 0.0
+nrw_ingest_rows_total{entity="landmark_gazetteer",result="unchanged"} 0.0
+nrw_ingest_rows_total{entity="critical_sites",result="accepted"} 5.0
+nrw_ingest_rows_total{entity="critical_sites",result="rejected"} 0.0
+nrw_ingest_rows_total{entity="critical_sites",result="unchanged"} 0.0
+nrw_ingest_rows_total{entity="crews",result="accepted"} 5.0
+nrw_ingest_rows_total{entity="crews",result="rejected"} 0.0
+nrw_ingest_rows_total{entity="crews",result="unchanged"} 0.0
+nrw_ingest_rows_total{entity="pressure_events",result="accepted"} 3.0
+nrw_ingest_rows_total{entity="pressure_events",result="rejected"} 0.0
+nrw_ingest_rows_total{entity="pressure_events",result="unchanged"} 0.0
+nrw_ingest_rows_total{entity="dma_metrics",result="accepted"} 241.0
+nrw_ingest_rows_total{entity="dma_metrics",result="rejected"} 0.0
+nrw_ingest_rows_total{entity="dma_metrics",result="unchanged"} 0.0
+nrw_ingest_rows_total{entity="citizen_reports",result="accepted"} 5.0
+nrw_ingest_rows_total{entity="citizen_reports",result="rejected"} 0.0
+nrw_ingest_rows_total{entity="citizen_reports",result="unchanged"} 0.0
+nrw_ingest_rows_total{entity="work_orders",result="accepted"} 4.0
+nrw_ingest_rows_total{entity="work_orders",result="rejected"} 0.0
+nrw_ingest_rows_total{entity="work_orders",result="unchanged"} 0.0
+nrw_ingest_rows_total{entity="dma_boundaries",result="accepted"} 2.0
+nrw_ingest_rows_total{entity="dma_boundaries",result="rejected"} 0.0
+nrw_ingest_rows_total{entity="dma_boundaries",result="unchanged"} 0.0
+# HELP nrw_ingest_rows_created Ingested items by result
+# TYPE nrw_ingest_rows_created gauge
+nrw_ingest_rows_created{entity="dma_master",result="accepted"} 1.7963738415446806e+09
+nrw_ingest_rows_created{entity="dma_master",result="rejected"} 1.7963738415446882e+09
+nrw_ingest_rows_created{entity="dma_master",result="unchanged"} 1.7963738415446923e+09
+nrw_ingest_rows_created{entity="landmark_gazetteer",result="accepted"} 1.7963738415455859e+09
+nrw_ingest_rows_created{entity="landmark_gazetteer",result="rejected"} 1.7963738415455906e+09
+nrw_ingest_rows_created{entity="landmark_gazetteer",result="unchanged"} 1.7963738415455937e+09
+nrw_ingest_rows_created{entity="critical_sites",result="accepted"} 1.7963738415462286e+09
+nrw_ingest_rows_created{entity="critical_sites",result="rejected"} 1.7963738415462325e+09
+nrw_ingest_rows_created{entity="critical_sites",result="unchanged"} 1.7963738415462353e+09
+nrw_ingest_rows_created{entity="crews",result="accepted"} 1.7963738415501773e+09
+nrw_ingest_rows_created{entity="crews",result="rejected"} 1.796373841550182e+09
+nrw_ingest_rows_created{entity="crews",result="unchanged"} 1.7963738415501852e+09
+nrw_ingest_rows_created{entity="pressure_events",result="accepted"} 1.796373841551553e+09
+nrw_ingest_rows_created{entity="pressure_events",result="rejected"} 1.7963738415515583e+09
+nrw_ingest_rows_created{entity="pressure_events",result="unchanged"} 1.7963738415515614e+09
+nrw_ingest_rows_created{entity="dma_metrics",result="accepted"} 1.7963738415537717e+09
+nrw_ingest_rows_created{entity="dma_metrics",result="rejected"} 1.796373841553776e+09
+nrw_ingest_rows_created{entity="dma_metrics",result="unchanged"} 1.796373841553779e+09
+nrw_ingest_rows_created{entity="citizen_reports",result="accepted"} 1.7963738415545945e+09
+nrw_ingest_rows_created{entity="citizen_reports",result="rejected"} 1.7963738415545983e+09
+nrw_ingest_rows_created{entity="citizen_reports",result="unchanged"} 1.7963738415546014e+09
+nrw_ingest_rows_created{entity="work_orders",result="accepted"} 1.7963738415559123e+09
+nrw_ingest_rows_created{entity="work_orders",result="rejected"} 1.796373841555917e+09
+nrw_ingest_rows_created{entity="work_orders",result="unchanged"} 1.7963738415559204e+09
+nrw_ingest_rows_created{entity="dma_boundaries",result="accepted"} 1.7963738415563195e+09
+nrw_ingest_rows_created{entity="dma_boundaries",result="rejected"} 1.7963738415563238e+09
+nrw_ingest_rows_created{entity="dma_boundaries",result="unchanged"} 1.7963738415563269e+09
+# HELP nrw_ingest_rejections_total Rejected items by reason
+# TYPE nrw_ingest_rejections_total counter
+# HELP nrw_recomputes_total Recomputes by ranker and reason
+# TYPE nrw_recomputes_total counter
+nrw_recomputes_total{ranker="fusion",reason="none"} 2.0
+# HELP nrw_recomputes_created Recomputes by ranker and reason
+# TYPE nrw_recomputes_created gauge
+nrw_recomputes_created{ranker="fusion",reason="none"} 1.7963738416143844e+09
+# HELP nrw_recompute_seconds Recompute duration
+# TYPE nrw_recompute_seconds histogram
+nrw_recompute_seconds_bucket{le="0.005"} 0.0
+nrw_recompute_seconds_bucket{le="0.01"} 0.0
+nrw_recompute_seconds_bucket{le="0.025"} 0.0
+nrw_recompute_seconds_bucket{le="0.05"} 2.0
+nrw_recompute_seconds_bucket{le="0.075"} 2.0
+nrw_recompute_seconds_bucket{le="0.1"} 2.0
+nrw_recompute_seconds_bucket{le="0.25"} 2.0
+nrw_recompute_seconds_bucket{le="0.5"} 2.0
+nrw_recompute_seconds_bucket{le="0.75"} 2.0
+nrw_recompute_seconds_bucket{le="1.0"} 2.0
+nrw_recompute_seconds_bucket{le="2.5"} 2.0
+nrw_recompute_seconds_bucket{le="5.0"} 2.0
+nrw_recompute_seconds_bucket{le="7.5"} 2.0
+nrw_recompute_seconds_bucket{le="10.0"} 2.0
+nrw_recompute_seconds_bucket{le="+Inf"} 2.0
+nrw_recompute_seconds_count 2.0
+nrw_recompute_seconds_sum 0.074439834000259
+# HELP nrw_recompute_seconds_created Recompute duration
+# TYPE nrw_recompute_seconds_created gauge
+nrw_recompute_seconds_created 1.7963738414098742e+09
+# HELP nrw_recompute_failures_total Recomputes that failed
+# TYPE nrw_recompute_failures_total counter
+nrw_recompute_failures_total 0.0
+# HELP nrw_recompute_failures_created Recomputes that failed
+# TYPE nrw_recompute_failures_created gauge
+nrw_recompute_failures_created 1.7963738414098976e+09
+# HELP nrw_snapshot_age_seconds Age of the served snapshot (wall clock)
+# TYPE nrw_snapshot_age_seconds gauge
+nrw_snapshot_age_seconds 1.0656447410583496
+# HELP nrw_role_available 1 when a role is available
+# TYPE nrw_role_available gauge
+nrw_role_available{role="temporal"} 1.0
+nrw_role_available{role="hydraulic"} 1.0
+nrw_role_available{role="citizen"} 1.0
+nrw_role_available{role="impact"} 1.0
+# HELP nrw_role_seconds Role run time per scoring call
+# TYPE nrw_role_seconds histogram
+# HELP nrw_model_service_up 1 when the model-service probe says up
+# TYPE nrw_model_service_up gauge
+nrw_model_service_up 1.0
+# HELP nrw_fallback_active 1 when the served snapshot uses the fallback ranker
+# TYPE nrw_fallback_active gauge
+nrw_fallback_active 0.0
+# HELP nrw_degraded_dmas DMAs in degraded mode in the served snapshot
+# TYPE nrw_degraded_dmas gauge
+nrw_degraded_dmas 0.0
+# HELP nrw_review_required_items Items with review_required in the served snapshot
+# TYPE nrw_review_required_items gauge
+nrw_review_required_items 0.0
+# HELP nrw_case_transitions_total Case transitions by action
+# TYPE nrw_case_transitions_total counter
+# HELP nrw_datastore_read_only 1 when the datastore is in read-only mode
+# TYPE nrw_datastore_read_only gauge
+nrw_datastore_read_only 0.0
+# HELP nrw_probe_changes_total Model-service probe result changes
+# TYPE nrw_probe_changes_total counter
+nrw_probe_changes_total 1.0
+# HELP nrw_probe_changes_created Model-service probe result changes
+# TYPE nrw_probe_changes_created gauge
+nrw_probe_changes_created 1.7963738414099395e+09

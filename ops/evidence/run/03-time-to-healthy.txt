@@ -1,0 +1,1 @@
+docker compose up --build -d returned after 2s; /health ok with the model service up 12s later

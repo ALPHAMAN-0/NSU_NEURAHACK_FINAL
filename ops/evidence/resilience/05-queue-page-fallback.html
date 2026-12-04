@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queue · NRW command platform</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="brand-name">NRW command platform</span>
+    <span class="brand-sub">Leak and loss prioritization · synthetic data · decision support only</span>
+  </div>
+  <nav class="nav" aria-label="Pages">
+    <a href="/" aria-current="page">Queue</a>
+    <a href="/cases" >Cases</a>
+    <a href="/map" >Map</a>
+    <a href="/ingest" >Ingest log</a>
+  </nav>
+  <form class="role-switch" method="post" action="/ui/role">
+    <input type="hidden" name="next" value="/">
+    <label for="role-select">Acting as</label>
+    <select id="role-select" name="role" data-autosubmit>
+      
+      <option value="coordinator" selected>Control room coordinator</option>
+      
+      <option value="crew_lead" >Crew / leak detection lead</option>
+      
+      <option value="analyst" >NRW analyst</option>
+      
+    </select>
+    <span class="operator" title="Synthetic operator name; there is no login">Coordinator A</span>
+    <noscript><button type="submit">Switch</button></noscript>
+  </form>
+</header>
+
+
+<section id="status" class="status" aria-label="System status"
+         hx-get="/ui/partials/status" hx-trigger="every 5s" hx-swap="outerHTML" data-poll
+         data-snapshot="2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6 (data time 2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6)">
+  <dl class="strip">
+    <div><dt>Data time</dt><dd>2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6</dd></div>
+    <div><dt>System time</dt><dd>2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6</dd></div>
+    <div><dt>Snapshot</dt><dd>
+      <span class="mono">SNAP-5-00006</span> computed 2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6
+      <span class="muted">(1 s ago, trigger probe)</span>
+      </dd></div>
+    <div><dt>Ranker</dt><dd>
+      <span class="badge ranker-fallback">fallback</span>
+      <span class="muted">reason: transport_error</span>
+      </dd></div>
+    <div><dt>Model service</dt><dd>
+      <span class="badge svc-down">down</span>
+      </dd></div>
+    <div><dt>Datastore</dt><dd><span class="badge store-ok">ok</span></dd></div>
+    <div><dt>Role gaps</dt><dd>
+      <span class="badge gap">Citizen, Hydraulic, Impact, Temporal unavailable</span>
+      </dd></div>
+    <div><dt>Recompute</dt><dd>
+      up to date</dd></div>
+    <div><dt>Review</dt><dd>
+      8 of 8 items need human review</dd></div>
+    <div><dt>Versions</dt><dd class="mono">policy-0.1.0 · roles-0.1.0 · api-0.1.0</dd></div>
+  </dl>
+  
+  <div class="banner banner-err" role="alert">Model service unavailable – fallback ranking – every item needs human review</div>
+  
+  
+  
+  <div class="banner banner-warn">Global ingest status: degraded from 2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6.
+    Banner only – confidence is lowered per DMA, never globally (degraded: DMA-GUL-014, DMA-MDP-007).</div>
+  
+</section>
+
+<div id="conn-lost" class="banner banner-err" role="alert" hidden>
+  Connection lost – data shown is from <span data-snapshot-time></span>
+</div>
+
+
+<main>
+
+<div class="layout">
+  <section class="main-col">
+    <h1>Ranked investigation queue <small class="muted">one row per DMA, in rank order · refreshes every 5 s</small></h1>
+    <div id="queue" hx-get="/ui/partials/queue" hx-trigger="every 5s" hx-swap="innerHTML" data-poll>
+      
+
+
+
+<article class="qrow needs-review degraded" id="row-DMA-GUL-014">
+  <header class="qhead">
+    <span class="rank">#1</span>
+    <a class="dma mono" href="/dma/DMA-GUL-014">DMA-GUL-014</a>
+    <span class="dname">Mohammadpur Beribadh</span>
+    <span class="chips">
+      <span class="chip chip-none">no unusual pattern</span>
+    </span>
+    <span class="score" title="Fused priority score, 0 to 100">Priority <b>80</b><span class="muted">/100</span></span>
+  </header>
+
+  <div class="bar" role="img" aria-label="Factor contributions: night flow vs baseline 30 points, work order priority 15 points, sla at or below 48h 10 points, work order open 7d 10 points, critical site 15 points, reports 6h 0 points">
+    <span class="seg seg-rule" style="width: 30.0%" title="night flow vs baseline: 30 points"></span><span class="seg seg-rule" style="width: 15.0%" title="work order priority: 15 points"></span><span class="seg seg-rule" style="width: 10.0%" title="sla at or below 48h: 10 points"></span><span class="seg seg-rule" style="width: 10.0%" title="work order open 7d: 10 points"></span><span class="seg seg-rule" style="width: 15.0%" title="critical site: 15 points"></span>
+  </div>
+  <table class="factors">
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> night flow vs baseline</td>
+      <td class="fp">30 pts</td>
+      <td class="fw muted">18.1 × 40</td>
+      <td class="fd">row ts 2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6; baseline rows 28; baseline median 18.2</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> work order priority</td>
+      <td class="fp">15 pts</td>
+      <td class="fw muted">15 × 15</td>
+      <td class="fd">work orders WO-8831</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> sla at or below 48h</td>
+      <td class="fp">10 pts</td>
+      <td class="fw muted">1 × 10</td>
+      <td class="fd">work orders WO-8831</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> work order open 7d</td>
+      <td class="fp">10 pts</td>
+      <td class="fw muted">1 × 10</td>
+      <td class="fd">work orders WO-8831</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> critical site</td>
+      <td class="fp">15 pts</td>
+      <td class="fw muted">15 × 15</td>
+      <td class="fd">sites SITE-001 | SITE-002</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> reports 6h</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 10</td>
+      <td class="fd">report ids none</td>
+    </tr>
+    
+  </table>
+
+  <div class="qline">
+    <span>Confidence <b>0.30</b> <span class="band band-low">low</span></span>
+    
+    <span class="review-flag">Needs human review: confidence below 0.50; fallback ranker in use; degraded feed</span>
+    
+    <span class="badge warn">degraded – this DMA only</span>
+  </div>
+  <div class="qline"><span class="k">Next step</span> <b>Verify</b></div>
+
+  <div class="qline fresh">
+    
+    <span><span class="k">Metrics</span> <span class="badge feed-stale">stale</span>
+      last reading 2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6; flags stale|estimated from 2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6</span>
+    <span><span class="k">Pressure</span> <span class="badge feed-stale">stale</span>
+      <span class="mono">SNS-GUL-14A</span> last live 2025-12-01 14:32 UTC | 2025-12-01 20:32 UTC+6</span>
+  </div>
+  
+  <div class="qline frozen">rank frozen 2025-12-01 14:32 UTC | 2025-12-01 20:32 UTC+6 – score held at the freeze time; other DMAs are still re-ranked around it</div>
+  
+  
+  <div class="qline"><span class="badge gap">Role gap: Temporal, Hydraulic, Citizen, Impact unavailable</span></div>
+  
+  <div class="qline"><span class="k">Crew</span> CREW-N1 – crew already assigned through a case <span class="muted">(needs acoustic survey)</span></div>
+  <div class="qline">
+    <span class="k">Case</span>
+    
+      <a class="mono" href="/cases/CASE-WO-8831">CASE-WO-8831</a> <span class="badge st-in_progress">in progress</span>
+      owner Crew lead (night)
+    
+    <span class="k k-gap">Review</span>
+    <span class="muted">no analyst review</span>
+  </div>
+</article>
+
+
+<article class="qrow needs-review degraded" id="row-DMA-MDP-007">
+  <header class="qhead">
+    <span class="rank">#2</span>
+    <a class="dma mono" href="/dma/DMA-MDP-007">DMA-MDP-007</a>
+    <span class="dname">Mirpur-10 Block A</span>
+    <span class="chips">
+      <span class="chip chip-none">no unusual pattern</span>
+    </span>
+    <span class="score" title="Fused priority score, 0 to 100">Priority <b>58</b><span class="muted">/100</span></span>
+  </header>
+
+  <div class="bar" role="img" aria-label="Factor contributions: night flow vs baseline 40 points, work order priority 8 points, sla at or below 48h 0 points, work order open 7d 0 points, critical site 10 points, reports 6h 0 points">
+    <span class="seg seg-rule" style="width: 40.0%" title="night flow vs baseline: 40 points"></span><span class="seg seg-rule" style="width: 8.0%" title="work order priority: 8 points"></span><span class="seg seg-rule" style="width: 10.0%" title="critical site: 10 points"></span>
+  </div>
+  <table class="factors">
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> night flow vs baseline</td>
+      <td class="fp">40 pts</td>
+      <td class="fw muted">55.5 × 40</td>
+      <td class="fd">row ts 2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6; baseline rows 28; baseline median 15.05</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> work order priority</td>
+      <td class="fp">8 pts</td>
+      <td class="fw muted">8 × 15</td>
+      <td class="fd">work orders WO-9012</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> sla at or below 48h</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 10</td>
+      <td class="fd">work orders none</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> work order open 7d</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 10</td>
+      <td class="fd">work orders none</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> critical site</td>
+      <td class="fp">10 pts</td>
+      <td class="fw muted">10 × 15</td>
+      <td class="fd">sites SITE-004</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> reports 6h</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 10</td>
+      <td class="fd">report ids none</td>
+    </tr>
+    
+  </table>
+
+  <div class="qline">
+    <span>Confidence <b>0.30</b> <span class="band band-low">low</span></span>
+    
+    <span class="review-flag">Needs human review: confidence below 0.50; fallback ranker in use; degraded feed</span>
+    
+    <span class="badge warn">degraded – this DMA only</span>
+  </div>
+  <div class="qline"><span class="k">Next step</span> <b>Verify</b></div>
+
+  <div class="qline fresh">
+    
+    <span><span class="k">Metrics</span> <span class="badge feed-stale">stale</span>
+      last reading 2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6; flags stale from 2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6</span>
+    <span><span class="k">Pressure</span> <span class="badge feed-offline">offline</span>
+      <span class="mono">SNS-MDP-07B</span> last live 2025-12-01 10:05 UTC | 2025-12-01 16:05 UTC+6</span>
+  </div>
+  
+  <div class="qline frozen">rank frozen 2025-12-01 10:05 UTC | 2025-12-01 16:05 UTC+6 – score held at the freeze time; other DMAs are still re-ranked around it</div>
+  
+  
+  <div class="qline"><span class="badge gap">Role gap: Temporal, Hydraulic, Citizen, Impact unavailable</span></div>
+  
+  <div class="qline"><span class="k">Crew</span> CREW-N1, slot 2 of 2 – coordinator decides <span class="muted">(needs acoustic survey)</span></div>
+  <div class="qline">
+    <span class="k">Case</span>
+    
+      <a class="mono" href="/cases/CASE-WO-9012">CASE-WO-9012</a> <span class="badge st-assigned">assigned</span>
+      owner Zone engineer (Mirpur)
+    
+    <span class="k k-gap">Review</span>
+    <span class="muted">no analyst review</span>
+  </div>
+</article>
+
+<div class="capacity-line" role="note">Crew capacity line – items above fit tonight's free crew slots; items below have no crew slot this shift</div>
+
+
+<article class="qrow needs-review" id="row-DMA-JTR-002">
+  <header class="qhead">
+    <span class="rank">#3</span>
+    <a class="dma mono" href="/dma/DMA-JTR-002">DMA-JTR-002</a>
+    <span class="dname">Jatrabari Kadamtali</span>
+    <span class="chips">
+      <span class="chip chip-none">no unusual pattern</span>
+    </span>
+    <span class="score" title="Fused priority score, 0 to 100">Priority <b>33</b><span class="muted">/100</span></span>
+  </header>
+
+  <div class="bar" role="img" aria-label="Factor contributions: night flow vs baseline 0 points, work order priority 8 points, sla at or below 48h 10 points, work order open 7d 0 points, critical site 15 points, reports 6h 0 points">
+    <span class="seg seg-rule" style="width: 8.0%" title="work order priority: 8 points"></span><span class="seg seg-rule" style="width: 10.0%" title="sla at or below 48h: 10 points"></span><span class="seg seg-rule" style="width: 15.0%" title="critical site: 15 points"></span>
+  </div>
+  <table class="factors">
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> night flow vs baseline</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">-0.7 × 40</td>
+      <td class="fd">row ts 2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6; baseline rows 28; baseline median 14.2</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> work order priority</td>
+      <td class="fp">8 pts</td>
+      <td class="fw muted">8 × 15</td>
+      <td class="fd">work orders WO-9155</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> sla at or below 48h</td>
+      <td class="fp">10 pts</td>
+      <td class="fw muted">1 × 10</td>
+      <td class="fd">work orders WO-9155</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> work order open 7d</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 10</td>
+      <td class="fd">work orders none</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> critical site</td>
+      <td class="fp">15 pts</td>
+      <td class="fw muted">15 × 15</td>
+      <td class="fd">sites SITE-005</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> reports 6h</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 10</td>
+      <td class="fd">report ids none</td>
+    </tr>
+    
+  </table>
+
+  <div class="qline">
+    <span>Confidence <b>0.30</b> <span class="band band-low">low</span></span>
+    
+    <span class="review-flag">Needs human review: confidence below 0.50; fallback ranker in use</span>
+    
+    
+  </div>
+  <div class="qline"><span class="k">Next step</span> <b>Verify</b></div>
+
+  <div class="qline fresh">
+    
+    <span><span class="k">Metrics</span> <span class="badge feed-live">live</span>
+      last reading 2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6</span>
+    <span><span class="k">Pressure</span> <span class="badge feed-none">none</span>
+      no pressure telemetry
+      </span>
+  </div>
+  
+  
+  <div class="qline"><span class="badge gap">Role gap: Temporal, Hydraulic, Citizen, Impact unavailable</span></div>
+  
+  <div class="qline"><span class="k">Crew</span> no crew this shift: CREW-D1 off shift; CREW-N1 slots taken by higher-ranked items <span class="muted">(needs acoustic survey)</span></div>
+  <div class="qline">
+    <span class="k">Case</span>
+    
+      <a class="mono" href="/cases/CASE-WO-9155">CASE-WO-9155</a> <span class="badge st-open">open</span>
+      owner Control room coordinator
+    
+    <span class="k k-gap">Review</span>
+    <span class="muted">no analyst review</span>
+  </div>
+</article>
+
+
+<article class="qrow needs-review" id="row-DMA-DHN-003">
+  <header class="qhead">
+    <span class="rank">#4</span>
+    <a class="dma mono" href="/dma/DMA-DHN-003">DMA-DHN-003</a>
+    <span class="dname">Dhanmondi Rd 27 West</span>
+    <span class="chips">
+      <span class="chip chip-none">no unusual pattern</span>
+    </span>
+    <span class="score" title="Fused priority score, 0 to 100">Priority <b>25</b><span class="muted">/100</span></span>
+  </header>
+
+  <div class="bar" role="img" aria-label="Factor contributions: night flow vs baseline 0 points, work order priority 0 points, sla at or below 48h 0 points, work order open 7d 0 points, critical site 15 points, reports 6h 10 points">
+    <span class="seg seg-rule" style="width: 15.0%" title="critical site: 15 points"></span><span class="seg seg-rule" style="width: 10.0%" title="reports 6h: 10 points"></span>
+  </div>
+  <table class="factors">
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> night flow vs baseline</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 40</td>
+      <td class="fd">row ts 2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6; baseline rows 28; baseline median 12.4</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> work order priority</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 15</td>
+      <td class="fd">work orders WO-9100</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> sla at or below 48h</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 10</td>
+      <td class="fd">work orders none</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> work order open 7d</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 10</td>
+      <td class="fd">work orders none</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> critical site</td>
+      <td class="fp">15 pts</td>
+      <td class="fw muted">15 × 15</td>
+      <td class="fd">sites SITE-003</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> reports 6h</td>
+      <td class="fp">10 pts</td>
+      <td class="fw muted">6 × 10</td>
+      <td class="fd">report ids RPT-B-0001 | RPT-B-0004 | RPT-B-0005 | RPT-B-0006 | RPT-B-0007 | RPT-B-0009</td>
+    </tr>
+    
+  </table>
+
+  <div class="qline">
+    <span>Confidence <b>0.30</b> <span class="band band-low">low</span></span>
+    
+    <span class="review-flag">Needs human review: confidence below 0.50; fallback ranker in use</span>
+    
+    
+  </div>
+  <div class="qline"><span class="k">Next step</span> <b>Verify</b></div>
+
+  <div class="qline fresh">
+    
+    <span><span class="k">Metrics</span> <span class="badge feed-live">live</span>
+      last reading 2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6</span>
+    <span><span class="k">Pressure</span> <span class="badge feed-live">live</span>
+      <span class="mono">SNS-DHN-03</span> last live 2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6</span>
+  </div>
+  
+  
+  <div class="qline"><span class="badge gap">Role gap: Temporal, Hydraulic, Citizen, Impact unavailable</span></div>
+  
+  <div class="qline"><span class="k">Crew</span> no crew this shift: CREW-D1 off shift; CREW-N1 slots taken by higher-ranked items <span class="muted">(needs acoustic survey)</span></div>
+  <div class="qline">
+    <span class="k">Case</span>
+    
+      <a class="mono" href="/cases/CASE-WO-9100">CASE-WO-9100</a> <span class="badge st-open">open</span>
+      owner Control room coordinator
+    
+    <span class="k k-gap">Review</span>
+    <span class="muted">no analyst review</span>
+  </div>
+</article>
+
+
+<article class="qrow needs-review" id="row-DMA-BRD-005">
+  <header class="qhead">
+    <span class="rank">#5</span>
+    <a class="dma mono" href="/dma/DMA-BRD-005">DMA-BRD-005</a>
+    <span class="dname">Johnson Road</span>
+    <span class="chips">
+      <span class="chip chip-none">no unusual pattern</span>
+    </span>
+    <span class="score" title="Fused priority score, 0 to 100">Priority <b>0</b><span class="muted">/100</span></span>
+  </header>
+
+  <div class="bar" role="img" aria-label="Factor contributions: night flow vs baseline 0 points, work order priority 0 points, sla at or below 48h 0 points, work order open 7d 0 points, critical site 0 points, reports 6h 0 points">
+    
+  </div>
+  <table class="factors">
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> night flow vs baseline</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 40</td>
+      <td class="fd">row ts 2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6; baseline rows 28; baseline median 8.5</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> work order priority</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 15</td>
+      <td class="fd">work orders none</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> sla at or below 48h</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 10</td>
+      <td class="fd">work orders none</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> work order open 7d</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 10</td>
+      <td class="fd">work orders none</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> critical site</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 15</td>
+      <td class="fd">sites none</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> reports 6h</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 10</td>
+      <td class="fd">report ids none</td>
+    </tr>
+    
+  </table>
+
+  <div class="qline">
+    <span>Confidence <b>0.30</b> <span class="band band-low">low</span></span>
+    
+    <span class="review-flag">Needs human review: confidence below 0.50; fallback ranker in use</span>
+    
+    
+  </div>
+  <div class="qline"><span class="k">Next step</span> <b>Not assessed – model service unavailable</b></div>
+
+  <div class="qline fresh">
+    
+    <span><span class="k">Metrics</span> <span class="badge feed-live">live</span>
+      last reading 2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6</span>
+    <span><span class="k">Pressure</span> <span class="badge feed-none">none</span>
+      no pressure telemetry
+      </span>
+  </div>
+  
+  
+  <div class="qline"><span class="badge gap">Role gap: Temporal, Hydraulic, Citizen, Impact unavailable</span></div>
+  
+  <div class="qline"><span class="k">Crew</span> not assessed</div>
+  <div class="qline">
+    <span class="k">Case</span>
+    <span class="muted">no open case</span>
+    <span class="k k-gap">Review</span>
+    <span class="muted">no analyst review</span>
+  </div>
+</article>
+
+
+<article class="qrow needs-review" id="row-DMA-MDP-019">
+  <header class="qhead">
+    <span class="rank">#6</span>
+    <a class="dma mono" href="/dma/DMA-MDP-019">DMA-MDP-019</a>
+    <span class="dname">Mirpur-12 Pallabi</span>
+    <span class="chips">
+      <span class="chip chip-none">no unusual pattern</span>
+    </span>
+    <span class="score" title="Fused priority score, 0 to 100">Priority <b>0</b><span class="muted">/100</span></span>
+  </header>
+
+  <div class="bar" role="img" aria-label="Factor contributions: night flow vs baseline 0 points, work order priority 0 points, sla at or below 48h 0 points, work order open 7d 0 points, critical site 0 points, reports 6h 0 points">
+    
+  </div>
+  <table class="factors">
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> night flow vs baseline</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0.3 × 40</td>
+      <td class="fd">row ts 2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6; baseline rows 28; baseline median 16.15</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> work order priority</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 15</td>
+      <td class="fd">work orders none</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> sla at or below 48h</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 10</td>
+      <td class="fd">work orders none</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> work order open 7d</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 10</td>
+      <td class="fd">work orders none</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> critical site</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 15</td>
+      <td class="fd">sites none</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> reports 6h</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 10</td>
+      <td class="fd">report ids none</td>
+    </tr>
+    
+  </table>
+
+  <div class="qline">
+    <span>Confidence <b>0.30</b> <span class="band band-low">low</span></span>
+    
+    <span class="review-flag">Needs human review: confidence below 0.50; fallback ranker in use</span>
+    
+    
+  </div>
+  <div class="qline"><span class="k">Next step</span> <b>Not assessed – model service unavailable</b></div>
+
+  <div class="qline fresh">
+    
+    <span><span class="k">Metrics</span> <span class="badge feed-live">live</span>
+      last reading 2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6</span>
+    <span><span class="k">Pressure</span> <span class="badge feed-none">none</span>
+      no pressure telemetry
+      </span>
+  </div>
+  
+  
+  <div class="qline"><span class="badge gap">Role gap: Temporal, Hydraulic, Citizen, Impact unavailable</span></div>
+  
+  <div class="qline"><span class="k">Crew</span> not assessed</div>
+  <div class="qline">
+    <span class="k">Case</span>
+    <span class="muted">no open case</span>
+    <span class="k k-gap">Review</span>
+    <span class="muted">no analyst review</span>
+  </div>
+</article>
+
+
+<article class="qrow needs-review" id="row-DMA-MOT-012">
+  <header class="qhead">
+    <span class="rank">#7</span>
+    <a class="dma mono" href="/dma/DMA-MOT-012">DMA-MOT-012</a>
+    <span class="dname">Motijheel Commercial</span>
+    <span class="chips">
+      <span class="chip chip-none">no unusual pattern</span>
+    </span>
+    <span class="score" title="Fused priority score, 0 to 100">Priority <b>0</b><span class="muted">/100</span></span>
+  </header>
+
+  <div class="bar" role="img" aria-label="Factor contributions: night flow vs baseline 0 points, work order priority 0 points, sla at or below 48h 0 points, work order open 7d 0 points, critical site 0 points, reports 6h 0 points">
+    
+  </div>
+  <table class="factors">
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> night flow vs baseline</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 40</td>
+      <td class="fd">row ts 2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6; baseline rows 28; baseline median 7.1</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> work order priority</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 15</td>
+      <td class="fd">work orders none</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> sla at or below 48h</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 10</td>
+      <td class="fd">work orders none</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> work order open 7d</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 10</td>
+      <td class="fd">work orders none</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> critical site</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 15</td>
+      <td class="fd">sites none</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> reports 6h</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 10</td>
+      <td class="fd">report ids none</td>
+    </tr>
+    
+  </table>
+
+  <div class="qline">
+    <span>Confidence <b>0.30</b> <span class="band band-low">low</span></span>
+    
+    <span class="review-flag">Needs human review: confidence below 0.50; fallback ranker in use</span>
+    
+    
+  </div>
+  <div class="qline"><span class="k">Next step</span> <b>Not assessed – model service unavailable</b></div>
+
+  <div class="qline fresh">
+    
+    <span><span class="k">Metrics</span> <span class="badge feed-live">live</span>
+      last reading 2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6</span>
+    <span><span class="k">Pressure</span> <span class="badge feed-none">none</span>
+      no pressure telemetry
+      </span>
+  </div>
+  
+  
+  <div class="qline"><span class="badge gap">Role gap: Temporal, Hydraulic, Citizen, Impact unavailable</span></div>
+  
+  <div class="qline"><span class="k">Crew</span> not assessed</div>
+  <div class="qline">
+    <span class="k">Case</span>
+    <span class="muted">no open case</span>
+    <span class="k k-gap">Review</span>
+    <span class="muted">no analyst review</span>
+  </div>
+</article>
+
+
+<article class="qrow needs-review" id="row-DMA-UTT-011">
+  <header class="qhead">
+    <span class="rank">#8</span>
+    <a class="dma mono" href="/dma/DMA-UTT-011">DMA-UTT-011</a>
+    <span class="dname">Uttara Sector 7</span>
+    <span class="chips">
+      <span class="chip chip-none">no unusual pattern</span>
+    </span>
+    <span class="score" title="Fused priority score, 0 to 100">Priority <b>0</b><span class="muted">/100</span></span>
+  </header>
+
+  <div class="bar" role="img" aria-label="Factor contributions: night flow vs baseline 0 points, work order priority 0 points, sla at or below 48h 0 points, work order open 7d 0 points, critical site 0 points, reports 6h 0 points">
+    
+  </div>
+  <table class="factors">
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> night flow vs baseline</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 40</td>
+      <td class="fd">row ts 2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6; baseline rows 28; baseline median 11.2</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> work order priority</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 15</td>
+      <td class="fd">work orders none</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> sla at or below 48h</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 10</td>
+      <td class="fd">work orders none</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> work order open 7d</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 10</td>
+      <td class="fd">work orders none</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> critical site</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 15</td>
+      <td class="fd">sites none</td>
+    </tr>
+    
+    <tr>
+      <td class="fl"><span class="key key-rule">R</span> reports 6h</td>
+      <td class="fp">0 pts</td>
+      <td class="fw muted">0 × 10</td>
+      <td class="fd">report ids none</td>
+    </tr>
+    
+  </table>
+
+  <div class="qline">
+    <span>Confidence <b>0.30</b> <span class="band band-low">low</span></span>
+    
+    <span class="review-flag">Needs human review: confidence below 0.50; fallback ranker in use</span>
+    
+    
+  </div>
+  <div class="qline"><span class="k">Next step</span> <b>Not assessed – model service unavailable</b></div>
+
+  <div class="qline fresh">
+    
+    <span><span class="k">Metrics</span> <span class="badge feed-live">live</span>
+      last reading 2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6</span>
+    <span><span class="k">Pressure</span> <span class="badge feed-none">none</span>
+      no pressure telemetry
+      </span>
+  </div>
+  
+  
+  <div class="qline"><span class="badge gap">Role gap: Temporal, Hydraulic, Citizen, Impact unavailable</span></div>
+  
+  <div class="qline"><span class="k">Crew</span> not assessed</div>
+  <div class="qline">
+    <span class="k">Case</span>
+    <span class="muted">no open case</span>
+    <span class="k k-gap">Review</span>
+    <span class="muted">no analyst review</span>
+  </div>
+</article>
+
+
+
+<section class="panel">
+  <h2>Reports needing location review</h2>
+  
+  <p class="muted">None in this snapshot: every report in the window was matched to a DMA or had no supply complaint.</p>
+  
+</section>
+
+    </div>
+  </section>
+
+  <aside class="side-col">
+    
+    <section class="panel">
+      <h2>Crew plan <small class="muted">advice only</small></h2>
+      <p class="muted">The plan never reorders the queue and never creates an assignment. The coordinator decides.</p>
+      <table class="tbl">
+        <thead><tr><th>Crew</th><th>Type</th><th>Slots</th><th>State</th></tr></thead>
+        <tbody>
+        
+        <tr><td class="mono">CREW-D1</td><td>acoustic survey</td><td>0 free of 2</td>
+          <td>CREW-D1 off shift</td></tr>
+        
+        <tr><td class="mono">CREW-D2</td><td>pressure survey</td><td>0 free of 2</td>
+          <td>CREW-D2 off shift</td></tr>
+        
+        <tr><td class="mono">CREW-D3</td><td>meter audit</td><td>0 free of 3</td>
+          <td>CREW-D3 off shift</td></tr>
+        
+        <tr><td class="mono">CREW-N1</td><td>acoustic survey</td><td>1 free of 2</td>
+          <td>available</td></tr>
+        
+        <tr><td class="mono">CREW-N2</td><td>excavation repair</td><td>0 free of 1</td>
+          <td>CREW-N2 busy</td></tr>
+        
+        </tbody>
+      </table>
+    </section>
+    
+
+    <section class="panel">
+      <h2>Ward context</h2>
+      <table class="tbl">
+        <thead><tr><th>DMA</th><th>Zone</th><th>Population</th><th>Critical sites</th><th>Polygon</th></tr></thead>
+        <tbody>
+        
+        <tr>
+          <td><a class="mono" href="/dma/DMA-BRD-005">DMA-BRD-005</a><br><span class="muted">Johnson Road</span></td>
+          <td class="mono">BRD</td>
+          <td>29000</td>
+          <td><span class="muted">none</span></td>
+          <td><span class="muted">no – marker only</span></td>
+        </tr>
+        
+        <tr>
+          <td><a class="mono" href="/dma/DMA-DHN-003">DMA-DHN-003</a><br><span class="muted">Dhanmondi Rd 27 West</span></td>
+          <td class="mono">DHN</td>
+          <td>31000</td>
+          <td>clinic <span class="muted">Dhanmondi Diagnostic Center</span></td>
+          <td><span class="muted">no – marker only</span></td>
+        </tr>
+        
+        <tr>
+          <td><a class="mono" href="/dma/DMA-GUL-014">DMA-GUL-014</a><br><span class="muted">Mohammadpur Beribadh</span></td>
+          <td class="mono">GUL</td>
+          <td>42000</td>
+          <td>clinic <span class="muted">Mohammadpur Community Clinic</span><br>school <span class="muted">Beribadh Govt Primary School</span></td>
+          <td>yes</td>
+        </tr>
+        
+        <tr>
+          <td><a class="mono" href="/dma/DMA-JTR-002">DMA-JTR-002</a><br><span class="muted">Jatrabari Kadamtali</span></td>
+          <td class="mono">JTR</td>
+          <td>47000</td>
+          <td>hospital <span class="muted">Jatrabari General Hospital</span></td>
+          <td><span class="muted">no – marker only</span></td>
+        </tr>
+        
+        <tr>
+          <td><a class="mono" href="/dma/DMA-MDP-007">DMA-MDP-007</a><br><span class="muted">Mirpur-10 Block A</span></td>
+          <td class="mono">MDP</td>
+          <td>55000</td>
+          <td>school <span class="muted">Mirpur-10 High School</span></td>
+          <td>yes</td>
+        </tr>
+        
+        <tr>
+          <td><a class="mono" href="/dma/DMA-MDP-019">DMA-MDP-019</a><br><span class="muted">Mirpur-12 Pallabi</span></td>
+          <td class="mono">MDP</td>
+          <td>61000</td>
+          <td><span class="muted">none</span></td>
+          <td><span class="muted">no – marker only</span></td>
+        </tr>
+        
+        <tr>
+          <td><a class="mono" href="/dma/DMA-MOT-012">DMA-MOT-012</a><br><span class="muted">Motijheel Commercial</span></td>
+          <td class="mono">MOT</td>
+          <td>12000</td>
+          <td><span class="muted">none</span></td>
+          <td><span class="muted">no – marker only</span></td>
+        </tr>
+        
+        <tr>
+          <td><a class="mono" href="/dma/DMA-UTT-011">DMA-UTT-011</a><br><span class="muted">Uttara Sector 7</span></td>
+          <td class="mono">UTT</td>
+          <td>38000</td>
+          <td><span class="muted">none</span></td>
+          <td><span class="muted">no – marker only</span></td>
+        </tr>
+        
+        </tbody>
+      </table>
+    </section>
+
+    <section class="panel legend">
+      <h2>How to read a row</h2>
+      <p><span class="key key-temporal">T</span> Temporal (night flow, apparent loss) · <span class="key key-hydraulic">H</span> Hydraulic (pressure, work-order age) ·
+         <span class="key key-citizen">C</span> Citizen reports (deduplicated) · <span class="key key-impact">I</span> Impact (critical sites, population, NRW band, SLA).
+         Bar length is the points each role adds to the priority score, with fixed documented weights.</p>
+      <p>Confidence is capped at 0.90: the platform never claims certainty. A stale or offline feed caps the confidence of that DMA only and freezes its rank.</p>
+      <p>"Needs human review" lists its reasons. No item is ever dispatched automatically.</p>
+    </section>
+  </aside>
+</div>
+
+</main>
+
+<footer class="foot">
+  All data is synthetic. Zone codes are codes, not place names. The platform recommends; people decide.
+  It never dispatches a crew, operates a valve or changes billing.
+</footer>
+</body>
+</html>

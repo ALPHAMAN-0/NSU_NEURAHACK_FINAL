@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DMA-GUL-014 evidence · NRW command platform</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="brand-name">NRW command platform</span>
+    <span class="brand-sub">Leak and loss prioritization · synthetic data · decision support only</span>
+  </div>
+  <nav class="nav" aria-label="Pages">
+    <a href="/" aria-current="page">Queue</a>
+    <a href="/cases" >Cases</a>
+    <a href="/map" >Map</a>
+    <a href="/ingest" >Ingest log</a>
+  </nav>
+  <form class="role-switch" method="post" action="/ui/role">
+    <input type="hidden" name="next" value="/dma/DMA-GUL-014">
+    <label for="role-select">Acting as</label>
+    <select id="role-select" name="role" data-autosubmit>
+      
+      <option value="coordinator" selected>Control room coordinator</option>
+      
+      <option value="crew_lead" >Crew / leak detection lead</option>
+      
+      <option value="analyst" >NRW analyst</option>
+      
+    </select>
+    <span class="operator" title="Synthetic operator name; there is no login">Coordinator A</span>
+    <noscript><button type="submit">Switch</button></noscript>
+  </form>
+</header>
+
+
+<section id="status" class="status" aria-label="System status"
+         hx-get="/ui/partials/status" hx-trigger="every 5s" hx-swap="outerHTML" data-poll
+         data-snapshot="2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6 (data time 2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6)">
+  <dl class="strip">
+    <div><dt>Data time</dt><dd>2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6</dd></div>
+    <div><dt>System time</dt><dd>2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6</dd></div>
+    <div><dt>Snapshot</dt><dd>
+      <span class="mono">SNAP-3-00002</span> computed 2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6
+      <span class="muted">(0 s ago, trigger replay)</span>
+      </dd></div>
+    <div><dt>Ranker</dt><dd>
+      <span class="badge ranker-fusion">fusion</span>
+      
+      </dd></div>
+    <div><dt>Model service</dt><dd>
+      <span class="badge svc-up">up</span>
+      </dd></div>
+    <div><dt>Datastore</dt><dd><span class="badge store-ok">ok</span></dd></div>
+    <div><dt>Role gaps</dt><dd>
+      none</dd></div>
+    <div><dt>Recompute</dt><dd>
+      up to date</dd></div>
+    <div><dt>Review</dt><dd>
+      2 of 8 items need human review</dd></div>
+    <div><dt>Versions</dt><dd class="mono">policy-0.1.0 · roles-0.1.0 · api-0.1.0</dd></div>
+  </dl>
+  
+  
+  
+  <div class="banner banner-warn">Global ingest status: degraded from 2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6.
+    Banner only – confidence is lowered per DMA, never globally (degraded: DMA-MDP-007, DMA-GUL-014).</div>
+  
+</section>
+
+<div id="conn-lost" class="banner banner-err" role="alert" hidden>
+  Connection lost – data shown is from <span data-snapshot-time></span>
+</div>
+
+
+<main>
+
+
+<p class="crumb"><a href="/">← Queue</a></p>
+<h1><span class="mono">DMA-GUL-014</span> Mohammadpur Beribadh <small class="muted">zone code GUL · evidence card</small></h1>
+
+<section class="card-six" aria-label="Priority case summary">
+  <pre class="six">PRIORITY CASE: DMA-GUL-014 | Rank #2
+Pattern:   Night-flow uplift + Pressure event + Long-open work order
+Evidence:  night flow +18% vs 28d baseline (25 generated + 3 starter days); WO-8831 open 13d; pressure event PE-4401 (medium, ongoing)
+Impact:    NRW band 36.9-79.2 kL/day (estimate); clinic within 147 m; school within 240 m; population 42000
+Next step: Acoustic crew – verify before excavation
+Caveat:    Pressure feed SNS-GUL-14A stale: last live 2025-12-01 14:32 UTC | 2025-12-01 20:32 UTC+6, 208 min before the data time 2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6; Metric flags stale|estimated apply from 2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6; last reading kept, observed 2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6; Rank frozen 2025-12-01 14:32 UTC | 2025-12-01 20:32 UTC+6: score computed from data up to that time; evaluated row flagged estimated or interpolated</pre>
+  <div class="qline">
+    <span>Confidence <b>0.60</b> <span class="band band-medium">medium</span></span>
+    <span class="review-flag">Needs human review: degraded feed</span>
+    <span class="badge warn">degraded – this DMA only</span>
+    <span class="muted">Data time 2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6</span>
+  </div>
+  <div class="bar" role="img" aria-label="Factor contributions">
+    <span class="seg seg-temporal" style="width: 31.65%" title="Temporal: 31.6 points"></span><span class="seg seg-hydraulic" style="width: 14.63%" title="Hydraulic: 14.6 points"></span><span class="seg seg-impact" style="width: 19.95%" title="Impact: 19.9 points"></span>
+  </div>
+  <p class="muted">Priority 66.2/100 = Temporal 31.6 + Hydraulic 14.6 + Citizen 0 + Impact 19.9</p>
+</section>
+
+<div class="grid2">
+<section class="panel">
+  <h2>Freshness and freeze</h2>
+  
+  <table class="tbl">
+    <tr><th>Metrics feed</th><td><span class="badge feed-stale">stale</span></td>
+      <td>last reading observed 2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6<br>
+          flags stale|estimated apply from 2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6</td></tr>
+    <tr><th>Pressure feed</th><td><span class="badge feed-stale">stale</span></td>
+      <td><span class="mono">SNS-GUL-14A</span>: last live 2025-12-01 14:32 UTC | 2025-12-01 20:32 UTC+6</td></tr>
+    <tr><th>Rank</th><td colspan="2"><span class="frozen">rank frozen 2025-12-01 14:32 UTC | 2025-12-01 20:32 UTC+6</span> – the score is computed from records observed up to the freeze time</td></tr>
+  </table>
+  <h3>Caveats</h3>
+  <ul><li>Pressure feed SNS-GUL-14A stale: last live 2025-12-01 14:32 UTC | 2025-12-01 20:32 UTC+6, 208 min before the data time 2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6</li><li>Metric flags stale|estimated apply from 2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6; last reading kept, observed 2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6</li><li>Rank frozen 2025-12-01 14:32 UTC | 2025-12-01 20:32 UTC+6: score computed from data up to that time</li><li>evaluated row flagged estimated or interpolated</li></ul>
+  
+  <h3>Changes since freeze <small class="muted">received after the freeze; not counted in the score</small></h3>
+  <ul><li>metric flags stale|estimated from 2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6</li><li>citizen report RPT-1001 at 2025-12-01 16:05 UTC | 2025-12-01 22:05 UTC+6</li><li>citizen report RPT-1002 at 2025-12-01 16:12 UTC | 2025-12-01 22:12 UTC+6</li><li>citizen report RPT-1003 at 2025-12-01 16:14 UTC | 2025-12-01 22:14 UTC+6</li></ul>
+  
+</section>
+
+<section class="panel">
+  <h2>Where signals disagree</h2>
+  <table class="tbl role-scores">
+    <thead><tr><th>Temporal</th><th>Hydraulic</th><th>Citizen</th><th>Impact</th></tr></thead>
+    <tbody><tr>
+      <td>score <b>0.9</b><br><span class="muted">confidence 0.74</span></td>
+    
+      <td>score <b>0.73</b><br><span class="muted">confidence 0.90</span></td>
+    
+      <td>score <b>0</b><br><span class="muted">confidence 0.60</span></td>
+    
+      <td>score <b>0.67</b><br><span class="muted">confidence 0.90</span></td>
+    </tr></tbody>
+  </table>
+  
+  <p class="muted">No conflict between roles was recorded for this item.</p>
+  
+  
+
+  <h2>What humans still decide</h2>
+  <ul><li>Whether to send a crew, and which item gets a scarce slot</li><li>Whether to excavate after verification</li><li>Whether the alert is a false positive</li><li>Who owns the case</li></ul>
+</section>
+</div>
+
+<section class="panel">
+  <h2>Role outputs <small class="muted">four rank-affecting roles; each feeds the single fusion outcome</small></h2>
+  <div class="roles4">
+  
+    <div class="rolebox role-temporal">
+      <h3><span class="key key-temporal">T</span> Temporal
+        <span class="badge feed-live">ok</span></h3>
+      
+      <p>score <b>0.9</b> · confidence 0.74</p>
+      <p>Patterns: <span class="chip">Night-flow uplift</span></p>
+      <p>Assumptions: <span class="muted">none</span></p>
+      <dl class="details">
+        
+        <div><dt>evaluated ts</dt><dd>2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6</dd></div>
+        
+        <div><dt>evaluated row origin</dt><dd>starter</dd></div>
+        
+        <div><dt>night flow kl h</dt><dd>21.5</dd></div>
+        
+        <div><dt>apparent loss kl</dt><dd>72</dd></div>
+        
+        <div><dt>baseline rows</dt><dd>28</dd></div>
+        
+        <div><dt>baseline mix</dt><dd>generated 25; starter 3</dd></div>
+        
+        <div><dt>baseline mix text</dt><dd>25 generated days + 3 starter days</dd></div>
+        
+        <div><dt>excluded rows</dt><dd>none</dd></div>
+        
+        <div><dt>billing row</dt><dd>no</dd></div>
+        
+        <div><dt>insufficient baseline</dt><dd>no</dd></div>
+        
+        <div><dt>deviation pct</dt><dd>18.13</dd></div>
+        
+        <div><dt>cusum sum</dt><dd>4.16</dd></div>
+        
+        <div><dt>cusum alarm</dt><dd>yes</dd></div>
+        
+        <div><dt>loss widened</dt><dd>yes</dd></div>
+        
+        <div><dt>flat</dt><dd>no</dd></div>
+        
+        <div><dt>latest deviation pct</dt><dd>18.13</dd></div>
+        
+        <div><dt>baseline median night flow kl h</dt><dd>18.2</dd></div>
+        
+        <div><dt>baseline median loss kl</dt><dd>35.15</dd></div>
+        
+        <div><dt>baseline median inflow kl</dt><dd>738.1</dd></div>
+        
+        <div><dt>nrw band kl day</dt><dd>low 36.9; high 79.2</dd></div>
+        
+        <div><dt>inflow missing</dt><dd>no</dd></div>
+        
+        <div><dt>evaluated flags</dt><dd>ok</dd></div>
+        
+      </dl>
+      
+    </div>
+  
+    <div class="rolebox role-hydraulic">
+      <h3><span class="key key-hydraulic">H</span> Hydraulic
+        <span class="badge feed-live">ok</span></h3>
+      
+      <p>score <b>0.73</b> · confidence 0.90</p>
+      <p>Patterns: <span class="chip">Pressure event</span><span class="chip">Long-open work order</span></p>
+      <p>Assumptions: <span class="muted">none</span></p>
+      <dl class="details">
+        
+        <div><dt>pressure component</dt><dd>0.6</dd></div>
+        
+        <div><dt>work order component</dt><dd>0.93</dd></div>
+        
+        <div><dt>events</dt><dd>event id PE-4401; severity medium; pressure kpa 142; ts start 2025-12-01 14:00 UTC | 2025-12-01 20:00 UTC+6; ts end n/a; state ongoing; recency 1; demand surge same day no; component 0.6</dd></div>
+        
+        <div><dt>work orders</dt><dd>wo id WO-8831; type suspected_leak; age days 13; component 0.93</dd></div>
+        
+        <div><dt>feed status</dt><dd>live</dd></div>
+        
+        <div><dt>recent pressure event 24h</dt><dd>yes</dd></div>
+        
+      </dl>
+      
+    </div>
+  
+    <div class="rolebox role-citizen">
+      <h3><span class="key key-citizen">C</span> Citizen
+        <span class="badge feed-live">ok</span></h3>
+      
+      <p>score <b>0</b> · confidence 0.60</p>
+      <p>Patterns: <span class="muted">none</span></p>
+      <p>Assumptions: <span class="chip chip-none">no citizen reports in the window</span></p>
+      <dl class="details">
+        
+        <div><dt>raw supply count 6h</dt><dd>0</dd></div>
+        
+        <div><dt>distinct count</dt><dd>0</dd></div>
+        
+        <div><dt>weighted u</dt><dd>0</dd></div>
+        
+        <div><dt>social share</dt><dd>0</dd></div>
+        
+        <div><dt>reports in window</dt><dd>0</dd></div>
+        
+      </dl>
+      
+    </div>
+  
+    <div class="rolebox role-impact">
+      <h3><span class="key key-impact">I</span> Impact
+        <span class="badge feed-live">ok</span></h3>
+      
+      <p>score <b>0.67</b> · confidence 0.90</p>
+      <p>Patterns: <span class="muted">none</span></p>
+      <p>Assumptions: <span class="chip chip-none">SLA as supplied</span></p>
+      <dl class="details">
+        
+        <div><dt>criteria</dt><dd>critical sites 0.8; population 0.69; loss volume 0.31; sla urgency 0.87</dd></div>
+        
+        <div><dt>weights</dt><dd>critical sites 0.3; population 0.25; loss volume 0.25; sla urgency 0.2</dd></div>
+        
+        <div><dt>critical sites</dt><dd>site id SITE-001; site type clinic; distance m 147; value 0.8 | site id SITE-002; site type school; distance m 240; value 0.6</dd></div>
+        
+        <div><dt>population est</dt><dd>42000</dd></div>
+        
+        <div><dt>nrw band kl day</dt><dd>low 36.9; high 79.2</dd></div>
+        
+        <div><dt>most urgent work order</dt><dd>wo id WO-8831; sla hours remaining 36; priority hint high; value 0.87</dd></div>
+        
+      </dl>
+      
+    </div>
+  
+  </div>
+</section>
+
+<div class="grid2">
+<section class="panel">
+  <h2>Fusion trace <small class="muted">policy rules that fired, with the stored values used</small></h2>
+  
+  <table class="tbl">
+    <thead><tr><th>Rule</th><th>Effect</th><th>Values</th></tr></thead>
+    <tbody>
+      <tr><td>Degraded feed <span class="muted mono">degraded_feed</span></td><td>degraded; rank frozen; confidence cap 0.6; review_required</td><td>status stale; frozen at 2025-12-01 14:32 UTC | 2025-12-01 20:32 UTC+6; flags stale | estimated; flags effective at 2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6; last observation ts 2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6; sensor id SNS-GUL-14A; last live at 2025-12-01 14:32 UTC | 2025-12-01 20:32 UTC+6; delay min 208</td></tr>
+    
+      <tr><td>Missing or late data <span class="muted mono">missing_or_late_data</span></td><td>confidence cap 0.7</td><td>reasons evaluated row flagged estimated or interpolated; sensor status stale; newest daily ts 2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6</td></tr>
+    </tbody>
+  </table>
+  
+</section>
+
+<section class="panel">
+  <h2>Alternatives considered</h2>
+  <table class="tbl">
+    <thead><tr><th>Hypothesis</th><th>Status</th><th>Evidence fields</th></tr></thead>
+    <tbody>
+      <tr><td>Physical loss (suspected loss)</td><td><span class="badge alt-supported">supported</span></td>
+        <td class="mono small">roles.temporal.details.deviation_pct, roles.temporal.details.loss_widened</td></tr>
+    
+      <tr><td>Billing-cycle data artifact</td><td><span class="badge alt-not_supported">not supported</span></td>
+        <td class="mono small">patterns.billing_artifact, roles.temporal.details.billing_row</td></tr>
+    
+      <tr><td>Demand surge (heat)</td><td><span class="badge alt-not_supported">not supported</span></td>
+        <td class="mono small">patterns.demand_surge</td></tr>
+    
+      <tr><td>Duplicated / viral reports</td><td><span class="badge alt-not_supported">not supported</span></td>
+        <td class="mono small">roles.citizen.details.raw_supply_count_6h, roles.citizen.details.distinct_count, roles.citizen.details.social_share, conflicts</td></tr>
+    
+      <tr><td>Sensor or data fault</td><td><span class="badge alt-supported">supported</span></td>
+        <td class="mono small">freshness, frozen, caveats</td></tr>
+    </tbody>
+  </table>
+</section>
+</div>
+
+<div class="grid2">
+<section class="panel">
+  <h2>Last 7 daily rows <small class="muted">G = generated history (labelled), never a starter row</small></h2>
+  <p>28-day baseline: 25 generated days + 3 starter days · baseline median night flow 18.2 kL/h</p>
+  <table class="tbl">
+    <thead><tr><th>Day (ts)</th><th>Night flow kL/h</th><th>Inflow kL</th><th>Metered kL</th><th>Apparent loss kL</th><th>Flags</th><th>Origin</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>2025-12-01 00:00 UTC | 2025-12-01 06:00 UTC+6</td>
+        <td>21.5</td><td>778</td><td>706</td>
+        <td>72</td><td class="mono">ok</td><td><b>starter</b></td></tr>
+    
+      <tr>
+        <td>2025-11-30 00:00 UTC | 2025-11-30 06:00 UTC+6</td>
+        <td>19.8</td><td>759</td><td>704</td>
+        <td>55</td><td class="mono">ok</td><td><b>starter</b></td></tr>
+    
+      <tr>
+        <td>2025-11-29 00:00 UTC | 2025-11-29 06:00 UTC+6</td>
+        <td>19.1</td><td>747</td><td>705</td>
+        <td>42</td><td class="mono">ok</td><td><b>starter</b></td></tr>
+    
+      <tr>
+        <td>2025-11-28 00:00 UTC | 2025-11-28 06:00 UTC+6</td>
+        <td>18.2</td><td>735</td><td>700</td>
+        <td>35</td><td class="mono">ok</td><td><b>starter</b></td></tr>
+    
+      <tr class="generated">
+        <td>2025-11-27 00:00 UTC | 2025-11-27 06:00 UTC+6</td>
+        <td>18.8</td><td>741.4</td><td>706.4</td>
+        <td>35</td><td class="mono">ok</td><td><b>G</b></td></tr>
+    
+      <tr class="generated">
+        <td>2025-11-26 00:00 UTC | 2025-11-26 06:00 UTC+6</td>
+        <td>17.9</td><td>740.5</td><td>706.7</td>
+        <td>33.8</td><td class="mono">ok</td><td><b>G</b></td></tr>
+    
+      <tr class="generated">
+        <td>2025-11-25 00:00 UTC | 2025-11-25 06:00 UTC+6</td>
+        <td>18</td><td>751.8</td><td>715.8</td>
+        <td>36</td><td class="mono">ok</td><td><b>G</b></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="panel">
+  <h2>Impact and critical sites</h2>
+  <p>NRW band 36.9-79.2 kL/day (estimate); clinic within 147 m; school within 240 m; population 42000</p>
+  <table class="tbl">
+    <thead><tr><th>Site</th><th>Name</th><th>Type</th><th>Distance to DMA centroid</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">SITE-001</td><td>Mohammadpur Community Clinic</td><td>clinic</td><td>147 m</td></tr>
+    
+      <tr><td class="mono">SITE-002</td><td>Beribadh Govt Primary School</td><td>school</td><td>240 m</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Distance is to the DMA centroid because the leak location is not known.</p>
+</section>
+</div>
+
+<section class="panel">
+  <h2>Citizen reports</h2>
+  
+  <p class="muted">The Citizen role did not report; these are stored reports hinted to this DMA, without duplicate groups.</p>
+  
+  <table class="tbl">
+    <thead><tr><th>Report</th><th>Time</th><th>Channel</th><th>Language</th><th>Group</th><th>Located by</th><th>Text (as received)</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">RPT-1003</td><td>2025-12-01 16:14 UTC | 2025-12-01 22:14 UTC+6</td><td>social</td>
+        <td>mixed <span class="muted">(supplied)</span></td>
+        <td class="mono">—</td>
+        <td class="small">—</td>
+        <td><q class="human">বেড়িবাধে পানি আসে না পুরো রাত</q></td></tr>
+    
+      <tr><td class="mono">RPT-1002</td><td>2025-12-01 16:12 UTC | 2025-12-01 22:12 UTC+6</td><td>app</td>
+        <td>en <span class="muted">(supplied)</span></td>
+        <td class="mono">—</td>
+        <td class="small">—</td>
+        <td><q class="human">Low pressure near Beribadh WASA line</q></td></tr>
+    
+      <tr><td class="mono">RPT-1001</td><td>2025-12-01 16:05 UTC | 2025-12-01 22:05 UTC+6</td><td>social</td>
+        <td>bn <span class="muted">(supplied)</span></td>
+        <td class="mono">—</td>
+        <td class="small">—</td>
+        <td><q class="human">মোহাম্মদপুর বেড়িবাধে পানির চাপ খুব কম</q></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<div class="grid2">
+<section class="panel bn-panel">
+  <h2>Bangla alert <small class="muted">sample for operators, rendered from this record</small></h2>
+  
+  <p class="bn" lang="bn"><span class="bn-label">নমুনা সতর্কবার্তা (অপারেটরদের জন্য)</span><br>DMA-GUL-014 এলাকায় রাতে পানির প্রবাহ স্বাভাবিকের চেয়ে ১৮% বেশি। পানির চাপ মাপার সেন্সর থেকে তথ্য আসতে ২০৮ মিনিট দেরি হচ্ছে। তাই এই মূল্যায়নের ওপর আস্থা মাঝারি। পরবর্তী নিরাপদ পদক্ষেপ হলো শব্দ শনাক্তকারী যন্ত্র দিয়ে পাইপে লিক আছে কি না যাচাই করতে মাঠে দল পাঠানো।</p>
+  
+  <p class="muted">Template sample; wording to be reviewed by a native Bangla speaker. A sentence is left out when its field is missing; no number is filled in by default.</p>
+</section>
+
+<section class="panel">
+  <h2>Cases for this DMA</h2>
+  <ul>
+    <li><a class="mono" href="/cases/CASE-WO-8831">CASE-WO-8831</a> <span class="badge st-open">open</span>
+      owner Crew lead (night) · Suspected leak – needs verification</li>
+  </ul>
+  
+
+  <h2>Analyst review</h2>
+  
+  
+  <p class="muted">Switch to the NRW analyst role to validate a signal or mark this alert as a false positive.</p>
+  
+</section>
+</div>
+
+<p class="identity mono">snapshot SNAP-3-00002 | policy-0.1.0 | roles-0.1.0 | ranker fusion | computed 2026-12-04 08:44 UTC | 2026-12-04 14:44 UTC+6 | data time 2025-12-01 18:00 UTC | 2025-12-02 00:00 UTC+6</p>
+
+</main>
+
+<footer class="foot">
+  All data is synthetic. Zone codes are codes, not place names. The platform recommends; people decide.
+  It never dispatches a crew, operates a valve or changes billing.
+</footer>
+</body>
+</html>

@@ -29,7 +29,7 @@ Each role looks at one kind of evidence and does not know about the other roles.
 | Single outcome | Every recompute writes one ranking snapshot with one fusion record per DMA. The queue always has 8 items | All roles feed one fusion and ranking outcome (AI-03) |
 | Pure function | The result depends only on the stored data, `as_of` and the policy file. It never depends on which earlier snapshots exist | The same data gives the same queue, whatever order the scenarios were replayed in (EVT-06) |
 | No wall clock | Fusion, ranking and the fallback ranker never read the wall clock. The snapshot's `computed_at` is stamped from the wall clock and is never used in scoring. **Decision:** [ADR 0006](adr/0006-data-clock-as-of.md) | The data is dated 2025; a wall clock would make every record look stale |
-| Independence | Code in `api` will never import the role code. A planned test enforces this | The fallback ranker is truly independent of the model service (RES-01) |
+| Independence | Code in `api` will never import the role code. A test enforces this (`test_import_rule_app_side_never_imports_roles`, passes) | The fallback ranker is truly independent of the model service (RES-01) |
 | Fixed rules | Weights and rules are fixed and documented. No learned model. **Decision:** [ADR 0008](adr/0008-fixed-weights-transparent-impact-score.md) | Every ranking factor can be shown and explained (FN-03) |
 
 ```mermaid
@@ -203,7 +203,7 @@ So the high band needs every role available, every feed live, a pressure sensor,
 
 One consequence follows from the data: only three sensors exist (`SNS-GUL-14A`, `SNS-MDP-07B`, `SNS-DHN-03`), so the five DMAs with no pressure sensor cannot reach the high band. The evidence card says "no pressure telemetry" for them.
 
-A planned test checks that no degraded, gapped or late item is in the high band, for every scenario and for each role disabled in turn. Results: Pending: recorded after the run.
+A planned test checks that no degraded, gapped or late item is in the high band, for every scenario and for each role disabled in turn. Result: `tests/test_fusion.py::test_no_high_band_with_gap_degraded_or_late` passes for every combination of the states baseline, B, C, B+C, A, D and E with no role or one of the four roles disabled (35 cases). Recorded run (2026-12-04): every degraded, gapped or fallback item was low or medium: Scenario C 0.60 (`DMA-GUL-014`, stale) and 0.40 (`DMA-MDP-007`, offline), Citizen role down at most 0.70, fallback ranker 0.30 on every item. On the baseline three DMAs reached the high band (`DMA-GUL-014` 0.90, `DMA-MDP-007` 0.799, `DMA-DHN-003` 0.797), and the five DMAs with no pressure sensor stayed at 0.692, medium ([baseline queue](../ops/evidence/scenarios/00-queue-baseline.txt), [C queue](../ops/evidence/scenarios/c-02-queue.txt), [role down](../ops/evidence/resilience/13-queue-role-down.txt), [fallback](../ops/evidence/resilience/04-queue-fallback.txt)).
 
 ### 4.3 review_required
 
@@ -566,7 +566,7 @@ All values below are the initial parameter set `policy-0.1.0`. They will live in
 
 ## 11. How each scenario exercises the policy
 
-This section describes planned behaviour only. It states no rank, score or confidence value. Replay steps and the demo order are in [09-scenarios-and-demo.md](09-scenarios-and-demo.md).
+The table describes the designed behaviour and states no rank, score or confidence value. The values recorded in the run of 2026-12-04 are listed after the planned checks below. Replay steps and the demo order are in [09-scenarios-and-demo.md](09-scenarios-and-demo.md).
 
 | Scenario | DMA and input | Policy behaviour to be shown | IDs |
 |---|---|---|---|
@@ -591,4 +591,16 @@ Planned checks, taken from the validation approach in [04-intelligence-roles.md]
 - Replay order: rank, score, confidence, `review_required`, `degraded` and `frozen` per DMA are compared for B then C against C then B.
 - No DMA with a gap, a degraded feed or missing data is in the high band.
 
-Results: Pending: recorded after the run.
+Results. Tests in `tests/test_fusion.py` (`test_scenario_b_conflict_only_on_dhn`, `test_scenario_c_per_dma_degraded`, `test_b_then_c_equals_c_then_b`, `test_scenario_a_billing_artifact`, `test_scenario_d_multi_cause_and_no_crew_data`, `test_scenario_e_refresh`, `test_e_while_frozen_does_not_move_score`, `test_one_role_down_fuses_the_rest`, `test_fallback_when_scoring_fails`, `test_no_high_band_with_gap_degraded_or_late`) all pass. Values from the recorded run (2026-12-04, commit `1df8b97`, each scenario on a fresh baseline unless stated):
+
+| Scenario | Recorded behaviour | Evidence |
+|---|---|---|
+| Baseline | `DMA-GUL-014` #1 (70.73, 0.90, agreement), `DMA-MDP-007` #2 (68.12, 0.799), both `acoustic_survey` and given the two `CREW-N1` slots | [queue](../ops/evidence/scenarios/00-queue-baseline.txt) |
+| B | `report_vs_scada_conflict` on `DMA-DHN-003` and no other DMA. The trace records 9 supply reports in 6 h (3 distinct), night-flow deviation 0.0 %, metrics flat, Hydraulic confidence 0.9 reported and 0.45 used. Fused confidence 0.55 (the conflict cap), `review_required` ("reports conflict with flat metrics"), next step `verify`, no crew slot. The alternative "duplicated or viral reports" is supported and "physical loss" is not. The DMA moves from #4 (14.54) to #3 (22.04) | [record](../ops/evidence/scenarios/b-03-dhn-003-record.json), [queue](../ops/evidence/scenarios/b-02-queue.txt) |
+| C | `degraded_feed` on `DMA-GUL-014` (stale, frozen 14:32Z, cap 0.60) and `DMA-MDP-007` (offline, frozen 10:05Z, cap 0.40), both `review_required` with the timestamps in the caveats. `DMA-GUL-014` is scored as of its freeze time, so the three reports that arrived after 14:32Z are listed under "changes since freeze" and not counted: 66.23 instead of 70.73, and it falls to #2 behind `DMA-MDP-007`. `DMA-DHN-003` keeps 0.797 with no `degraded_feed` entry | [GUL record](../ops/evidence/scenarios/c-03-gul-014-record.json), [MDP record](../ops/evidence/scenarios/c-04-mdp-007-record.json), [queue](../ops/evidence/scenarios/c-02-queue.txt) |
+| B and C | B then C and C then B give equal rank, score, confidence, `review_required`, `degraded` and freeze for every DMA; replaying both again writes no snapshot | [comparison](../ops/evidence/scenarios/bc-08-order-comparison.json) |
+| A | `billing_artifact` on `DMA-JTR-002` (metered 612.0, inflow 462.0, apparent loss -150.0, flag `billing_batch`). Temporal term 0, metered-derived evidence excluded, "billing-cycle data artifact" supported, confidence 0.567, `review_required`, next step `dma_review`. `WO-9155` and the hospital `SITE-005` (143 m) still count: score 19.36, as on the baseline, rank #3 | [record](../ops/evidence/scenarios/a-02-jtr-002-record.json), [queue](../ops/evidence/scenarios/a-03-queue.txt) |
+| D | `DMA-MDP-007` on 2025-12-03 reports `demand_surge` and `night_flow_uplift` together; the `demand_surge` rule records the multi-cause narrative (metered +6.4 %, inflow +5.5 %, night flow +0.8 % day on day) and the Temporal term stays at its full 35.0 points. #1 at 0.803. The three items with a next step show "no crew data for this shift" and no DMA gets a crew slot | [record](../ops/evidence/scenarios/d-02-mdp-007-record.json), [queue](../ops/evidence/scenarios/d-03-queue.txt) |
+| E | After the closure of `WO-8831`, the work-order component of `DMA-GUL-014` is 0 and the normalised 2025-12-02 row raises no `night_flow_uplift` (deviation 3.85 %). One recompute: the DMA goes from #1 (70.73) to #2 (24.05), next step `verify` for the ongoing pressure event. The "E while frozen" case is covered by the test only | [queue after E](../ops/evidence/flows/1-07-queue-after-e.txt) |
+| One role down | With `DISABLED_ROLES=citizen` the other three roles are fused, every item shows the gap `citizen` and `review_required`, and no confidence is above 0.70. The B conflict needs the Citizen role, so `DMA-DHN-003` shows the gap and no conflict while the role is down | [queue](../ops/evidence/resilience/13-queue-role-down.txt) |
+| Model service down | The fallback ranker serves every item at 0.30 with `review_required` and all four roles as gaps; the fusion ranking was back 10 s after the service was started again | [queue](../ops/evidence/resilience/04-queue-fallback.txt), [recovery](../ops/evidence/resilience/07-time-to-recovery.txt) |

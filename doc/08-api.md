@@ -536,7 +536,23 @@ Free slots come from the same crew-plan function that the `assign` guard calls, 
 | Reported per step | Requests per second; p50, p95 and p99 latency; error count and error rate; host specification and commit |
 | Optional extra run | The same test with the model service stopped |
 | Target | None is set. CLAUDE.md asks for reported latency and errors at modest concurrency, not a threshold |
-| Results | Pending: recorded after the run |
+| Results | Recorded run, 2026-12-04, commit `1df8b97`, state baseline + B + C; see the tables below |
+
+Result (recorded run, 2026-12-04, Apple M2, Docker Desktop with 8 CPUs and 7.7 GiB for containers, Locust 2.32.5, wait time 0.5-1.5 s; [steps](../ops/evidence/loadtest/steps.md), [raw](../ops/evidence/loadtest/steps.json)):
+
+| Step | Users | Requests | Requests per second | p50 | p95 | p99 | Max | Errors |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 10 | 595 | 9.92 | 7.5 ms | 12.5 ms | 20.8 ms | 38.5 ms | 0 (0.00 %) |
+| 2 | 25 | 1457 | 24.28 | 8.2 ms | 15.2 ms | 38.4 ms | 63.5 ms | 0 (0.00 %) |
+| 3 | 50 | 2988 | 49.8 | 5.2 ms | 13.9 ms | 33.8 ms | 56.8 ms | 0 (0.00 %) |
+
+The optional run with the model service stopped (same steps and state; the queue was served by the fallback ranker: the `api` log has `fallback.engaged` at 08:48:22Z, before the run started at 08:48:24Z, and `fallback.cleared` at 08:51:33Z, after it; [steps](../ops/evidence/loadtest/model-down/steps.md), [log](../ops/evidence/logs/api.jsonl)):
+
+| Step | Users | Requests | Requests per second | p50 | p95 | p99 | Max | Errors |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 10 | 595 | 9.92 | 8.6 ms | 12.4 ms | 19.1 ms | 31.7 ms | 0 (0.00 %) |
+| 2 | 25 | 1487 | 24.78 | 7.5 ms | 14.1 ms | 29.4 ms | 47.2 ms | 0 (0.00 %) |
+| 3 | 50 | 2982 | 49.7 | 5.5 ms | 12.7 ms | 26.3 ms | 56.8 ms | 0 (0.00 %) |
 
 The method and the result table are in [11-deployment-observability-load-test.md](11-deployment-observability-load-test.md).
 

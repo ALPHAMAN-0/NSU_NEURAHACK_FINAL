@@ -282,7 +282,7 @@ Personal data could still arrive in free text or in coordinates, for example in 
 - Exception text is not logged, only the exception class.
 - An error response never repeats an input value. It carries the field path and a reason code.
 - Log lines for case transitions and analyst reviews carry no free text.
-- A planned test sends a report that contains a marker string and a phone number through every route and through a failing role. It checks that neither appears in any log line or error response. Result: Pending: recorded after the run.
+- A planned test sends a report that contains a marker string and a phone number through every route and through a failing role. It checks that neither appears in any log line or error response. Result: `tests/test_observability.py::test_marker_and_phone_never_logged_or_echoed` passes. It sends a marker, two Bangladesh phone-number forms (`017…`, `+880…`) and an e-mail address through the ingest, case, review, replay, reset and lookup routes, the UI forms and a Citizen role that raises an exception holding the marker; none of them appears in any log line or in any of the error bodies (the test asserts that at least 15 refusals happened), and the role failure is logged with its exception class only. The filter itself is tested by `tests/test_skeleton.py::test_pii_filter_drops_text_and_masks_phone_and_email`.
 
 Details are in [11-deployment-observability-load-test.md](11-deployment-observability-load-test.md).
 
@@ -379,12 +379,12 @@ The full list of assumptions and limits for the whole project is in [14-assumpti
 
 | Check | Covers | Result |
 |---|---|---|
-| Wording lint over templates and UI copy | GRD-02, GRD-06, PDC-12 | Pending: recorded after the run |
-| No degraded, gapped or late item in the high band, for every scenario and with each role disabled in turn | NO-04 | Pending: recorded after the run |
-| Ingest, fusion and replay code cannot reach the case-transition functions | NO-05 | Pending: recorded after the run |
-| Ingesting an `illegal_connection_review` work order changes no score and no pattern | NO-15 | Pending: recorded after the run |
-| Marker string and phone number never appear in a log line or an error response | OPS-09 | Pending: recorded after the run |
-| UPDATE and DELETE on the audit table are both refused | CASE-04 | Pending: recorded after the run |
+| Wording lint over templates and UI copy | GRD-02, GRD-06, PDC-12 | Passes: `tests/test_wording_lint.py` (20 tests) over every template, the UI module, `app.js`, the explanation, alert, policy, fallback, ranking and transition text, and every page rendered after Scenarios A to E. The same lint finds no banned word in the 8 pages saved by the recorded run (2026-12-04) |
+| No degraded, gapped or late item in the high band, for every scenario and with each role disabled in turn | NO-04 | Passes: `tests/test_fusion.py::test_no_high_band_with_gap_degraded_or_late` (35 cases: baseline, B, C, B+C, A, D, E, each with no role and with each role disabled). In the recorded run (2026-12-04) every degraded, gapped or fallback item was low or medium: Scenario C 0.60 and 0.40, Citizen role down at most 0.70, fallback 0.30 ([C](../ops/evidence/scenarios/c-02-queue.txt), [role down](../ops/evidence/resilience/13-queue-role-down.txt), [fallback](../ops/evidence/resilience/04-queue-fallback.txt)) |
+| Ingest, fusion and replay code cannot reach the case-transition functions | NO-05 | Passes: `tests/test_api.py::test_no_auto_dispatch_code_path` (no module in `nrw/ingest`, which holds the replay code, `nrw/fusion` or `nrw/intelligence` imports `nrw.cases.transitions`). `tests/test_scenarios.py::test_scn_b3_verification_first_and_no_assignment` checks that Scenario B creates no assignment |
+| Ingesting an `illegal_connection_review` work order changes no score and no pattern | NO-15 | Passes: `tests/test_roles.py::test_illegal_connection_review_changes_no_score_or_pattern` (all four role scores and patterns unchanged); `tests/test_ingest.py::test_illegal_connection_review_type_accepted` (the enum value is accepted and stored as a case) |
+| Marker string and phone number never appear in a log line or an error response | OPS-09 | Passes: `tests/test_observability.py::test_marker_and_phone_never_logged_or_echoed` (section 7.2) |
+| UPDATE and DELETE on the audit table are both refused | CASE-04 | Passes: `tests/test_ingest.py::test_history_tables_are_append_only`, which also covers the reject log and the batch table. In the recorded run the audit export holds 21 events from epochs 1 to 8, every epoch that existed when it was taken, because a reset keeps the audit ([export](../ops/evidence/audit/audit-all-epochs.csv)) |
 
 ## 10. Open questions for the team
 

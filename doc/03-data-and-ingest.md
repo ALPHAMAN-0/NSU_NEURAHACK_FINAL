@@ -267,6 +267,8 @@ docker compose exec api nrwctl ingest dma_metrics <path to invalid_ingest.csv un
 
 The planned result is a batch with 6 rejected and 0 accepted, six `ingest_rejections` rows, six log lines, and no recompute.
 
+Result (recorded run, 2026-12-04): batch status `complete` with 0 accepted, 6 rejected and 0 unchanged; the six rejections carry exactly the line numbers, fields and reason codes of the table below, and six `ingest.reject` log lines at WARNING carry the same codes and no value ([response](../ops/evidence/ingest/01-invalid-ingest-response.json), [stored rejections](../ops/evidence/ingest/02-rejections.json), [log lines](../ops/evidence/logs/excerpts/ingest-rejections.jsonl)).
+
 | ID | Line | Row as it is in the file | Rule it breaks | Reason code | Caught at |
 |---|---|---|---|---|---|
 | INV-01 | 2 | `DMA-GUL-014,2025-12-02T00:00:00Z,-50.0,18.9,745.0,ok,` | `metered_consumption_kl` below the schema `minimum: 0` | `schema_violation` | Validation 2 (schema) |
@@ -376,6 +378,7 @@ Idempotency and order (EVT-06):
 
 - Replaying a scenario twice changes nothing. Every item is `unchanged` and no new snapshot is written.
 - B and C touch disjoint records and both leave `as_of` at 18:00Z. Scoring is a function of the stored data only, so the design goal is that B then C gives the same queue as C then B. Planned tests compare the queue per DMA for both orders.
+- Recorded run (2026-12-04): B then C and C then B gave the same rank, score, confidence, review flag, degraded flag, freeze time and conflicts for every DMA (`equal_per_dma: true`). Replaying B alone, and then B and C together, a second time reported every item `unchanged` and kept the same snapshot id ([order comparison](../ops/evidence/scenarios/bc-08-order-comparison.json), [B again](../ops/evidence/scenarios/b-05-replay-again.txt), [B and C again](../ops/evidence/scenarios/bc-09-replay-both-again.txt)).
 - Replays A, D and E carry rows for 2025-12-02 or 2025-12-03, so they move `as_of` forward. The 6-hour report window then no longer contains the Scenario B burst. Replay A, D and E after B and C, or on a fresh baseline.
 - Writes go through one in-process writer; each write is one short transaction.
 
@@ -393,21 +396,21 @@ Idempotency and order (EVT-06):
 
 ## 13. Planned ingest tests (DLV-11)
 
-All tests are planned as automated tests under `tests/`. Results: **Pending: recorded after the run.**
+All tests are automated tests under `tests/`. Result (test run, 2026-12-04, commit `503554e`): the whole suite passes, 243 tests (`.venv/bin/python -m pytest`). The last column names the tests that cover each group; all of them pass.
 
-| Group | Planned assertions | IDs |
-|---|---|---|
-| Baseline load | Stored starter-row counts equal the file counts of section 1, with generated rows counted separately; 2 polygons; 3 baseline sensor rows; 4 cases; the generated rows carry `row_origin = generated` | DAT-01, DAT-02, DAT-07 |
-| Starter rows unchanged | Stored starter rows equal the Data_Pack files, after the baseline and after every replay | NO-11, DAT-07 |
-| Invalid rows | One test per row of section 6: line number, reason code, field. 6 rejected, 0 accepted, no recompute | INV-01 to INV-06, DAT-03, RES-02, Q-08 |
-| Quirks | One test per quirk, as listed in section 7 | Q-01 to Q-08 |
-| Conventions | A flag outside the five tokens is rejected; a timestamp without `Z` is rejected; a timestamp beyond wall clock plus 24 hours is rejected | CNV-01, CNV-03, OPS-08 |
-| Whole-file failures | Not UTF-8, unparseable, a required column missing from the header, over the size limit: batch `failed`, nothing written | OPS-08 |
-| Mixed file | A file with valid and invalid rows: valid rows accepted, invalid rows rejected one by one | RES-02 |
-| Reject log content | No log line and no `ingest_rejections` row holds a raw row or an offending value | OPS-09 |
-| Natural keys | The same row again is `unchanged`; a changed row with a starter key is `conflicting_duplicate` and the stored row is unchanged | NO-11, DAT-07 |
-| Overlay | After Scenario C every stored metric value and `ts` is unchanged | Q-04, SCN-C3 |
-| Replay | A scenario replayed twice writes no new snapshot; B then C equals C then B | EVT-06 |
-| Epochs | After a reset, audit events, rejections, batches and snapshots of the old epoch still exist; a failed reset leaves the old epoch current | CASE-04 |
-| Tag guard | No module of the running system refers to `ground_truth_tag` outside the drop line | NO-08, CNV-02 |
-| Review category | A work order of type `illegal_connection_review` is accepted and changes no score and no pattern | NO-15 |
+| Group | Planned assertions | IDs | Tests |
+|---|---|---|---|
+| Baseline load | Stored starter-row counts equal the file counts of section 1, with generated rows counted separately; 2 polygons; 3 baseline sensor rows; 4 cases; the generated rows carry `row_origin = generated` | DAT-01, DAT-02, DAT-07 | `test_ingest.py::test_baseline_counts` (8 DMAs, 17 starter and 224 generated metric rows, 2 polygons, 3 sensor rows, 4 cases) |
+| Starter rows unchanged | Stored starter rows equal the Data_Pack files, after the baseline and after every replay | NO-11, DAT-07 | `test_ingest.py::test_starter_rows_stored_unchanged` after the baseline; `test_scenarios.py::test_scn_b1_replay_counts_and_store`, `test_scn_d1_two_rows_one_snapshot` and `test_scn_e4_new_row_and_starter_rows_unchanged` after the B, D and E replays; `test_scn_c3_readings_kept` after C |
+| Invalid rows | One test per row of section 6: line number, reason code, field. 6 rejected, 0 accepted, no recompute | INV-01 to INV-06, DAT-03, RES-02, Q-08 | `test_ingest.py::test_invalid_ingest_rejects_all_six_with_reasons`, `test_each_invalid_row_alone` (one case per row); recorded run in section 6 |
+| Quirks | One test per quirk, as listed in section 7 | Q-01 to Q-08 | `test_ingest.py::test_q01_flags_string_normalised_to_array`, `test_q02_duplicate_of_stored_as_supplied`, `test_q03_language_kept_and_missing_coordinates_null`, `test_q04_overlay_never_changes_metric_rows`, `test_q05_literal_null_assignee_is_missing_and_owner_defaulted`, `test_q06_reports_without_hint_accepted`, `test_q07_negative_apparent_loss_is_accepted`; Q-08 by the invalid-row tests |
+| Conventions | A flag outside the five tokens is rejected; a timestamp without `Z` is rejected; a timestamp beyond wall clock plus 24 hours is rejected | CNV-01, CNV-03, OPS-08 | `test_ingest.py::test_conventions_rejected` (a sixth flag token, a timestamp without `Z`, a `+06:00` offset, a year-2999 timestamp, `1e3`, a short row) |
+| Whole-file failures | Not UTF-8, unparseable, a required column missing from the header, over the size limit: batch `failed`, nothing written | OPS-08 | `test_ingest.py::test_whole_file_failures_write_nothing`, `test_oversize_file_rejected`, `test_invalid_json_document_is_file_invalid` |
+| Mixed file | A file with valid and invalid rows: valid rows accepted, invalid rows rejected one by one | RES-02 | `test_ingest.py::test_mixed_file_keeps_valid_rows` |
+| Reject log content | No log line and no `ingest_rejections` row holds a raw row or an offending value | OPS-09 | `test_ingest.py::test_reject_log_has_no_raw_values`; `test_ui.py::test_ingest_page_shows_reason_codes_never_values` |
+| Natural keys | The same row again is `unchanged`; a changed row with a starter key is `conflicting_duplicate` and the stored row is unchanged | NO-11, DAT-07 | `test_ingest.py::test_same_row_unchanged_changed_row_conflicting` |
+| Overlay | After Scenario C every stored metric value and `ts` is unchanged | Q-04, SCN-C3 | `test_ingest.py::test_q04_overlay_never_changes_metric_rows`; `test_scenarios.py::test_scn_c3_readings_kept` |
+| Replay | A scenario replayed twice writes no new snapshot; B then C equals C then B | EVT-06 | `test_ingest.py::test_feed_status_replayed_twice_is_unchanged`; `test_scenarios.py::test_b_and_c_twice_change_nothing`, `test_b_then_c_equals_c_then_b_through_the_api`; `test_fusion.py::test_b_then_c_equals_c_then_b` |
+| Epochs | After a reset, audit events, rejections, batches and snapshots of the old epoch still exist; a failed reset leaves the old epoch current | CASE-04 | `test_ingest.py::test_reset_keeps_history_and_starts_new_epoch`, `test_failed_reset_keeps_old_epoch`, `test_history_tables_are_append_only` |
+| Tag guard | No module of the running system refers to `ground_truth_tag` outside the drop line | NO-08, CNV-02 | `test_ingest.py::test_ground_truth_tag_only_named_where_it_is_dropped` (exactly one literal, in `nrw/ingest/entities.py`), `test_ground_truth_tag_never_stored` |
+| Review category | A work order of type `illegal_connection_review` is accepted and changes no score and no pattern | NO-15 | `test_ingest.py::test_illegal_connection_review_type_accepted`; `test_roles.py::test_illegal_connection_review_changes_no_score_or_pattern` |

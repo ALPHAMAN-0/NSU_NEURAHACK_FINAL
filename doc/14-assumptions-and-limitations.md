@@ -8,7 +8,7 @@
 
 CLAUDE.md asks the documentation to state key assumptions and limitations (DLV-14) and to document false positives and limitations honestly (GRD-05). This document is the one place where every interpretation, added mechanism, assumption, limitation and open question of the design is listed, so that nothing is hidden inside another document. It does not repeat the design: each row links to the document or ADR that owns the detail. The data-specific assumptions and limits, including the baseline extension (EXP-05), are written in full in [12-data-note.md](12-data-note.md); the human review boundaries are in [13-responsible-design-note.md](13-responsible-design-note.md).
 
-All times are UTC. Bangladesh time is UTC+6 (CNV-03). All numbers quoted from the design (weights, thresholds, caps) are initial policy parameters, version `policy-0.1.0`. None of them is validated yet.
+All times are UTC. Bangladesh time is UTC+6 (CNV-03). All numbers quoted from the design (weights, thresholds, caps) are initial policy parameters, version `policy-0.1.0`. Their only check is the offline harness, which measures agreement with the synthetic tags (section 4.2). They are not calibrated on real data.
 
 | Term | Meaning in this document |
 |---|---|
@@ -63,7 +63,7 @@ These are not extra features. Each exists only to satisfy the requirement in the
 |---|---|---|---|---|---|
 | M-01 | Data clock `as_of` | EVT-04, EVT-06, AMB-07, RDM-10 | "Now" is the latest event time among the stored records. The data is dated 2025 and the demo runs later, so a wall clock would make every record look old | Two clocks to explain: data time and system time. The header shows both | [02-architecture.md](02-architecture.md), [ADR 0006](adr/0006-data-clock-as-of.md) |
 | M-02 | Baseline epoch | EVT-06 with CASE-04 | `reset-baseline` starts a new epoch and rebuilds the state from the files. Audit events, rejections, batches and snapshots are kept and tagged with their epoch | Case IDs repeat across epochs, so every event carries its epoch | [03-data-and-ingest.md](03-data-and-ingest.md), [ADR 0015](adr/0015-baseline-epochs-keep-audit-append-only.md) |
-| M-03 | Model-service health probe | RES-01 | `api` checks the model service every 5 s. A change needs two equal results in a row. The queue then switches to the fallback ranking and back without an operator command | The switch is not instant: about 20 s in the planned demo | [05-fusion-and-ranking.md](05-fusion-and-ranking.md), [10-resilience.md](10-resilience.md) |
+| M-03 | Model-service health probe | RES-01 | `api` checks the model service every 5 s. A change needs two equal results in a row. The queue then switches to the fallback ranking and back without an operator command | The switch is not instant: about 20 s planned; 7 s to the fallback and 10 s back in the recorded run ([10](10-resilience.md), section 3.1) | [05-fusion-and-ranking.md](05-fusion-and-ranking.md), [10-resilience.md](10-resilience.md) |
 | M-04 | `DISABLED_ROLES` setting on the model service | RES-05 | Makes one role unavailable for a demonstration or a test | "One role down" is shown by a setting, not by stopping a container | [10-resilience.md](10-resilience.md), [ADR 0001](adr/0001-api-plus-stateless-intelligence-service.md) |
 | M-05 | Bilingual complaint keyword list | Q-02, Q-03, SCN-B2 | Gives each report a complaint category in Bangla, English and Banglish. Character n-grams cannot match Bangla script against English, so cross-language duplicates need it | The list is small. See section 4.2 | [04-intelligence-roles.md](04-intelligence-roles.md) |
 | M-06 | Role switch without login, with a fixed list of synthetic operator names | CASE-04 and CASE-06 need an actor; USR-01 allows simplified roles; NO-07, GRD-01 | The UI role and operator name are sent with every action, so the audit has an actor | The actor is self-declared, not verified. See section 4.6 | [07-operator-ui.md](07-operator-ui.md), [ADR 0013](adr/0013-no-authentication-role-switch.md) |
@@ -123,8 +123,8 @@ Each row is something the design treats as true. The last column says where the 
 | Limitation | Why | Effect |
 |---|---|---|
 | No learned model | Fixed, documented weights ([ADR 0008](adr/0008-fixed-weights-transparent-impact-score.md)) | Confidence values come from fixed rules. They are not calibrated probabilities |
-| Validation can show consistency, not field accuracy | The tagged set is small and synthetic: eight tagged metric rows and two holdout rows | A pass means the rules agree with the tags. It says nothing about a real network. Results: Pending: recorded after the run |
-| Two roles have no ground truth | The Data_Pack has no tags for the Hydraulic and Impact roles | Their evidence is the planned ablation and the acceptance checks (AI-08) |
+| Validation can show consistency, not field accuracy | The tagged set is small and synthetic: eight tagged metric rows and two holdout rows | A pass means the rules agree with the tags. It says nothing about a real network. Result (recorded run, 2026-12-04): the expected pattern on 8 of 8 tagged rows; the holdout leak `DMA-BRD-005` raised `night_flow_uplift` and the negative control `DMA-UTT-011` raised nothing; none of the 224 generated rows raised a pattern ([validation](../ops/evidence/validation/validation.md)) |
+| Two roles have no ground truth | The Data_Pack has no tags for the Hydraulic and Impact roles | Their evidence is the ablation and the acceptance checks (AI-08). In the recorded run, removing the Hydraulic term changed the order on the baseline, and removing the Impact term changed it both on the baseline and after B and C ([validation](../ops/evidence/validation/validation.md), section 4) |
 | The Temporal role needs history | With fewer than 7 usable baseline rows it returns score 0 and the caveat "insufficient baseline" | A DMA without history cannot raise `night_flow_uplift` |
 | The NRW band is a rough estimate | It is the range between two simple estimates | It is always shown as a range and called an estimate |
 | The keyword and Banglish word lists are small | The design uses one small bilingual keyword list and a short Banglish word list (M-05) | A complaint worded outside the list falls into the category `other` and is not counted as a supply complaint |
@@ -148,7 +148,7 @@ Each row is something the design treats as true. The last column says where the 
 | The conflict rule needs fresh metrics | "Metrics stayed flat" cannot be asserted on stale data | If reports spike while a DMA is degraded, the conflict rule does not fire. The item still needs human review through the degraded rule |
 | The fallback ranker is coarse | Rules only. No text dedup beyond explicit `duplicate_of`. Reports located by `dma_id_hint` or exact alias only | Every item needs human review and has the lowest confidence cap |
 | The crew plan is advice | It does not reorder the queue and never creates an assignment (NO-05) | The coordinator decides who gets a scarce slot |
-| The high band may be rare | Every cap sits below the high band | Whether any DMA reaches the high band on this data is not known yet. Pending: recorded after the run |
+| Only clean, live items reach the high band | Every cap sits below the high band (0.75) | In the recorded run three DMAs reached it on the baseline: `DMA-GUL-014` 0.90, `DMA-MDP-007` 0.799 and `DMA-DHN-003` 0.797. The five DMAs without a pressure sensor stayed at 0.692, below the 0.70 cap. No degraded, gapped, conflicting or fallback item was high ([baseline queue](../ops/evidence/scenarios/00-queue-baseline.txt); `tests/test_fusion.py::test_no_high_band_with_gap_degraded_or_late`) |
 
 ### 4.4 Cases and audit
 
@@ -160,7 +160,7 @@ Each row is something the design treats as true. The last column says where the 
 | An owner is a role, not a person | The data names roles only | Two crews can share one role, so a crew is always named by `crew_id` |
 | A false-positive mark changes no score | **Open:** OQ-04 | The mark is recorded and shown. The item keeps its rank until the data changes |
 | Analyst reviews are shown for the current epoch only | Epoch design ([ADR 0015](adr/0015-baseline-epochs-keep-audit-append-only.md)) | Earlier epochs are available through the audit export |
-| UI roles are not mapped to the role values in the data | The design has three UI roles; the data has values such as `crew_lead_night` and `zone_engineer_mirpur` | **Open:** see section 5.2 |
+| UI roles are not mapped to the role values in the data | The design has three UI roles; the data has values such as `crew_lead_night` and `zone_engineer_mirpur` | Settled during the build: the three UI roles stay simplified, and escalation targets are the role values found in the data (section 5.2) |
 
 ### 4.5 Operator UI
 
@@ -179,11 +179,11 @@ Each row is something the design treats as true. The last column says where the 
 |---|---|---|
 | No authentication | [ADR 0013](adr/0013-no-authentication-role-switch.md) | Anyone who can reach the published port can read all data and call every endpoint, including ingest, replay and reset. Ports therefore bind to 127.0.0.1 by default; `BIND_ADDRESS=0.0.0.0` is only for a closed demo network |
 | One `api` process and one datastore file | [ADR 0002](adr/0002-sqlite-datastore-single-api-process.md) | If `api` itself stops, nothing is served until it restarts. State stays on the named volume |
-| RES-04 is not shown live | There is no separate database container to stop | An automated test is the planned evidence |
-| RES-05 is shown by a setting | See M-04 | Optional live demo by restarting the model service with one role disabled |
+| RES-04 is not shown live | There is no separate database container to stop | Shown by automated tests: `tests/test_api.py::test_read_only_mode` and `tests/test_ui.py::test_read_only_disables_actions` pass |
+| RES-05 is shown by a setting | See M-04 | Run live in the recorded run: with `DISABLED_ROLES=citizen` the other three roles were fused and every item showed the gap `citizen`; all four roles were back 9 s after the restart ([queue](../ops/evidence/resilience/13-queue-role-down.txt)) |
 | The first build needs internet | Base image and Python packages | Run time needs no network |
-| Prometheus is optional and built last; no Grafana; CI is a stretch item | OPS-10 is a SHOULD ([ADR 0004](adr/0004-monitoring-logs-health-metrics-optional-prometheus.md)) | The always-on evidence is `/health`, JSON logs and `/metrics`. The profile is removed from the repo if it is not working |
-| The load test is small and has no latency target | CLAUDE.md asks for reported latency and errors, not a threshold ([ADR 0012](adr/0012-locust-load-test-on-queue-endpoint.md)) | Three steps of 10, 25 and 50 users on one path. Results: Pending: recorded after the run |
+| Prometheus is optional; no Grafana; no CI | OPS-10 is a SHOULD ([ADR 0004](adr/0004-monitoring-logs-health-metrics-optional-prometheus.md)) | The always-on evidence is `/health`, JSON logs and `/metrics`. The `obs` compose profile (Prometheus scraping both services, `ops/prometheus.yml`) is in the repo but was not exercised in the recorded run. The CI workflow was not built (section 6.2) |
+| The load test is small and has no latency target | CLAUDE.md asks for reported latency and errors, not a threshold ([ADR 0012](adr/0012-locust-load-test-on-queue-endpoint.md)) | Three steps of 10, 25 and 50 users on one path. Result (recorded run, 2026-12-04): p95 12.5 / 15.2 / 13.9 ms, p99 20.8 / 38.4 / 33.8 ms, 0 errors in 5,040 requests, on one laptop with the load generator on the same host ([steps](../ops/evidence/loadtest/steps.md)). The numbers say nothing about a production host |
 | No Kubernetes | `docker compose` is the launch path (OPS-01) | One documented launch command |
 
 ### 4.7 False-positive sources (GRD-05)
@@ -200,20 +200,25 @@ A false positive here is an alert that looks like a suspected loss but has anoth
 
 In the application, the NRW analyst will be able to mark an alert as a false positive with a reason: `billing_spike`, `demand_surge`, `duplicate_reports`, `sensor_or_data_fault` or `other` (USR-04). No system text presents any of these cases as a finding. The wording is "suspected loss", "needs verification" and "unusual pattern".
 
-### 4.8 Evidence not yet available
+### 4.8 Evidence and what it does not cover
+
+The evidence comes from one recorded run on 2026-12-04 at commit `1df8b97` (Apple M2 laptop, Docker Desktop), described in [`ops/evidence/README.md`](../ops/evidence/README.md).
 
 | Evidence | Status |
 |---|---|
-| Validation results for the roles and the fusion policy | Pending: recorded after the run |
-| Load-test results | Pending: recorded after the run |
-| Observability evidence (health output, metrics sample, log excerpts) | Pending: recorded after the run |
-| Clean-machine launch | Pending: recorded after the run |
+| Validation results for the roles and the fusion policy | Recorded: [validation](../ops/evidence/validation/validation.md) and the scenario acceptance tests in `tests/test_scenarios.py` |
+| Load-test results | Recorded: [steps](../ops/evidence/loadtest/steps.md), plus a run with the model service stopped ([model-down](../ops/evidence/loadtest/model-down/steps.md)) |
+| Observability evidence (health output, metrics sample, log excerpts) | Recorded: [`health/`](../ops/evidence/health/), [`metrics/`](../ops/evidence/metrics/), [`logs/`](../ops/evidence/logs/) |
+| Clean-machine launch | Partial. The recorded run started from an empty volume in its own compose project, but the image build used the local layer cache, and it was not repeated on a second machine (OPS-03, PDC-09). See [11](11-deployment-observability-load-test.md) |
+| Screens | The recorded run saved the rendered HTML pages, not image screenshots. A rehearsal in a browser is not recorded |
 
 ## 5. Open questions that need a human decision
 
 ### 5.1 Questions for the team
 
 Each question has a working default, so none of them stops the build. The team should answer them before the rehearsal.
+
+**How they were settled for the build (2026-12-04).** Before the build the team chose SQLite (OQ-11) and server-rendered pages (OQ-12), and decided that every other question takes its working default. The system is built and tested that way. The questions stay listed because a different answer is still possible; the "What a different answer would change" column says what it would touch. Notes from the build and the recorded run are added to OQ-08, OQ-09 and OQ-10.
 
 | # | Question | Working default in the design | What a different answer would change | Owner |
 |---|---|---|---|---|
@@ -224,13 +229,13 @@ Each question has a working default, so none of them stops the build. The team s
 | OQ-05 | **Open:** should starter work orders consume crew slots? | No. Only assignments made in the platform do | The free slots of `CREW-N1` on the baseline. A rule to link a work order's role to one crew would be needed, because two crews share `crew_lead_night` | [05-fusion-and-ranking.md](05-fusion-and-ranking.md) |
 | OQ-06 | **Open:** who is the escalation target? CLAUDE.md does not name one | The acting operator chooses a role and gives a reason. The owner becomes that role | A fixed escalation path would replace the free choice | [06-case-workflow.md](06-case-workflow.md) |
 | OQ-07 | **Open:** does the team accept hand-set weights? | Yes. They are in one versioned policy file and will be checked by the offline harness | The scoring design and its validation approach | [ADR 0008](adr/0008-fixed-weights-transparent-impact-score.md) |
-| OQ-08 | **Open:** is the Bangla alert wording natural and correct? | The template follows the sentence order of the CLAUDE.md example. It needs a review by a native Bangla speaker | Template text only | [07-operator-ui.md](07-operator-ui.md), [ADR 0009](adr/0009-template-explanations-no-llm.md) |
-| OQ-09 | **Open:** will judges supply their own files? | The design supports it through the same ingest path: a file upload on the API (default size limit 2 MiB), with the same validation and reject log. All parameters are set for the Data_Pack only | Whether an upload is rehearsed. To know in advance: a row for a DMA that is not in the master list is rejected; a row with a stored key and different values is rejected; a work order of type `illegal_connection_review` is accepted, shown as "Connection review – needs verification" and adds nothing to any score (NO-15). The `row_origin` label for such a file is not defined yet (section 5.2) | [08-api.md](08-api.md), [03-data-and-ingest.md](03-data-and-ingest.md) |
-| OQ-10 | **Open:** should Scenarios A and D be rehearsed for a live replay? | They are planned and can be replayed, but they are not in the demo sequence, and polish on them is the last item of the cut order | Rehearsal time. Both move the data clock, so they are replayed after B and C or on a fresh baseline | [09-scenarios-and-demo.md](09-scenarios-and-demo.md) |
+| OQ-08 | **Open:** is the Bangla alert wording natural and correct? | The template follows the sentence order of the CLAUDE.md example. It needs a review by a native Bangla speaker. Built as a template (`nrw/fusion/alert_bn.py`); the native-speaker review is not recorded | Template text only | [07-operator-ui.md](07-operator-ui.md), [ADR 0009](adr/0009-template-explanations-no-llm.md) |
+| OQ-09 | **Open:** will judges supply their own files? | The design supports it through the same ingest path: a file upload on the API (default size limit 2 MiB), with the same validation and reject log. All parameters are set for the Data_Pack only | Whether an upload is rehearsed. To know in advance: a row for a DMA that is not in the master list is rejected; a row with a stored key and different values is rejected; a work order of type `illegal_connection_review` is accepted, shown as "Connection review – needs verification" and adds nothing to any score (NO-15). Such a file gets `row_origin` `upload` (section 5.2); the ingest page also has an upload form. An upload of an outside file was not rehearsed in the recorded run | [08-api.md](08-api.md), [03-data-and-ingest.md](03-data-and-ingest.md) |
+| OQ-10 | **Open:** should Scenarios A and D be rehearsed for a live replay? | They are planned and can be replayed, but they are not in the demo sequence, and polish on them is the last item of the cut order | Rehearsal time. Both move the data clock, so they are replayed after B and C or on a fresh baseline. In the recorded run each was replayed on its own fresh baseline ([A](../ops/evidence/scenarios/a-03-queue.txt), [D](../ops/evidence/scenarios/d-03-queue.txt)) | [09-scenarios-and-demo.md](09-scenarios-and-demo.md) |
 | OQ-11 | **Open:** SQLite or PostgreSQL? | SQLite, one file, one `api` process | PostgreSQL would allow a live datastore-failure demo (RES-04) and more than one `api` process. It adds a container, a start order and a password. The tables are plain SQL, so the switch is contained | [ADR 0002](adr/0002-sqlite-datastore-single-api-process.md) |
 | OQ-12 | **Open:** server-rendered pages or a React app? | Server-rendered pages served by `api` | If the team's strongest skill is React, a single-page app over the same JSON API is a valid swap, because the API does not change. It adds a build stage and a second container | [ADR 0003](adr/0003-server-rendered-operator-ui.md) |
 
-OQ-11 and OQ-12 are the two decisions that depend most on the team: its skills and whether it wants a live datastore-failure demo. They should be confirmed first, because the rest of the build depends on them.
+OQ-11 and OQ-12 are the two decisions that depend most on the team: its skills and whether it wants a live datastore-failure demo. The team chose SQLite and server-rendered pages before the build, as noted above. The ADR files ([0002](adr/0002-sqlite-datastore-single-api-process.md), [0003](adr/0003-server-rendered-operator-ui.md)) still carry the status `proposed` until the team sets them to `accepted`.
 
 ### 5.2 Details settled during the build
 
@@ -275,27 +280,27 @@ Other choices made while building:
 
 All MUST and MUST NOT items of CLAUDE.md are planned. The table lists the items CLAUDE.md recommends (SHOULD) or allows (MAY), and one item it does not mention.
 
-| Item | CLAUDE.md | Plan |
-|---|---|---|
-| Map or ward context | FN-09 SHOULD | Planned. The ward-context list is always shown. The map page is cut first if time is short |
-| Citizen report NLP in Bangla and English | FN-10 SHOULD | Planned, in the Citizen role |
-| Bangla alert sample | FN-11, EXP-06 SHOULD | Planned, as a template |
-| Two end-to-end flows | SCN-03 SHOULD | Planned (AMB-09) |
-| Automated ingest tests | DLV-11 SHOULD | Planned |
-| Model and policy version in the API | DLV-12 SHOULD | Planned |
-| Case audit export | DLV-13 SHOULD | Planned, as CSV |
-| Prometheus/Grafana-style tooling | OPS-10 SHOULD | Optional compose profile with Prometheus only, built last and time-boxed. No Grafana |
-| CI/CD | OPS-10 SHOULD | Stretch: one workflow that runs the tests and builds the image |
-| Extended map geography | DAT-08 SHOULD | Not planned. Centroid markers cover the 6 DMAs without polygons |
-| Holdout validation | DAT-04 MAY | Planned as an offline test only. Never loaded into the running system |
-| Public weather or map data | DAT-10 MAY | Not used. The coordinates are synthetic (RDM-01) and tiles would need a network at run time |
-| Small generators | DAT-11 MAY | Two: the stable metrics history, and one "feed restored" status file (AMB-09) |
-| Rainfall context | FN-12 MAY | Not planned |
-| Crew scheduling sketch | FN-13 MAY | Not planned beyond the crew plan that CAP-04 needs |
-| Asset graph | FN-14 MAY | Not planned |
-| Kubernetes | OPS-01, as an alternative | Not planned. `docker compose` is the launch path |
-| LLM-written explanations | AI-09, allowed | Not planned. Templates only ([ADR 0009](adr/0009-template-explanations-no-llm.md)) |
-| Login or authentication | Not in CLAUDE.md | Not built. A role switch selects the acting operator (USR-01) |
+| Item | CLAUDE.md | Plan | Outcome of the build |
+|---|---|---|---|
+| Map or ward context | FN-09 SHOULD | Planned. The ward-context list is always shown. The map page is cut first if time is short | Built: `/map` (2 polygons, 6 centroid markers) and the ward-context list |
+| Citizen report NLP in Bangla and English | FN-10 SHOULD | Planned, in the Citizen role | Built, with dedup rules (a), (b) and (c) |
+| Bangla alert sample | FN-11, EXP-06 SHOULD | Planned, as a template | Built as a template (`nrw/fusion/alert_bn.py`) |
+| Two end-to-end flows | SCN-03 SHOULD | Planned (AMB-09) | Built and recorded ([`flows/`](../ops/evidence/flows/)) |
+| Automated ingest tests | DLV-11 SHOULD | Planned | Built (`tests/test_ingest.py`) |
+| Model and policy version in the API | DLV-12 SHOULD | Planned | Built: `GET /api/v1/version` ([recorded](../ops/evidence/health/version.json)) |
+| Case audit export | DLV-13 SHOULD | Planned, as CSV | Built: `GET /api/v1/audit/export`, all cases or one ([recorded](../ops/evidence/audit/audit-all-epochs.csv)) |
+| Prometheus/Grafana-style tooling | OPS-10 SHOULD | Optional compose profile with Prometheus only, built last and time-boxed. No Grafana | Profile `obs` in the repo; not exercised in the recorded run |
+| CI/CD | OPS-10 SHOULD | Stretch: one workflow that runs the tests and builds the image | Not built |
+| Extended map geography | DAT-08 SHOULD | Not planned. Centroid markers cover the 6 DMAs without polygons | Not built, as planned |
+| Holdout validation | DAT-04 MAY | Planned as an offline test only. Never loaded into the running system | Built in `tools/validate_offline.py` and run ([validation](../ops/evidence/validation/validation.md), section 2) |
+| Public weather or map data | DAT-10 MAY | Not used. The coordinates are synthetic (RDM-01) and tiles would need a network at run time | Not used |
+| Small generators | DAT-11 MAY | Two: the stable metrics history, and one "feed restored" status file (AMB-09) | Built: `tools/generate_history.py`, `tools/generate_restore.py` |
+| Rainfall context | FN-12 MAY | Not planned | Not built |
+| Crew scheduling sketch | FN-13 MAY | Not planned beyond the crew plan that CAP-04 needs | Crew plan only |
+| Asset graph | FN-14 MAY | Not planned | Not built |
+| Kubernetes | OPS-01, as an alternative | Not planned. `docker compose` is the launch path | Not built |
+| LLM-written explanations | AI-09, allowed | Not planned. Templates only ([ADR 0009](adr/0009-template-explanations-no-llm.md)) | Templates only |
+| Login or authentication | Not in CLAUDE.md | Not built. A role switch selects the acting operator (USR-01) | Role switch only |
 
 ### 6.2 What is cut first if the build runs short
 
@@ -315,8 +320,10 @@ The cut order below comes from the build plan. An item that is cut becomes a lim
 
 The list of items that are never cut, and the build risks, are in [16-build-plan.md](16-build-plan.md).
 
+**What was cut (2026-12-04).** Only item 1, the CI workflow, was not built. Items 2 to 11 are in the build: the Prometheus profile (not exercised in the recorded run), the map page, the ingest-log page, the role-ablation run, the holdout test, dedup rule (c), the CUSUM, the per-case audit export, the queue auto-refresh (every 5 s) and Scenarios A and D. The cut leaves no MUST item open: CI is part of OPS-10, a SHOULD.
+
 ## 7. Status of this document
 
-- This is a design document. Every limitation and assumption above describes the planned system.
-- The design is ready to build once the team has confirmed the proposed ADRs, starting with OQ-11 and OQ-12.
-- After the build and the rehearsal, this document must be updated: answers to section 5, items cut under section 6.2, and any limit found during the run.
+- The design is built and tested (243 automated tests pass). The limitations and assumptions above describe the built system; where a run measured something, the row says so and links the evidence.
+- Section 5 records how the open questions were settled for the build, section 6.2 records the cut, and section 4.8 says what the evidence does not cover.
+- Still to do by the team: confirm the proposed ADRs, have a native Bangla speaker review the alert template (OQ-08), and run the launch on a second, clean machine (PDC-09).

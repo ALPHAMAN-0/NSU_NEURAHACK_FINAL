@@ -174,7 +174,11 @@ Each point is marked **Open** in the document that owns it and has a working def
 
 - The design is ready to build once the team accepts the proposed ADRs.
 - Build order, risks and cut order are in [16-build-plan.md](16-build-plan.md).
-- Evidence (load-test results, observability evidence, validation results, the clean-machine run) is **Pending: recorded after the run**.
+- Evidence (recorded run, 2026-12-04, commit `1df8b97`, all raw output in [`ops/evidence/`](../ops/evidence/)):
+  - Load test on `GET /api/v1/queue`, 10 / 25 / 50 users for 60 s each: p95 12.5 / 15.2 / 13.9 ms, p99 20.8 / 38.4 / 33.8 ms, 0 errors ([steps](../ops/evidence/loadtest/steps.md)).
+  - Observability: `/health` of both services, `/metrics` at baseline, with the model service down and at the end, and the full JSON logs with excerpts per event group ([health](../ops/evidence/health/), [metrics](../ops/evidence/metrics/), [logs](../ops/evidence/logs/)).
+  - Validation: the expected pattern on 8 of 8 tagged rows; the holdout leak on `DMA-BRD-005` found and the negative control `DMA-UTT-011` clean; 4 of 5 hidden `duplicate_of` links and 12 of 12 hidden `dma_id_hint` values recovered; every role changes the order in at least one state ([validation](../ops/evidence/validation/validation.md)).
+  - Clean-machine run: not run on a second machine. The recorded run started from an empty volume (`down -v`) but built the image with the local layer cache, so it does not replace the clean-machine run (OPS-03, PDC-09); see [11](11-deployment-observability-load-test.md).
 
 ## 4. What the platform must do
 
@@ -188,7 +192,7 @@ Each point is marked **Open** in the document that owns it and has a working def
 | CAP-06 | Human-owned cases: assign, acknowledge, escalate, close, audit | Case state machine with those four human actions and append-only audit events | [06](06-case-workflow.md) |
 | CAP-07 | Explain each recommendation with inspectable evidence | Evidence card rendered from the fusion record, with a panel per role and the list of policy rules that fired | [05](05-fusion-and-ranking.md), [07](07-operator-ui.md) |
 | CAP-08 | Stay observable when ingest or a model fails | `/health`, JSON logs and `/metrics` on both services. Every fallback, gap, default and degraded state is visible in the record, the UI, a log event and a metric | [10](10-resilience.md), [11](11-deployment-observability-load-test.md) |
-| CAP-09 | Handle modest load on one documented API path | `GET /api/v1/queue`, with a planned load test in three steps of 10, 25 and 50 users. **Decision:** [ADR 0012](adr/0012-locust-load-test-on-queue-endpoint.md). Results: Pending: recorded after the run | [08](08-api.md), [11](11-deployment-observability-load-test.md) |
+| CAP-09 | Handle modest load on one documented API path | `GET /api/v1/queue`, with a planned load test in three steps of 10, 25 and 50 users. **Decision:** [ADR 0012](adr/0012-locust-load-test-on-queue-endpoint.md). Result (recorded run, 2026-12-04): p95 12.5 / 15.2 / 13.9 ms and 0 errors at 10 / 25 / 50 users ([steps](../ops/evidence/loadtest/steps.md)) | [08](08-api.md), [11](11-deployment-observability-load-test.md) |
 | CAP-10 | Keep working when feeds are late, incomplete or contradictory | Rules `degraded_feed`, `missing_or_late_data` and `report_vs_scada_conflict`; a fallback ranker; the queue is always served from the latest stored snapshot | [05](05-fusion-and-ranking.md), [10](10-resilience.md) |
 | CAP-11 | A prototype that helps staff prioritise, with trade-offs that are easy to understand | A transparent score with fixed weights. Each row shows how much each factor contributed. **Decision:** [ADR 0008](adr/0008-fixed-weights-transparent-impact-score.md) | [05](05-fusion-and-ranking.md) |
 | CAP-12 | Every alert has evidence | Every pattern carries an evidence object of stored values. Templates render only stored fields | [04](04-intelligence-roles.md), [07](07-operator-ui.md) |

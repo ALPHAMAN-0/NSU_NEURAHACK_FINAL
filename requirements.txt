@@ -1,0 +1,19 @@
+# NRW Command Platform -- runtime dependencies.
+#
+# Pinned to the versions the platform was measured on. The pins are
+# lower bounds with an upper bound on the major version, so a security
+# patch can be picked up but a breaking major release cannot arrive
+# unnoticed before the demo.
+
+fastapi>=0.115,<1.0
+uvicorn>=0.30,<1.0
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+jsonschema>=4.20
+
+# -- development / verification only -------------------------------------
+# The browser gate needs a real Chromium. It is not required to RUN the
+# platform, so it is kept out of the runtime image.
+pytest>=8.0
+playwright>=1.40

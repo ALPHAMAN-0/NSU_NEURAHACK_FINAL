@@ -529,3 +529,20 @@ def run_invalid_ingest_test() -> dict:
         "rejected": sum(1 for r in rejected if r["reason_code"] != "NOT_REJECTED"),
         "detail": rejected,
     }
+
+
+if __name__ == "__main__":
+    """Load the baseline. This is the entrypoint the container uses.
+
+    Run:  python -m app.ingest.loader
+    """
+    import json
+    import sys
+
+    counts = load_all(extend_history=True)
+    print(json.dumps(counts, indent=2, sort_keys=True))
+    print(
+        f"\nloaded {counts.get('dma_master', 0)} DMAs and "
+        f"{counts.get('dma_metrics', 0)} metric rows into {config.DB_PATH}"
+    )
+    sys.exit(0)

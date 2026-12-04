@@ -1,0 +1,45 @@
+# NRW Command Platform -- one-command launch.
+#
+#   docker compose up --build
+#
+# Then open http://localhost:8000
+#
+# The healthcheck is the same endpoint the operator uses to confirm the
+# platform is up, so "the container is healthy" and "the platform is
+# actually serving" are the same test -- there is no second opinion to
+# reconcile.
+
+services:
+  nrw:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: nrw-command-platform:1.0.0
+    container_name: nrw-command-platform
+    ports:
+      - "8000:8000"
+    environment:
+      # The Data_Pack is baked into the image, so the platform is
+      # self-contained. Override NRW_DATA_PACK to point at a mount
+      # instead if you want to swap the pack without rebuilding.
+      NRW_DATA_PACK: /app/data_pack
+      NRW_DB_PATH: /app/data/nrw.db
+      NRW_PORT: "8000"
+      # The platform clock is pinned so the demo, the tests and the
+      # load-test report all agree on what "now" means. The problem
+      # statement's data is anchored to a specific evening.
+      NRW_NOW: "2025-12-01T18:00:00Z"
+    volumes:
+      # The database lives on a volume so the case history and the
+      # append-only audit trail survive a container restart.
+      - nrw-data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  nrw-data:

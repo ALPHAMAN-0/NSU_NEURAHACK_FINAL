@@ -1,0 +1,14 @@
+services:
+  nrw-command:
+    build: .
+    container_name: nrw-command-platform
+    ports:
+      - "8000:8000"
+    environment:
+      - NRW_DB_PATH=/app/outputs/nrw_command.db
+    volumes:
+      - nrw_outputs:/app/outputs
+    restart: unless-stopped
+
+volumes:
+  nrw_outputs:

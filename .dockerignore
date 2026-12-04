@@ -1,0 +1,14 @@
+.env
+.env.*
+*.key
+*.pem
+access_token
+kaggle.json
+outputs/
+*.db
+*.db-wal
+*.db-shm
+__pycache__/
+*.pyc
+.git/
+*.zip

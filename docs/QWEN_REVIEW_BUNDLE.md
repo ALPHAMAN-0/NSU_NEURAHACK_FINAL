@@ -1,6 +1,6 @@
 # NeuraHack 2026 Finals — Merged Code & Data_Pack Context Bundle
 
-> Generated at 10:35 BST for Qwen4MAX review (zero secrets; .env excluded).
+> Updated at 10:55 BST for Qwen4MAX architectural review (zero secrets; .env excluded).
 
 ## AGENTS.md
 

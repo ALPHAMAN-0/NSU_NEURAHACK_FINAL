@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NeuraHack 2026 — NRW & Leak Prioritization Command Platform</title>
+  <style>
+    :root {
+      --bg: #0b1220; --panel: #121c2e; --panel2: #18253c; --border: #263653;
+      --text: #e6eefb; --muted: #9fb2d0; --accent: #38bdf8;
+      --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444; --info: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: 13px; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; background: var(--panel); border-bottom: 1px solid var(--border); }
+    .title { font-size: 16px; font-weight: 700; letter-spacing: .2px; }
+    .sub { color: var(--muted); font-size: 12px; }
+    .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 18px; background: #0f1728; border-bottom: 1px solid var(--border); }
+    button, select, input { background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #0369a1; border-color: #0284c7; }
+    button.warn { background: #78350f; border-color: #d97706; }
+    button.bad { background: #7f1d1d; border-color: #dc2626; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--panel2); border: 1px solid var(--border); }
+    .pill.ok { color: #86efac; border-color: #166534; background: #052e16; }
+    .pill.warn { color: #fde68a; border-color: #92400e; background: #451a03; }
+    .pill.bad { color: #fca5a5; border-color: #991b1b; background: #450a0a; }
+    .pill.info { color: #ddd6fe; border-color: #5b21b6; background: #2e1065; }
+    .banner { margin: 10px 18px 0; padding: 10px 14px; border-radius: 8px; background: #451a03; border: 1px solid #d97706; color: #fef3c7; display: none; }
+    .grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px; padding: 14px 18px; }
+    @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .card h2 { margin: 0 0 10px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+    tr.clickable:hover { background: var(--panel2); cursor: pointer; }
+    tr.selected { background: #1e3150; }
+    .chip { display: inline-block; padding: 1px 6px; margin: 1px 2px 1px 0; border-radius: 4px; font-size: 11px; background: #0f1728; border: 1px solid var(--border); color: var(--muted); }
+    .tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+    .tab.active { border-color: var(--accent); color: var(--accent); }
+    .kv { display: grid; grid-template-columns: 130px 1fr; gap: 4px 8px; margin: 6px 0; }
+    .kv div:first-child { color: var(--muted); }
+    pre.log { background: #09101d; border: 1px solid var(--border); border-radius: 6px; padding: 8px; overflow: auto; max-height: 180px; font-size: 11px; }
+    .muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="title">Water Loss &amp; Leak Prioritization Command Platform <span class="pill info" id="policyPill">fusion-1.0</span></div>
+    <div class="sub">Team RED_APPLE · Multi-Role Fusion · Per-DMA Staleness Honesty · Human-Owned Cases</div>
+  </div>
+  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+    <label class="sub">Operator Role:
+      <select id="roleSelect">
+        <option value="control_room_coordinator">Control Room Coordinator</option>
+        <option value="crew_lead_night">Crew / Leak Lead</option>
+        <option value="nrw_analyst">NRW Analyst</option>
+      </select>
+    </label>
+    <span class="pill" id="asOfPill">as_of: --</span>
+    <span class="pill" id="scenarioPill">scenario: baseline</span>
+    <span class="pill" id="crewPill">CREW-N1 slots: --</span>
+    <span class="pill" id="healthPill">health: --</span>
+    <a href="/health" target="_blank" style="color:var(--accent)">/health</a>
+    <a href="/metrics" target="_blank" style="color:var(--accent)">/metrics</a>
+    <a href="/audit/export" target="_blank" style="color:var(--accent)">Audit JSON</a>
+  </div>
+</header>
+
+<div class="bar">
+  <span class="sub">Scenario Replay:</span>
+  <button class="primary" onclick="replay('reset')">Reset Baseline</button>
+  <button onclick="replay('A')">A: Billing Spike</button>
+  <button onclick="replay('B')">B: Report Flood</button>
+  <button onclick="replay('C')">C: Stale Pressure</button>
+  <button onclick="replay('D')">D: Combined Stress</button>
+  <button onclick="replay('E')">E: Case Closure &amp; Normalize</button>
+  <span class="sub" style="margin-left:10px;">Resilience Faults:</span>
+  <button class="warn" id="btnFaultReports" onclick="toggleFault('reports')">Toggle Reports Fault</button>
+  <button class="warn" id="btnFaultHydraulic" onclick="toggleFault('hydraulic')">Toggle Hydraulic Fault</button>
+  <button class="bad" id="btnFaultDb" onclick="toggleFault('db')">Toggle DB Snapshot Fault</button>
+  <button onclick="refreshAll()">Refresh</button>
+</div>
+
+<div class="banner" id="degradedBanner"></div>
+
+<div class="grid">
+  <div class="card">
+    <h2>
+      <span>Prioritized Investigation Queue</span>
+      <div class="tabs">
+        <button class="tab active" onclick="setTab('queue', this)">Queue (<span id="qCount">0</span>)</button>
+        <button class="tab" onclick="setTab('review', this)">Review Required</button>
+        <button class="tab" onclick="setTab('ambig', this)">Ambiguous Reports (<span id="ambCount">0</span>)</button>
+        <button class="tab" onclick="setTab('rejects', this)">Ingest Rejections (<span id="rejCount">0</span>)</button>
+      </div>
+    </h2>
+    <div id="leftBody"></div>
+  </div>
+
+  <div class="card">
+    <h2><span>DMA Evidence, Conflict &amp; Case Ownership</span><span class="pill" id="selDmaPill">Select a DMA</span></h2>
+    <div id="rightBody" class="muted">Click any row in the queue to inspect role signals, timestamps, alternatives, and manage cases.</div>
+  </div>
+</div>
+
+<script>
+let state = { queue: [], health: {}, ambig: [], rejects: [], tab: 'queue', selectedDma: null, faults: {} };
+
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  if (!r.ok) {
+    const t = await r.text();
+    throw new Error(r.status + ': ' + t);
+  }
+  return r.json();
+}
+
+function fmtPct(v) { return (v * 100).toFixed(0) + '%'; }
+
+async function refreshAll() {
+  const [q, h, amb, rej] = await Promise.all([
+    api('/queue?limit=20'),
+    api('/health'),
+    api('/reports/unassigned'),
+    api('/ingest/rejections'),
+  ]);
+  state.queue = q.items || [];
+  state.health = h;
+  state.faults = q.faults || h.faults || {};
+  state.ambig = amb.items || [];
+  state.rejects = rej.items || [];
+
+  document.getElementById('asOfPill').textContent = 'as_of: ' + (q.as_of || '--');
+  document.getElementById('scenarioPill').textContent = 'scenario: ' + (q.scenario || 'baseline');
+  document.getElementById('crewPill').textContent = 'CREW-N1 free: ' + (q.slots_free ?? '--') + '/2';
+  const hp = document.getElementById('healthPill');
+  hp.textContent = 'health: ' + (h.status || '--');
+  hp.className = 'pill ' + (h.status === 'ok' ? 'ok' : 'warn');
+
+  document.getElementById('qCount').textContent = state.queue.length;
+  document.getElementById('ambCount').textContent = state.ambig.length;
+  document.getElementById('rejCount').textContent = state.rejects.length;
+
+  const banner = document.getElementById('degradedBanner');
+  const msgs = [];
+  if (q.stale_snapshot) msgs.push('DEGRADED READ-ONLY SNAPSHOT (DB unavailable · snapshot_age_s=' + q.snapshot_age_s + ')');
+  if (h.degraded_dma_count > 0) msgs.push(h.degraded_dma_count + ' DMA(s) have stale/offline pressure feeds — ranks frozen & confidence lowered');
+  if (Object.keys(state.faults).length) msgs.push('Active simulated faults: ' + JSON.stringify(state.faults));
+  if (msgs.length) { banner.style.display = 'block'; banner.textContent = '⚠ ' + msgs.join(' | '); }
+  else { banner.style.display = 'none'; }
+
+  renderLeft();
+  if (!state.selectedDma && state.queue.length) state.selectedDma = state.queue[0].dma_id;
+  if (state.selectedDma) await loadDmaDetail(state.selectedDma);
+}
+
+function setTab(t, btn) {
+  state.tab = t;
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderLeft();
+}
+
+function renderLeft() {
+  const box = document.getElementById('leftBody');
+  if (state.tab === 'ambig') {
+    if (!state.ambig.length) { box.innerHTML = '<div class="muted">No ambiguous reports.</div>'; return; }
+    box.innerHTML = '<table><tr><th>ID</th><th>TS</th><th>Landmark</th><th>Text</th><th>Reason</th></tr>' +
+      state.ambig.map(r => `<tr><td>${r.report_id}</td><td>${r.ts}</td><td>${r.landmark || '-'}</td><td>${r.text}</td><td><span class="pill warn">${r.semantic_ambiguous ? 'semantic negation' : 'ambiguous location'}</span></td></tr>`).join('') + '</table>';
+    return;
+  }
+  if (state.tab === 'rejects') {
+    if (!state.rejects.length) { box.innerHTML = '<div class="muted">No ingest rejections logged.</div>'; return; }
+    box.innerHTML = '<table><tr><th>File</th><th>Row</th><th>Reason</th><th>Raw</th></tr>' +
+      state.rejects.map(r => `<tr><td>${r.source_file}</td><td>${r.row_no}</td><td><span class="pill bad">${r.reason}</span></td><td class="muted">${r.raw_json}</td></tr>`).join('') + '</table>';
+    return;
+  }
+
+  const rows = state.tab === 'review' ? state.queue.filter(x => x.review_required) : state.queue;
+  box.innerHTML = `<table>
+    <tr><th>#</th><th>DMA</th><th>Pattern &amp; Next Step</th><th>Conf</th><th>Freshness</th><th>Factors</th><th>Capacity / Case</th></tr>` +
+    rows.map(it => {
+      const confCls = it.confidence >= 0.65 ? 'ok' : (it.confidence >= 0.40 ? 'warn' : 'bad');
+      const feedCls = it.freshness.feed_status === 'live' ? 'ok' : (it.freshness.feed_status === 'stale' ? 'warn' : 'bad');
+      const chips = it.factors.map(f => `<span class="chip">${f.label}:${f.value.toFixed(2)}</span>`).join('');
+      const sel = state.selectedDma === it.dma_id ? 'selected' : '';
+      const caseTxt = it.case ? `<span class="pill info">${it.case.case_id} (${it.case.status})</span>` : (it.capacity.blocked ? '<span class="pill warn">queued (no crew)</span>' : '<span class="pill ok">crew slot open</span>');
+      return `<tr class="clickable ${sel}" onclick="selectDma('${it.dma_id}')">
+        <td><b>#${it.rank}</b>${it.rank_frozen ? ' <span class="pill warn">FROZEN</span>' : ''}</td>
+        <td><b>${it.dma_id}</b><div class="sub">${it.name}</div><div class="sub">${it.has_geometry ? 'polygon' : 'centroid-only'}</div></td>
+        <td><div><b>${it.pattern}</b></div><div class="sub">${it.next_step}</div>${it.gaps.length ? `<div class="sub" style="color:#fca5a5">Gaps: ${it.gaps.join(', ')}</div>` : ''}</td>
+        <td><span class="pill ${confCls}">${fmtPct(it.confidence)}</span>${it.review_required ? '<div class="sub">review_required</div>' : ''}</td>
+        <td><span class="pill ${feedCls}">${it.freshness.feed_status}</span><div class="sub">obs: ${(it.freshness.obs_ts || '--').slice(5,16)}</div><div class="sub">live: ${(it.freshness.last_live_at || '--').slice(5,16)}</div></td>
+        <td>${chips}<div class="sub">rpts: ${it.report_summary.raw}→${it.report_summary.unique} uniq</div></td>
+        <td>${caseTxt}<div class="sub">score ${it.priority_score.toFixed(3)}</div></td>
+      </tr>`;
+    }).join('') + '</table>';
+}
+
+async function selectDma(dmaId) {
+  state.selectedDma = dmaId;
+  renderLeft();
+  await loadDmaDetail(dmaId);
+}
+
+async function loadDmaDetail(dmaId) {
+  document.getElementById('selDmaPill').textContent = dmaId;
+  const d = await api('/dma/' + dmaId);
+  const dec = d.decision || {};
+  const ps = d.pressure_status || {};
+  let auditHtml = '';
+  if (dec.case && dec.case.case_id) {
+    const au = await api('/cases/' + dec.case.case_id + '/audit');
+    auditHtml = '<pre class="log">' + au.audit.map(a => `${a.ts} | ${a.actor} | ${a.action}: ${a.from_status || 'none'} -> ${a.to_status} | ${a.payload_json}`).join('\n') + '</pre>';
+  }
+
+  const evHtml = (dec.evidence || []).map(e => `<li><b>[${e.kind}]</b> ${e.text}</li>`).join('') || '<li class="muted">No anomaly evidence logged.</li>';
+  const altHtml = (dec.alternatives || []).map(a => `<span class="chip">${a}</span>`).join('') || '<span class="muted">None</span>';
+  const obsHtml = (d.observations || []).slice(0, 6).map(o =>
+    `<tr><td>${o.ts}</td><td>${o.night_flow_kl_h}</td><td>${o.inflow_kl}</td><td>${o.metered_consumption_kl}</td><td>${o.flags_json}</td><td><span class="pill ${o.is_synthetic ? 'info' : 'ok'}">${o.is_synthetic ? 'synthetic' : o.source}</span></td></tr>`
+  ).join('');
+
+  const cObj = dec.case;
+  const caseControls = cObj
+    ? `<div class="kv">
+         <div>Case / WO</div><div><b>${cObj.case_id}</b> ${cObj.wo_id ? '(' + cObj.wo_id + ')' : ''} — <span class="pill info">${cObj.status}</span></div>
+         <div>Owner / Crew</div><div>${cObj.owner_role} / ${cObj.assigned_crew_id || 'unassigned'}</div>
+       </div>
+       <div style="display:flex; gap:6px; flex-wrap:wrap; margin:8px 0;">
+         <button onclick="trCase('${cObj.case_id}','ack')">Ack</button>
+         <button onclick="trCase('${cObj.case_id}','assign',{assigned_crew_id:'CREW-N1'})">Assign CREW-N1</button>
+         <button onclick="trCase('${cObj.case_id}','act')">In Progress</button>
+         <button class="warn" onclick="trCase('${cObj.case_id}','escalate')">Escalate</button>
+         <button class="primary" onclick="trCase('${cObj.case_id}','close')">Close Case</button>
+       </div>
+       ${auditHtml}`
+    : `<div style="margin:8px 0;">
+         <button class="primary" onclick="newCase('${dmaId}', false)">Open Case (Human Review)</button>
+         <button onclick="newCase('${dmaId}', true)">Open &amp; Assign CREW-N1</button>
+       </div>`;
+
+  document.getElementById('rightBody').innerHTML = `
+    <div class="kv">
+      <div>Pattern</div><div><b>${dec.pattern || '-'}</b></div>
+      <div>Next Safe Step</div><div>${dec.next_step || '-'}</div>
+      <div>Confidence</div><div>${fmtPct(dec.confidence || 0)} (review_required=${dec.review_required})</div>
+      <div>Pressure Feed</div><div>${ps.feed_status || 'live'} | last_live_at=${ps.last_live_at || '--'} | flag_ts=${ps.applied_at || '--'}</div>
+      <div>Alternatives</div><div>${altHtml}</div>
+    </div>
+    <h3 style="margin:10px 0 4px; font-size:13px;">Evidence &amp; Role Signals</h3>
+    <ul style="margin:0 0 10px 18px; padding:0;">${evHtml}</ul>
+    <h3 style="margin:10px 0 4px; font-size:13px;">Case Ownership &amp; Audit Trail</h3>
+    ${caseControls}
+    <h3 style="margin:10px 0 4px; font-size:13px;">Recent Observations (Labeled Starter vs Synthetic Baseline)</h3>
+    <table><tr><th>TS</th><th>Night</th><th>Inflow</th><th>Metered</th><th>Flags</th><th>Origin</th></tr>${obsHtml}</table>
+  `;
+}
+
+async function replay(sc) {
+  await api('/admin/replay', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({scenario: sc}) });
+  await refreshAll();
+}
+
+async function toggleFault(comp) {
+  const cur = state.faults[comp] === 'down' ? 'up' : 'down';
+  await api('/admin/fault', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({component: comp, mode: cur}) });
+  await refreshAll();
+}
+
+async function newCase(dmaId, withCrew) {
+  const actor = document.getElementById('roleSelect').value;
+  try {
+    await api('/cases', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        dma_id: dmaId,
+        owner_role: actor,
+        assigned_crew_id: withCrew ? 'CREW-N1' : null,
+        next_step: 'Acoustic survey — verify suspected loss before excavation'
+      })
+    });
+    await refreshAll();
+  } catch (e) { alert(e.message); }
+}
+
+async function trCase(cid, action, extra={}) {
+  const actor = document.getElementById('roleSelect').value;
+  try {
+    await api('/cases/' + cid + '/transition', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ action, actor, payload: extra })
+    });
+    await refreshAll();
+  } catch (e) { alert(e.message); }
+}
+
+refreshAll();
+</script>
+</body>
+</html>

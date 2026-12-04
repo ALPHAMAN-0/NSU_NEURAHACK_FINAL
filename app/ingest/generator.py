@@ -271,6 +271,19 @@ def generate_dma_metrics(
         if night >= ceiling:
             night = ceiling * 0.97
 
+        # ---- Physical floor: consumption cannot exceed inflow ------------
+        # Metered consumption above total inflow means the DMA produced
+        # water, which is impossible. Small negative apparent losses are a
+        # metering artefact, but generating them routinely would teach the
+        # temporal role to treat an impossible value as normal -- and then
+        # it would MISS the real billing-batch scenario, which is exactly
+        # what that scenario is testing.
+        #
+        # The floor is a small tolerance, not zero, so a genuine small
+        # loss is preserved.
+        if consumption > inflow:
+            consumption = inflow * 0.995
+
         # A leak must still show up as a rising night flow.
         night = round(_clamp(night, 0.0, 9999.0), 1)
         inflow = round(max(inflow, 0.0), 1)
@@ -279,6 +292,10 @@ def generate_dma_metrics(
         if night >= inflow / 24.0:
             # Second, post-rounding guard: shrink inflow-free headroom.
             inflow = round(max(inflow, night * 24.0 * 1.05), 1)
+
+        if consumption > inflow:
+            # Post-rounding guard for the same physical floor.
+            consumption = round(inflow * 0.995, 1)
 
         # The starter pack already owns this date; its row is authoritative.
         if stamp[:10] in covered:
@@ -408,10 +425,16 @@ def generate_history(starter_metrics: list[dict], starter_reports: list[dict]) -
             }
         )
 
-    # Extra historical reports for every DMA. The landmark comes from the
-    # gazetteer so the text is anchored to a real, resolvable place name --
-    # the citizen NLP role resolves reports against the same gazetteer, and
-    # a synthetic landmark would simply never resolve.
+    # Extra historical reports. The landmark comes from the gazetteer so
+    # the text is anchored to a real, resolvable place name -- the citizen
+    # NLP role resolves reports against the same gazetteer, and a
+    # synthetic landmark would simply never resolve.
+    #
+    # The NUMBER of reports is proportional to whether the DMA actually has
+    # a fault. Generating six complaints for a healthy DMA would make the
+    # citizen role fire everywhere and destroy its value as a signal: a
+    # complaint volume that is the same everywhere tells the operator
+    # nothing about where the problem is.
     gazetteer = storage.query(
         "SELECT dma_id, landmark, lat, lon FROM landmark_gazetteer "
         "ORDER BY landmark_id"
@@ -424,6 +447,12 @@ def generate_history(starter_metrics: list[dict], starter_reports: list[dict]) -
         entry = landmarks_by_dma.get(dma_id)
         if not entry:
             continue
+        profile = _profile_from_starter(dma_id, by_dma[dma_id])
+        # Only a physical leak makes residents complain. A demand surge or
+        # a billing artefact is invisible from the street, so giving those
+        # DMAs complaints would teach the citizen role to fire on
+        # non-faults.
+        count = 6 if profile.leak_onset_at is not None else 2
         report_rows.extend(
             generate_citizen_reports(
                 dma_id=dma_id,
@@ -432,7 +461,7 @@ def generate_history(starter_metrics: list[dict], starter_reports: list[dict]) -
                 lon=entry.get("lon"),
                 start_ts="2025-11-01T00:00:00Z",
                 end_ts=end_ts,
-                count=6,
+                count=count,
             )
         )
 
@@ -456,9 +485,15 @@ def check_invariants(metric_rows: list[dict]) -> list[str]:
     for row in metric_rows:
         night = float(row["night_flow_kl_h"])
         inflow = float(row["inflow_kl"])
+        consumption = float(row["metered_consumption_kl"])
         if night >= inflow / 24.0:
             problems.append(
                 f"I1 night_flow<inflow/24 violated: {row['dma_id']} {row['ts']} "
                 f"night={night} inflow/24={inflow / 24.0:.4f}"
+            )
+        if consumption > inflow:
+            problems.append(
+                f"I3 consumption>inflow violated: {row['dma_id']} {row['ts']} "
+                f"consumption={consumption} inflow={inflow}"
             )
     return problems

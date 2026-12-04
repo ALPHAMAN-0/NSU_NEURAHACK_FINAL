@@ -50,11 +50,13 @@ async def run_load(base_url: str, path: str, n: int, concurrency: int) -> dict[s
         timeout=10.0,
         limits=httpx.Limits(max_connections=max(64, concurrency * 2), max_keepalive_connections=concurrency),
     ) as cli:
-        # Warm-up (20 requests, excluded from hot metrics; recorded separately)
-        warm_t0 = time.perf_counter()
-        for _ in range(20):
+        # Warm-up (50 requests; tracked separately as cold start vs measured hot burst)
+        warm_lat: list[float] = []
+        for _ in range(50):
+            tw = time.perf_counter()
             await cli.get(f"{base_url}{path}")
-        warmup_ms = (time.perf_counter() - warm_t0) * 1000.0
+            warm_lat.append((time.perf_counter() - tw) * 1000.0)
+        warmup_ms = sum(warm_lat)
 
         sem = asyncio.Semaphore(concurrency)
         t_start = time.perf_counter()
@@ -81,7 +83,8 @@ async def run_load(base_url: str, path: str, n: int, concurrency: int) -> dict[s
         "target": f"{base_url}{path}",
         "n": n,
         "concurrency": concurrency,
-        "warmup_20_ms": round(warmup_ms, 2),
+        "warmup_50_ms": round(warmup_ms, 2),
+        "cold_first_req_ms": round(warm_lat[0], 2) if warm_lat else 0.0,
         "elapsed_s": round(elapsed_s, 3),
         "throughput_rps": round(n / elapsed_s, 1),
         "avg_ms": round(float(np.mean(arr)), 2),
@@ -146,7 +149,10 @@ def main() -> None:
     finally:
         if proc is not None:
             proc.terminate()
-            proc.wait(timeout=5)
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
 
     out_json = os.path.join(root, "outputs", "loadtest_report.json")
     out_md = os.path.join(root, "docs", "load_test_report.md")
@@ -164,7 +170,7 @@ def main() -> None:
 
 * **Command:** `python loadtest.py --self-host --n {args.n} --concurrency {args.concurrency}`
 * **Target:** `GET {args.path}` (materialized SQLite WAL queue) + `GET /health`
-* **Note:** Includes 20-request warm-up (`{rep_queue['warmup_20_ms']} ms` total) prior to the measured `{args.n}`-request burst.
+* **Note:** Cold first request (`{rep_queue['cold_first_req_ms']} ms`) and 50-request warm-up (`{rep_queue['warmup_50_ms']} ms` total) measured separately prior to the `{args.n}`-request warm burst.
 
 | Endpoint | Requests | Concurrency | Throughput (req/s) | Avg (ms) | p50 (ms) | p95 (ms) | p99 (ms) | Max (ms) | Error Rate | Status Codes |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|

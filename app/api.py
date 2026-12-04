@@ -15,7 +15,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel
 
-from app.cases import case_metrics, create_case, export_all_audit, get_case_audit, list_cases, transition_case
+from app.cases import DuplicateCaseError, case_metrics, create_case, export_all_audit, get_case_audit, list_cases, transition_case
 from app.contract import OBS_PUBLIC_COLS, POLICY_VERSION
 from app.db import as_of, get_connection, init_schema, set_fault
 from app.fusion import fusion_metrics, recompute_and_persist
@@ -40,16 +40,39 @@ _HTTP_STATS: dict[str, Any] = {
 }
 
 
+_INITIALIZED_DB_PATHS: set[str] = set()
+_QUEUE_CACHE: dict[str, Any] = {"payload": None, "ts": 0.0}
+
+
+def _refresh_queue_cache(con) -> dict[str, Any]:
+    payload = read_materialized_queue(con, limit=100)
+    _QUEUE_CACHE["payload"] = payload
+    _QUEUE_CACHE["ts"] = time.time()
+    return payload
+
+
+def _ensure_ready() -> None:
+    db_key = os.getenv("NRW_DB_PATH") or "default"
+    if db_key in _INITIALIZED_DB_PATHS:
+        return
+    con = get_connection(configure_wal=True)
+    try:
+        init_schema(con)
+        cnt = con.execute("SELECT COUNT(*) AS c FROM dmas").fetchone()["c"]
+        if cnt == 0:
+            reset_and_load_baseline(con)
+            recompute_and_persist(con)
+        elif con.execute("SELECT COUNT(*) AS c FROM fusion_decisions").fetchone()["c"] == 0:
+            recompute_and_persist(con)
+        _refresh_queue_cache(con)
+        _INITIALIZED_DB_PATHS.add(db_key)
+    finally:
+        con.close()
+
+
 def _get_db():
-    con = get_connection()
-    init_schema(con)
-    cnt = con.execute("SELECT COUNT(*) AS c FROM dmas").fetchone()["c"]
-    if cnt == 0:
-        reset_and_load_baseline(con)
-        recompute_and_persist(con)
-    elif con.execute("SELECT COUNT(*) AS c FROM fusion_decisions").fetchone()["c"] == 0:
-        recompute_and_persist(con)
-    return con
+    _ensure_ready()
+    return get_connection(configure_wal=False)
 
 
 app = FastAPI(title="NeuraHack 2026 — NRW & Leak Prioritization Command Platform", version=POLICY_VERSION)
@@ -57,8 +80,8 @@ app = FastAPI(title="NeuraHack 2026 — NRW & Leak Prioritization Command Platfo
 
 @app.on_event("startup")
 def _startup() -> None:
-    con = _get_db()
-    con.close()
+    _INITIALIZED_DB_PATHS.clear()
+    _ensure_ready()
 
 
 @app.middleware("http")
@@ -177,9 +200,23 @@ def metrics() -> PlainTextResponse:
 
 @app.get("/queue")
 def get_queue(limit: int = Query(20, ge=1, le=100)) -> dict[str, Any]:
+    _ensure_ready()
+    cached = _QUEUE_CACHE.get("payload")
+    if cached is not None:
+        faults = cached.get("faults") or {}
+        if faults.get("db") == "down":
+            out = dict(cached)
+            out["items"] = list(cached["items"])[:limit]
+            out["stale_snapshot"] = True
+            out["snapshot_age_s"] = round(max(0.0, time.time() - float(_QUEUE_CACHE.get("ts") or time.time())), 2)
+            out["degraded_reason"] = "db_fault_serving_cached_snapshot"
+            return out
+        out = dict(cached)
+        out["items"] = list(cached["items"])[:limit]
+        return out
     con = _get_db()
     try:
-        return read_materialized_queue(con, limit=limit)
+        return _refresh_queue_cache(con)
     finally:
         con.close()
 
@@ -329,7 +366,7 @@ def api_list_cases() -> dict[str, Any]:
 def api_create_case(req: CaseCreateReq) -> dict[str, Any]:
     con = _get_db()
     try:
-        return create_case(
+        res = create_case(
             con,
             dma_id=req.dma_id,
             owner_role=req.owner_role,
@@ -337,6 +374,10 @@ def api_create_case(req: CaseCreateReq) -> dict[str, Any]:
             next_step=req.next_step,
             notes=req.notes,
         )
+        _refresh_queue_cache(con)
+        return res
+    except DuplicateCaseError as exc:
+        raise HTTPException(status_code=409, detail={"error": str(exc), "existing_case_id": exc.existing_case_id})
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     finally:
@@ -347,7 +388,9 @@ def api_create_case(req: CaseCreateReq) -> dict[str, Any]:
 def api_transition_case(case_id: str, req: CaseTransitionReq) -> dict[str, Any]:
     con = _get_db()
     try:
-        return transition_case(con, case_id=case_id, action=req.action, actor=req.actor, payload=req.payload)
+        res = transition_case(con, case_id=case_id, action=req.action, actor=req.actor, payload=req.payload)
+        _refresh_queue_cache(con)
+        return res
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     finally:
@@ -378,6 +421,7 @@ def api_replay(req: ReplayReq) -> dict[str, Any]:
     try:
         res = replay_scenario(con, req.scenario)
         recompute_and_persist(con)
+        _refresh_queue_cache(con)
         _LOG.info(json.dumps({"evt": "replay", "scenario": req.scenario, "as_of": res.get("as_of")}))
         return res
     except ValueError as exc:
@@ -400,6 +444,7 @@ def api_fault(req: FaultReq) -> dict[str, Any]:
         faults = set_fault(con, comp, mode)
         if comp != "db":
             recompute_and_persist(con)
+        _refresh_queue_cache(con)
         _LOG.info(json.dumps({"evt": "fault_toggle", "component": comp, "mode": mode, "faults": faults}))
         return {"ok": True, "faults": faults}
     finally:

@@ -39,3 +39,15 @@
 * **Offline Holdout Self-Test (`offline_holdout`, strictly isolated from production):**
   * `DMA-BRD-005` (`night_flow_kl_h = 14.2` vs `27d` pre-event baseline `~8.5`, tagged `physical_leak_onset`) triggers robust `z >= 4.0`.
   * `DMA-UTT-011` (`11.1` vs `~11.2`, tagged `ok` negative control) remains normal (`|z| < 2.0`).
+
+---
+
+## 4. Leave-One-Role-Out Rank & Score Delta Proof (Scenario B)
+Measured directly by faulting each role (`POST /admin/fault`) on Scenario B:
+
+| Faulted Role | `DMA-MDP-007` (`Rank / ΔScore`) | `DMA-GUL-014` (`Rank / ΔScore`) | `DMA-DHN-003` (`Rank / ΔScore`) | `DMA-JTR-002` (`Rank / ΔScore`) | Rank Changed? |
+|---|---|---|---|---|---|
+| `temporal` down | `#1 -> #3 (-0.431)` | `#2 -> #2 (-0.357)` | `#3 -> #1 (-0.010)` | `#4 -> #4 (-0.006)` | **Yes** (`MDP` / `DHN` swap) |
+| `hydraulic` down | `#1 -> #1 (-0.122)` | `#2 -> #2 (-0.107)` | `#3 -> #3 (-0.031)` | `#4 -> #4 (0.000)` | Score shifts on all 3 sensored DMAs |
+| `reports` down | `#1 -> #1 (0.000)` | `#2 -> #2 (-0.046)` | `#3 -> #4 (-0.213)` | `#4 -> #3 (0.000)` | **Yes** (`DHN` / `JTR` swap) |
+| `impact` down | `#1 -> #1 (-0.147)` | `#2 -> #2 (-0.156)` | `#3 -> #3 (-0.087)` | `#4 -> #8 (-0.118)` | **Yes** (`JTR` `#4 -> #8`) |

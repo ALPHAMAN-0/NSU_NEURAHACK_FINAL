@@ -74,13 +74,35 @@ def read_materialized_queue(con: sqlite3.Connection, limit: int = 20) -> dict[st
 
 
 def build_health_report(con: sqlite3.Connection) -> dict[str, Any]:
-    faults = get_faults(con)
+    faults = get_faults(con) if con is not None else {"db": "down"}
     db_writable = faults.get("db") != "down"
-    if db_writable:
-        try:
-            con.execute("SELECT 1").fetchone()
-        except Exception:
-            db_writable = False
+    snap, _ = get_cached_snapshot()
+
+    if not db_writable:
+        role_states = {
+            r: ("down" if (faults.get(r) == "down" or faults.get("model") == "down") else "up")
+            for r in ROLES
+        }
+        items = snap.get("items", []) if snap else []
+        degraded_dmas = sum(1 for it in items if it.get("freshness", {}).get("stale"))
+        return {
+            "status": "degraded",
+            "db_writable": False,
+            "ingest_last_run": snap.get("as_of") if snap else None,
+            "roles": role_states,
+            "fusion": "degraded",
+            "as_of": snap.get("as_of", "2025-12-01T16:14:00Z") if snap else "2025-12-01T16:14:00Z",
+            "scenario": snap.get("scenario", "degraded") if snap else "degraded",
+            "applied_scenarios": snap.get("applied_scenarios", []) if snap else [],
+            "policy_version": POLICY_VERSION,
+            "degraded_dma_count": int(degraded_dmas),
+            "faults": faults,
+        }
+
+    try:
+        con.execute("SELECT 1").fetchone()
+    except Exception:
+        db_writable = False
 
     cur_as_of = as_of(con)
     applied = get_applied_scenarios(con)

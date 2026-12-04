@@ -7,7 +7,10 @@ Enforces Problem Statement Sections 3, 15, and work_orders.schema.json:
 
 from __future__ import annotations
 
+import logging
 import re
+
+_LOG = logging.getLogger("safe_language")
 
 BANNED_PHRASE_RE = re.compile(
     r"(?i)\b("
@@ -40,9 +43,22 @@ def check_safe_text(text: str, require_hedge: bool = True) -> list[str]:
 
 
 def assert_safe_text(text: str, require_hedge: bool = True) -> str:
-    """Assert compliance with responsible-design wording rules and return `text`."""
+    """Assert compliance with responsible-design wording rules and return `text` (tests only)."""
     errs = check_safe_text(text, require_hedge=require_hedge)
     assert not errs, f"Unsafe wording ({'; '.join(errs)}): {text[:120]!r}"
+    return text
+
+
+def ensure_safe_text(
+    text: str,
+    fallback: str = "Unusual pattern — needs verification by the NRW analyst.",
+    require_hedge: bool = True,
+) -> str:
+    """Non-raising runtime guard: logs warning and substitutes safe hedged fallback instead of 500."""
+    errs = check_safe_text(text, require_hedge=require_hedge)
+    if errs:
+        _LOG.warning("unsafe_text_replaced reasons=%s", ";".join(errs))
+        return fallback
     return text
 
 

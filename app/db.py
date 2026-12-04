@@ -212,6 +212,8 @@ CREATE TABLE IF NOT EXISTS role_outputs (
     ts TEXT NOT NULL
 );
 
+CREATE INDEX IF NOT EXISTS idx_role_outputs_dma_run ON role_outputs(dma_id, run_id);
+
 CREATE TABLE IF NOT EXISTS fusion_decisions (
     dma_id TEXT PRIMARY KEY,
     run_id TEXT NOT NULL,
@@ -225,6 +227,10 @@ CREATE TABLE IF NOT EXISTS fusion_decisions (
     policy_version TEXT NOT NULL,
     ts TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_fusion_run ON fusion_decisions(run_id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uniq_open_case_per_dma
+ON cases(dma_id) WHERE status NOT IN ('closed', 'resolved');
 
 CREATE TABLE IF NOT EXISTS rank_snapshots (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -256,19 +262,24 @@ CREATE TABLE IF NOT EXISTS offline_holdout (
 """
 
 
-def get_connection(db_path: str | None = None) -> sqlite3.Connection:
+def get_connection(db_path: str | None = None, configure_wal: bool = False) -> sqlite3.Connection:
     path = db_path or os.getenv("NRW_DB_PATH") or DEFAULT_DB_PATH
     if path != ":memory:":
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     con = sqlite3.connect(path, check_same_thread=False)
     con.row_factory = sqlite3.Row
-    con.execute("PRAGMA journal_mode=WAL;")
     con.execute("PRAGMA busy_timeout=5000;")
+    con.execute("PRAGMA synchronous=NORMAL;")
+    con.execute("PRAGMA temp_store=MEMORY;")
+    con.execute("PRAGMA cache_size=-20000;")
     con.execute("PRAGMA foreign_keys=OFF;")
+    if configure_wal:
+        con.execute("PRAGMA journal_mode=WAL;")
     return con
 
 
 def init_schema(con: sqlite3.Connection) -> None:
+    con.execute("PRAGMA journal_mode=WAL;")
     con.executescript(SCHEMA_SQL)
     defaults = {
         "policy_version": POLICY_VERSION,
@@ -328,7 +339,7 @@ def as_of(con: sqlite3.Connection) -> str:
     val = get_meta(con, "as_of")
     if not val:
         row = con.execute("SELECT MAX(ts) AS mx FROM observations").fetchone()
-        val = row["mx"] if row and row["mx"] else "2025-12-01T18:00:00Z"
+        val = row["mx"] if row and row["mx"] else "2025-12-01T16:14:00Z"
     return val
 
 

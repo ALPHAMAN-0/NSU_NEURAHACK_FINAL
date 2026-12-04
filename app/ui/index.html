@@ -85,6 +85,7 @@
 </div>
 
 <div class="banner" id="degradedBanner"></div>
+<div class="banner" id="errBanner" style="background:#450a0a; border-color:#dc2626; color:#fecaca;"></div>
 
 <div class="grid">
   <div class="card">
@@ -107,13 +108,25 @@
 </div>
 
 <script>
-let state = { queue: [], health: {}, ambig: [], rejects: [], tab: 'queue', selectedDma: null, faults: {} };
+let state = { queue: [], health: {}, ambig: [], rejects: [], tab: 'queue', selectedDma: null, faults: {}, busy: false };
+
+function showErr(msg) {
+  const eb = document.getElementById('errBanner');
+  if (!msg) { eb.style.display = 'none'; eb.textContent = ''; return; }
+  eb.style.display = 'block';
+  eb.textContent = 'Error: ' + msg;
+}
+
+function setBusy(flag) {
+  state.busy = flag;
+  document.querySelectorAll('.bar button').forEach(b => { b.disabled = flag; b.style.opacity = flag ? '0.6' : '1'; });
+}
 
 async function api(url, opts) {
   const r = await fetch(url, opts);
   if (!r.ok) {
     const t = await r.text();
-    throw new Error(r.status + ': ' + t);
+    throw new Error(r.status + ': ' + t.slice(0, 220));
   }
   return r.json();
 }
@@ -187,7 +200,7 @@ function renderLeft() {
       const feedCls = it.freshness.feed_status === 'live' ? 'ok' : (it.freshness.feed_status === 'stale' ? 'warn' : 'bad');
       const chips = it.factors.map(f => `<span class="chip">${f.label}:${f.value.toFixed(2)}</span>`).join('');
       const sel = state.selectedDma === it.dma_id ? 'selected' : '';
-      const caseTxt = it.case ? `<span class="pill info">${it.case.case_id} (${it.case.status})</span>` : (it.capacity.blocked ? '<span class="pill warn">queued (no crew)</span>' : '<span class="pill ok">crew slot open</span>');
+      const caseTxt = it.case ? `<span class="pill info">${it.case.case_id} (${it.case.status})</span>` : (it.capacity.blocked ? '<span class="pill warn">queued — no crew capacity</span>' : `<span class="pill ok">${it.capacity.slots_free}/2 crew free</span>`);
       return `<tr class="clickable ${sel}" onclick="selectDma('${it.dma_id}')">
         <td><b>#${it.rank}</b>${it.rank_frozen ? ' <span class="pill warn">FROZEN</span>' : ''}</td>
         <td><b>${it.dma_id}</b><div class="sub">${it.name}</div><div class="sub">${it.has_geometry ? 'polygon' : 'centroid-only'}</div></td>
@@ -260,17 +273,27 @@ async function loadDmaDetail(dmaId) {
 }
 
 async function replay(sc) {
-  await api('/admin/replay', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({scenario: sc}) });
-  await refreshAll();
+  if (state.busy) return;
+  setBusy(true); showErr(null);
+  try {
+    await api('/admin/replay', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({scenario: sc}) });
+    await refreshAll();
+  } catch (e) { showErr(e.message); } finally { setBusy(false); }
 }
 
 async function toggleFault(comp) {
-  const cur = state.faults[comp] === 'down' ? 'up' : 'down';
-  await api('/admin/fault', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({component: comp, mode: cur}) });
-  await refreshAll();
+  if (state.busy) return;
+  setBusy(true); showErr(null);
+  try {
+    const cur = state.faults[comp] === 'down' ? 'up' : 'down';
+    await api('/admin/fault', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({component: comp, mode: cur}) });
+    await refreshAll();
+  } catch (e) { showErr(e.message); } finally { setBusy(false); }
 }
 
 async function newCase(dmaId, withCrew) {
+  if (state.busy) return;
+  setBusy(true); showErr(null);
   const actor = document.getElementById('roleSelect').value;
   try {
     await api('/cases', {
@@ -284,10 +307,12 @@ async function newCase(dmaId, withCrew) {
       })
     });
     await refreshAll();
-  } catch (e) { alert(e.message); }
+  } catch (e) { showErr(e.message); } finally { setBusy(false); }
 }
 
 async function trCase(cid, action, extra={}) {
+  if (state.busy) return;
+  setBusy(true); showErr(null);
   const actor = document.getElementById('roleSelect').value;
   try {
     await api('/cases/' + cid + '/transition', {
@@ -296,7 +321,7 @@ async function trCase(cid, action, extra={}) {
       body: JSON.stringify({ action, actor, payload: extra })
     });
     await refreshAll();
-  } catch (e) { alert(e.message); }
+  } catch (e) { showErr(e.message); } finally { setBusy(false); }
 }
 
 refreshAll();

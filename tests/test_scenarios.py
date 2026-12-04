@@ -82,13 +82,16 @@ def test_safe_language_guard() -> None:
 
 def test_full_end_to_end_scenarios() -> None:
     with TestClient(app) as client:
-        # 1) Baseline + Invalid Rejects + 8 DMAs (2/8 polygon doesn't drop 6 DMAs)
+        # 1) Baseline + Invalid Rejects + 8 DMAs (2/8 polygon doesn't drop 6 DMAs) + No auto-case/dispatch
         r = client.post("/admin/replay", json={"scenario": "reset"})
         assert r.status_code == 200
         q = client.get("/queue").json()
         assert len(q["items"]) == 8, f"Expected all 8 DMAs in queue, got {len(q['items'])}"
         assert q["as_of"] == "2025-12-01T16:14:00Z"
         assert q["slots_free"] == 1, f"CREW-N1 has 2 slots minus CASE-WO-8831 -> 1 free, got {q['slots_free']}"
+        # Verify zero auto-dispatched cases beyond seeded WO-8831
+        cases_base = client.get("/cases").json()["items"]
+        assert len(cases_base) == 1 and cases_base[0]["wo_id"] == "WO-8831"
         _check_all_queue_wording(q["items"])
 
         rej = client.get("/ingest/rejections").json()
@@ -163,7 +166,7 @@ def test_full_end_to_end_scenarios() -> None:
         client.post("/admin/replay", json={"scenario": "reset"})
         q_pre = client.get("/queue").json()
         gul_pre_score = next(it["priority_score"] for it in q_pre["items"] if it["dma_id"] == "DMA-GUL-014")
-        # Use up the 2nd CREW-N1 slot on MDP-007 so slots_free hits 0
+        # Use up the 2nd CREW-N1 slot on MDP-007 so slots_free hits 0 and 3rd DMA shows blocked=True
         c_new = client.post(
             "/cases",
             json={
@@ -174,7 +177,19 @@ def test_full_end_to_end_scenarios() -> None:
             },
         )
         assert c_new.status_code == 200
-        assert client.get("/queue").json()["slots_free"] == 0
+        # Duplicate open case on same DMA must return 409 Conflict
+        c_dup = client.post(
+            "/cases",
+            json={
+                "dma_id": "DMA-MDP-007",
+                "owner_role": "control_room_coordinator",
+                "next_step": "Acoustic survey — verify suspected loss before excavation",
+            },
+        )
+        assert c_dup.status_code == 409
+        q_full = client.get("/queue").json()
+        assert q_full["slots_free"] == 0
+        assert any(it["capacity"]["blocked"] is True for it in q_full["items"] if not it["case"])
 
         # Replay C then E -> E must NOT clear C's stale status on GUL-014
         client.post("/admin/replay", json={"scenario": "C"})
@@ -188,16 +203,21 @@ def test_full_end_to_end_scenarios() -> None:
         audit_e = client.get("/cases/CASE-WO-8831/audit").json()["audit"]
         assert any(a["to_status"] == "closed" and a["actor"] == "crew_lead_night" for a in audit_e)
 
-        # 7) Resilience: role fault & DB snapshot fallback + /health + /metrics
+        # 7) Resilience: role fault preserves real DB report count & DB snapshot fallback + /health 200 degraded
+        client.post("/admin/replay", json={"scenario": "B"})
         client.post("/admin/fault", json={"component": "reports", "mode": "down"})
         q_fr = client.get("/queue").json()
         assert len(q_fr["items"]) == 8 and all("reports" in it["gaps"] and it["review_required"] for it in q_fr["items"])
+        dhn_fr = next(it for it in q_fr["items"] if it["dma_id"] == "DMA-DHN-003")
+        assert dhn_fr["report_summary"]["raw"] == 10, "H5: real DB report count must persist when reports role is down"
         h_fr = client.get("/health").json()
         assert h_fr["status"] == "degraded" and h_fr["roles"]["reports"] == "down"
 
         client.post("/admin/fault", json={"component": "db", "mode": "down"})
         q_fdb = client.get("/queue").json()
         assert q_fdb["stale_snapshot"] is True and len(q_fdb["items"]) == 8
+        h_fdb = client.get("/health").json()
+        assert h_fdb["status"] == "degraded" and h_fdb["db_writable"] is False
 
         client.post("/admin/fault", json={"component": "db", "mode": "up"})
         client.post("/admin/fault", json={"component": "reports", "mode": "up"})

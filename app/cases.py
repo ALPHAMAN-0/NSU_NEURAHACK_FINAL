@@ -21,6 +21,12 @@ from roles.impact import get_crew_capacity_snapshot
 
 _CASE_METRICS: dict[str, int] = {"transitions": 0}
 
+
+class DuplicateCaseError(ValueError):
+    def __init__(self, existing_case_id: str, dma_id: str) -> None:
+        self.existing_case_id = existing_case_id
+        super().__init__(f"Open case {existing_case_id} already exists for {dma_id}")
+
 _ACTION_TO_STATUS = {
     "assign": "assigned",
     "ack": "acknowledged",
@@ -53,6 +59,12 @@ def create_case(
     dma = con.execute("SELECT dma_id FROM dmas WHERE dma_id = ?", (dma_id,)).fetchone()
     if not dma:
         raise ValueError(f"Unknown dma_id: {dma_id}")
+    existing = con.execute(
+        "SELECT case_id FROM cases WHERE dma_id = ? AND status NOT IN ('closed', 'resolved') LIMIT 1",
+        (dma_id,),
+    ).fetchone()
+    if existing:
+        raise DuplicateCaseError(existing["case_id"], dma_id)
     assert_safe_text(next_step)
     cur_ts = as_of(con)
 

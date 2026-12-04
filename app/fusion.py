@@ -27,13 +27,14 @@ from app.contract import (
     RoleOut,
 )
 from app.db import as_of, get_applied_scenarios, get_faults
-from app.safe_language import assert_safe_text
+from app.safe_language import ensure_safe_text
 from roles.hydraulic import evaluate_hydraulic
 from roles.impact import evaluate_impact, get_crew_capacity_snapshot
 from roles.reports import evaluate_reports
 from roles.temporal import evaluate_temporal
 
-_MIN_CONF_FOR_AUTO_PROMOTE = 0.65
+# Threshold below which review_required=True is forced (NEVER triggers auto-dispatch or auto-case)
+_MIN_CONF_FOR_NO_REVIEW = 0.65
 _LAST_GOOD_QUEUE: dict[str, Any] | None = None
 _LAST_GOOD_TS: float | None = None
 _FUSION_METRICS: dict[str, int] = {"conflicts": 0, "role_failures": 0}
@@ -96,8 +97,9 @@ def fuse(
 
     # All-roles-down or temporal-down degraded guard
     if not avail or (len(gaps) >= 3):
-        next_step = "Manual review required — intelligence services degraded (needs verification)"
-        assert_safe_text(next_step)
+        next_step = ensure_safe_text(
+            "Manual review required — intelligence services degraded (needs verification)"
+        )
         return {
             "priority_score": round(priority_score, 4),
             "pattern": "degraded fallback ranking",
@@ -113,8 +115,7 @@ def fuse(
 
     # Billing artifact short-circuit (Scenario A)
     if temporal and temporal["available"] and temporal["pattern"] == "billing_artifact":
-        next_step = "NRW analyst review — confirm billing batch (no field dispatch)"
-        assert_safe_text(next_step)
+        next_step = ensure_safe_text("NRW analyst review — confirm billing batch (no field dispatch)")
         return {
             "priority_score": round(min(0.18, priority_score), 4),
             "pattern": "billing artifact (needs verification)",
@@ -176,13 +177,10 @@ def fuse(
         next_step = "Manual review — pressure feed offline (needs verification)"
         alts.append("dispatch sensor check / wait for telemetry recovery")
 
-    if not has_open_case and priority_score < 0.25:
-        review = review or (conf < _MIN_CONF_FOR_AUTO_PROMOTE)
-    else:
-        review = review or (conf < _MIN_CONF_FOR_AUTO_PROMOTE)
+    review = review or (conf < _MIN_CONF_FOR_NO_REVIEW)
 
-    assert_safe_text(next_step)
-    assert_safe_text(pattern)
+    next_step = ensure_safe_text(next_step)
+    pattern = ensure_safe_text(pattern, fallback="unusual pattern — needs verification")
     return {
         "priority_score": round(priority_score, 4),
         "pattern": pattern,
@@ -343,7 +341,24 @@ def recompute_and_persist(con: sqlite3.Connection) -> list[QueueItem]:
             _FUSION_METRICS["conflicts"] += 1
 
         all_ev = [e for ro in role_outs for e in ro["evidence"]]
-        rep_meta = r_out["meta"] if r_out["available"] else {"raw": 0, "explicit_dups": 0, "unique": 0, "ambiguous": 0}
+        if r_out["available"]:
+            rep_meta = r_out["meta"]
+        else:
+            # H5: Serve real DB 24h report counts even when reports NLP role is faulted down
+            r_rows = con.execute(
+                "SELECT ts, duplicate_of, semantic_ambiguous FROM reports WHERE dma_id = ? AND ts <= ?",
+                (did, cur_as_of),
+            ).fetchall()
+            recent_r = [rr for rr in r_rows if (_minutes_between(rr["ts"], cur_as_of) or 1e9) <= 24.0 * 60.0]
+            raw_c = len(recent_r)
+            dup_c = sum(1 for rr in recent_r if rr["duplicate_of"])
+            amb_c = sum(1 for rr in recent_r if int(rr["semantic_ambiguous"] or 0) == 1)
+            rep_meta = {
+                "raw": raw_c,
+                "explicit_dups": dup_c,
+                "unique": max(0, raw_c - dup_c - amb_c),
+                "ambiguous": amb_c,
+            }
 
         item: QueueItem = {
             "dma_id": did,
@@ -399,7 +414,7 @@ def recompute_and_persist(con: sqlite3.Connection) -> list[QueueItem]:
                 next_r += 1
             it["rank"] = next_r
             used_ranks.add(next_r)
-    raw_items.sort(key=lambda x: x["rank"])
+    raw_items.sort(key=lambda x: (x["rank"], x["dma_id"]))
 
     # Greedy capacity allocation over CREW-N1 free slots
     rem_slots = slots_free

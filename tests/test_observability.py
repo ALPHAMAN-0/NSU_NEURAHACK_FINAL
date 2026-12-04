@@ -13,6 +13,7 @@ import io
 import json
 import logging
 
+import httpx
 import pytest
 
 from nrw.common import logs
@@ -64,6 +65,20 @@ def emitted_names() -> set[str]:
                 assert isinstance(arg, ast.Constant), f"{path}: event name must be a literal"
                 names.add(arg.value)
     return names
+
+
+BASE_FIELDS = {"component", "event", "ts", "service", "request_id"}
+
+
+def test_no_log_call_reuses_a_base_field_name():
+    """`component`/`event` as a field would collide with log_event's own parameters (TypeError at
+    run time, which once killed the model-service probe); the others would be dropped silently."""
+    bad = []
+    for path in (ROOT / "nrw").rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "log_event":
+                bad += [f"{path.name}:{node.lineno} {k.arg}" for k in node.keywords if k.arg in BASE_FIELDS]
+    assert bad == []
 
 
 def test_event_catalogue_is_closed():
@@ -268,3 +283,52 @@ def test_marker_and_phone_never_logged_or_echoed(captured, monkeypatch):
         assert leak not in log_text, leak
         for request, body in errors:
             assert leak not in body, (leak, request, body)
+
+
+# ------------------------------------------------------------------ the model-service probe (RES-01)
+class FlakyModelService(InProcessClient):
+    """In-process roles behind a switch: health() and score() fail while `up` is False."""
+
+    def __init__(self):
+        super().__init__()
+        self.up = True
+
+    def health(self):
+        if not self.up:
+            raise httpx.ConnectError("model service stopped")
+        return {"status": "ok", "roles": {r: "ok" for r in ("temporal", "hydraulic", "citizen", "impact")}}
+
+    def score(self, request):
+        from nrw.fusion.recompute import ScoringError
+        if not self.up:
+            raise ScoringError("transport_error")
+        return super().score(request)
+
+
+def test_probe_engages_and_clears_the_fallback(captured):
+    service = FlakyModelService()
+    tc, st = make_client(service)
+    try:
+        st.probe_once()
+        st.probe_once()
+        assert tc.get("/health").json()["components"]["model_service"]["status"] == "up"
+        service.up = False                                    # docker compose stop intelligence
+        st.probe_once()
+        assert tc.get("/api/v1/queue").json()["ranker"] == "fusion"      # one result is not a change yet
+        st.probe_once()
+        q = tc.get("/api/v1/queue").json()
+        h = tc.get("/health").json()
+        assert q["ranker"] == "fallback" and q["fallback_banner"]
+        assert h["status"] == "degraded" and h["components"]["model_service"]["status"] == "down"
+        assert all(i["review_required"] and i["confidence"] <= 0.30 for i in q["items"])
+        service.up = True                                     # docker compose start intelligence
+        st.probe_once()
+        st.probe_once()
+        q = tc.get("/api/v1/queue").json()
+        assert q["ranker"] == "fusion" and not q["fallback_banner"]
+        assert tc.get("/health").json()["status"] == "ok"
+    finally:
+        tc.__exit__(None, None, None)
+    changes = events(captured, "health.change")
+    assert [(x["status"], x["level"]) for x in changes] == [("up", "INFO"), ("down", "WARNING"), ("up", "INFO")]
+    assert len(events(captured, "fallback.engaged")) == 1 and len(events(captured, "fallback.cleared")) == 1

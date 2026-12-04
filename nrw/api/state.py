@@ -91,7 +91,7 @@ class AppState:
                 metrics.ROLE_STATUS.labels(role).set(1 if role in self.probe_status[1] else 0)
             metrics.PROBE_CHANGES.inc()
             level = logging.INFO if self.probe_status[0] == "up" else logging.WARNING
-            log_event("api", "health.change", level, component="model_service", status=self.probe_status[0],
+            log_event("api", "health.change", level, target="model_service", status=self.probe_status[0],
                       roles=sorted(self.probe_status[1]))
         if trigger and self.recomputer is not None and not self.read_only:
             self.recomputer.request(trigger)
@@ -102,7 +102,7 @@ class AppState:
             try:
                 self.probe_once()
             except Exception:  # noqa: BLE001
-                log_event("api", "health.change", logging.WARNING, exc=True, component="probe")
+                log_event("api", "health.change", logging.WARNING, exc=True, target="probe", status="probe_failed")
 
     # -- datastore (RES-04) -----------------------------------------------------------------
     def write(self, fn: Callable[[], Any]) -> Any:

@@ -325,30 +325,30 @@ class Recomputer:
 
 
 class ProbeState:
-    """Model-service probe change rule (doc/05 section 8.3): a change needs two consecutive equal
-    results; the first result counts. Also asks for one retry when the service is up with at least
-    one role while the snapshot is fallback; after that, waits for the next change."""
+    """Model-service probe change rule (doc/05 section 8.3). A change needs `confirmations`
+    consecutive equal results; the first confirmed result counts, and so does a changed set of
+    available roles (DISABLED_ROLES). While the service is up with at least one role and the served
+    snapshot is fallback, one retry is asked for, unless that fallback snapshot already came from
+    a probe-triggered recompute: then the next attempt waits for the next change."""
 
     def __init__(self, confirmations: int = 2):
         self.confirmations = confirmations
         self.confirmed: tuple | None = None
         self._candidate: tuple | None = None
         self._count = 0
-        self._retried_for: tuple | None = None
 
-    def observe(self, result: tuple, snapshot_is_fallback: bool) -> str | None:
-        """Returns a recompute trigger name, or None."""
+    def observe(self, result: tuple, fallback_trigger: str | None) -> str | None:
+        """`fallback_trigger`: the trigger of the served snapshot when it is fallback, else None.
+        Returns a recompute trigger name, or None."""
         if result == self._candidate:
             self._count += 1
         else:
             self._candidate, self._count = result, 1
         if self._count >= self.confirmations and result != self.confirmed:
             self.confirmed = result
-            self._retried_for = None
             return "probe"
         status, roles = self.confirmed or ("unknown", frozenset())
-        if snapshot_is_fallback and status == "up" and roles and self._retried_for != self.confirmed:
-            self._retried_for = self.confirmed
+        if fallback_trigger is not None and fallback_trigger != "probe" and status == "up" and roles:
             return "probe"
         return None
 

@@ -4,7 +4,7 @@
 
 Source: NSUCEC NeuraHack 2026 Final problem statement, `NeuraHack_2026___AI_Hackathon_Problem_Statement.pdf` — 9 pages: cover, §1–§17, Glossary. Compiled 2026-12-04.
 
-Every rule in the PDF is captured below with a stable ID and a source reference (`§n` = PDF section, `p1` = cover page). Rules that matter in two places are cross-referenced by ID. No page carries strike-outs or annotations. The §8 Bangla alert is re-typed from the rendered page because the PDF text layer garbles it. Facts from `Data_Pack/README.md`, which §12 names as the source for units and metric conventions, are in §10 and tagged `README`. Ambiguities checked against the real Data_Pack files are marked **Resolved** in §17.
+Every rule in the PDF is captured below with a stable ID and a source reference (`§n` = PDF section, `p1` = cover page). Rules that matter in two places are cross-referenced by ID. No page carries strike-outs or annotations. The §8 Bangla alert is re-typed from the rendered page because the PDF text layer garbles it. Facts from `Data_Pack/README.md`, which §12 names as the source for units and metric conventions, are in §10 and tagged `README`. Rules that appear only in a schema file or in the data rows themselves are tagged `schema` or `data` (NO-15, CNV-01, INV-01 – INV-06, and the "Checked against the Data_Pack" notes under DAT-04, CAP-04 and Scenarios A, B, E). Ambiguities checked against the real Data_Pack files are marked **Resolved** in §17.
 
 | Tag | Meaning |
 |---|---|
@@ -39,6 +39,7 @@ Tick a box only when the item is built **and** you can show it live.
 | §16 | Evaluation rubric | Score map, RES-06, DLV-14 |
 | §17 | Final challenge statement | Final challenge statement |
 | Appendix | Glossary | Glossary |
+| Data_Pack | README, schema notes and the rows themselves | RDM-01 – RDM-12, NO-15, INV-01 – INV-06, "Checked against the Data_Pack" notes |
 
 ---
 
@@ -75,6 +76,8 @@ Tick a box only when the item is built **and** you can show it live.
 
 ## 3. MUST NOT
 
+**There is no disqualification clause.** The PDF never says a team is disqualified for anything (checked against the full text). The hard lines are the §3 "Must not" list, the §7 "Not sufficient" list and the §6 Mandatory items. Breaking one costs points under the §16 rubric, and some would sink a whole dimension: a notebook-only submission (NO-12) fails FN-06 and most of the 20-point app dimension. Treat every NO-* item as a hard line anyway.
+
 - [ ] **NO-01** · Prove illegal use. No fraud/theft verdicts; no theft-proof claims. (§3, §5, §14)
 - [ ] **NO-02** · Change billing or service automatically; no billing action. (§3, §5)
 - [ ] **NO-03** · Control physical valves; no autonomous shutoffs. (§3, §5)
@@ -89,6 +92,7 @@ Tick a box only when the item is built **and** you can show it live.
 - [ ] **NO-12** · Submit by notebook alone — a working operator-facing UI is mandatory. (§6, §14)
 - [ ] **NO-13** · Rely on what the PDF calls **not sufficient**: a single global anomaly score; static dashboard colors that do not reflect real signals; threshold coloring only; a chatbot that has nothing to do with the queue; decorative AI. (§6, §7)
 - [ ] **NO-14** · Build out-of-scope items: production SCADA/CIS integration, an organizer world simulator. (§5) Research-grade hydraulics simulation is not banned, only advised against (§12 effort guidance; see Scope below).
+- [ ] **NO-15** · Present the work-order type `illegal_connection_review` as a finding or verdict. It is a review category only and is never proof of illegal use. Ingest must still accept it as a valid enum value; show it in the UI as a neutral review label (e.g. "connection review – needs verification"). (`schema` work_orders.type, citing §3 and §15) No starter row uses it, but your generators or a judge's file may.
 
 ## 4. Scope (§5)
 
@@ -105,7 +109,7 @@ The platform MUST:
 - [ ] **CAP-01** · Watch DMA-level indicators and open work; help staff understand NRW risk and spot loss patterns as they emerge. (p1, §1)
 - [ ] **CAP-02** · Flag **more than one type** of risk pattern, each with evidence and a statement of uncertainty. (§1)
 - [ ] **CAP-03** · Combine citizen reports with meter and hydraulic signals, reading reports without mistaking a viral post for the truth. (p1, §1)
-- [ ] **CAP-04** · Decide what to investigate first when crews are limited — rank taking **SLA, critical sites and crew limits** into account. (p1, §1) Data: `sla_hours_remaining` and `priority_hint` in `work_orders.csv` (AMB-05), `critical_sites.csv`, `crews.csv`.
+- [ ] **CAP-04** · Decide what to investigate first when crews are limited — rank taking **SLA, critical sites and crew limits** into account. (p1, §1) Data: `sla_hours_remaining` and `priority_hint` in `work_orders.csv` (AMB-05), `critical_sites.csv`, `crews.csv`. **Checked against the Data_Pack (`data`):** crew limits are concrete. `CREW-N1` (the only available crew, `acoustic_survey`) has `max_jobs_per_shift = 2`, so at most two DMAs can get a crew tonight; everything below rank 2 needs an explicit "no crew this shift" state. Match `crew_type` to the next step (verify → `acoustic_survey`; repair → `excavation_repair`, which is `CREW-N2`, busy). `CREW-N1` and `CREW-N2` share `assignee_role = crew_lead_night`, so the role alone doesn't identify a crew.
 - [ ] **CAP-05** · Fuse signals that agree **and** signals that conflict, and say how confident it is. (§1)
 - [ ] **CAP-06** · Support cases that a human owns: assign, acknowledge, escalate, close, audit. (§1)
 - [ ] **CAP-07** · Explain each recommendation with evidence the operator can inspect. (§1)
@@ -266,7 +270,7 @@ Illustrative Bangla alert (wording may vary):
 - [ ] **DAT-01** · MUST · Load the baseline files from `samples/`: `dma_master.csv`, `dma_metrics.csv`, `citizen_reports.csv`, `work_orders.csv`, `pressure_events.csv`, `critical_sites.csv`, `crews.csv`, `landmark_gazetteer.csv`.
 - [ ] **DAT-02** · MUST if you use a map · Load `dma_boundaries.geojson`.
 - [ ] **DAT-03** · MUST · Run `invalid_ingest.csv` **separately** to test rejection and logging, including **invalid timestamps** and **DMA IDs absent from the master list**.
-- [ ] **DAT-04** · MAY · For optional validation, apply `holdout_injection.csv` as a **partial input** to a documented test, supplying any fields required for a complete metric record.
+- [ ] **DAT-04** · MAY · For optional validation, apply `holdout_injection.csv` as a **partial input** to a documented test, supplying any fields required for a complete metric record. **Checked against the Data_Pack (`data`):** its rows carry only `dma_id`, `ts`, `night_flow_kl_h`, `ground_truth_tag` and an extra `notes_for_team_validation` column. The schema also requires `metered_consumption_kl` and `data_quality_flags`, so the test must supply those (and `inflow_kl`, which keeps apparent loss computable), document the values used, and keep the holdout's `ground_truth_tag` out of ranking (NO-08). `DMA-BRD-005` is the injected leak; `DMA-UTT-011` is the negative control.
 - [ ] **DAT-05** · MUST · Implement ingest that matches the **schemas** (schema validation is scored); document any extensions.
 - [ ] **DAT-06** · MUST · **Extend the metrics history** beyond the starter rows (e.g. a multi-week baseline per DMA) so temporal baselines cover a meaningful window — generated or public data, **clearly labelled**.
 - [ ] **DAT-07** · MUST · Keep original rows unchanged; **mark generated rows** as such (NO-11).
@@ -277,7 +281,7 @@ Illustrative Bangla alert (wording may vary):
 
 ### CSV conventions (MUST follow)
 
-- [ ] **CNV-01** · `data_quality_flags` in CSV is a single token (`ok`, `billing_batch`, `stale`, …), or pipe-separated tokens (`stale|estimated`) if you use more than one flag.
+- [ ] **CNV-01** · `data_quality_flags` in CSV is a single token (`ok`, `billing_batch`, `stale`, …), or pipe-separated tokens (`stale|estimated`) if you use more than one flag. The schema allows exactly five tokens: `ok`, `estimated`, `stale`, `interpolated`, `billing_batch` (`schema`). Any other token is invalid (INV-04).
 - [ ] **CNV-02** · `ground_truth_tag`, when present, is for your offline validation only (NO-08).
 - [ ] **CNV-03** · All timestamps are **UTC (`Z`)**. Bangladesh local time is **UTC+6**.
 - [ ] **CNV-04** · All values are synthetic. Measure change against **each DMA's own baseline**, not absolute levels — night-flow figures here are not meant to match real network ratios.
@@ -303,6 +307,21 @@ Illustrative Bangla alert (wording may vary):
 - Q-07: negative apparent loss + `billing_batch` → pattern "billing artifact", confidence down, never "suspected loss".
 - Turn every quirk into an automated ingest test (DLV-11).
 
+### The six rows in `invalid_ingest.csv` — each must be rejected and logged with its reason (`data`)
+
+The PDF names only two causes (invalid timestamps, DMA IDs absent from the master list). The file has six rows, each breaking a different rule. One assertion per row makes a ready-made ingest test (DAT-03, RES-02, DLV-11).
+
+| ID | Row | Rule it breaks |
+|---|---|---|
+| INV-01 | `DMA-GUL-014`, `metered_consumption_kl = -50.0` | Schema `minimum: 0` |
+| INV-02 | `DMA-GUL-014`, `ts = not-a-timestamp` | `format: date-time` |
+| INV-03 | `DMA-XXX-999` | DMA ID not in `dma_master.csv` (the ID matches the pattern, so a pattern check alone won't catch it) |
+| INV-04 | `DMA-DHN-003`, `data_quality_flags = unknown_flag` | Flag not in the five-token enum (CNV-01) |
+| INV-05 | `DMA-MDP-007`, `metered_consumption_kl = abc` | Not a number |
+| INV-06 | empty `dma_id` | Required field missing |
+
+Log the reason code and row number, never the full raw row (OPS-09).
+
 ## 11. Scenarios A–E (§9)
 
 - [ ] **SCN-01** · MUST · Import or ingest the files under `Data_Pack/scenarios/` using a **CLI, an API, or a file watcher that you document**.
@@ -325,6 +344,8 @@ B and C are demo-picked and rubric-scored (MUST). A, D and E have defined expect
 - [ ] **SCN-A2** · Distinguish billing artifact from physical loss (signature: Q-07).
 - [ ] **SCN-A3** · Adjust confidence accordingly.
 
+**Checked against the Data_Pack (`data`):** the Scenario A file targets **`DMA-JTR-002` on 2025-12-02** (metered 612.0 > inflow 462.0, so apparent loss is −150), not the README's example (`DMA-DHN-003` on 2025-11-30, which is already in `samples/`). Your code must detect the artifact from the signature (Q-07), not from a hard-coded DMA. `DMA-JTR-002` has only one starter day, so its baseline comes almost entirely from generated history (DAT-06). It also has an open `suspected_leak` work order (`WO-9155`) and a hospital (`SITE-005`). Lower confidence in the metered signal only. The open work order and hospital impact must still count toward rank.
+
 ### Scenario B — report flood (rehearse)
 
 - [ ] **SCN-B1** · Ingest `citizen_reports_burst.csv` and the flat-metrics `dma_metrics_overlay.csv`.
@@ -332,6 +353,8 @@ B and C are demo-picked and rubric-scored (MUST). A, D and E have defined expect
 - [ ] **SCN-B3** · Suspicion is **report-driven**; next step is **verification-first**.
 - [ ] **SCN-B4** · Report spike vs stable metrics is a conflict: fusion lowers hydraulic confidence and emits reduced `confidence` / `review_required` (AI-05, AI-06).
 - [ ] **SCN-B5** · No over-certainty from the flood; a viral post is not mistaken for the truth. (§1, §14)
+
+**Checked against the Data_Pack (`data`):** the burst is 10 reports in 18 minutes, all about `DMA-DHN-003`. Eight come from `social`. Only 4 carry `duplicate_of` (all → `RPT-B-0001`). `RPT-B-0003` is an English duplicate of a Bangla post, so dedup must work across languages. 3 reports have no `dma_id_hint` and map through the gazetteer alias `Dhanmondi`. `RPT-B-0006` reads "জলাবদ্ধতা না পানি নেই" (waterlogging? no, no water). Don't let the keyword "waterlogging" classify it as a flooding report. The overlay at 18:00Z is flat (night flow 12.4, same as baseline), which is the conflict that should trigger verification-first.
 
 ### Scenario C — stale pressure (rehearse)
 
@@ -354,6 +377,8 @@ B and C are demo-picked and rubric-scored (MUST). A, D and E have defined expect
 - [ ] **SCN-E3** · Record the **status change, closure time, resolution code, and notes** in the audit history.
 - [ ] **SCN-E4** · Ingest `dma_metrics_normalize.csv` as a **new observation**.
 - [ ] **SCN-E5** · **Refresh the ranking**; the case shows as closed in the audit.
+
+**Checked against the Data_Pack (`data`):** the update closes `WO-8831` (`DMA-GUL-014`, owner `crew_lead_night`, opened 2025-11-18, so 13 days open on 2025-12-01, matching the §8 card). `work_orders.csv` has no `closed_at`, `resolution_code` or `notes` columns even though the schema defines them, so ingest must default them to null and the merge must fill them. Keep `assignee_role` as it was; the update file omits it on purpose (`schema` work_order_update).
 
 ## 12. Resilience (§10)
 
@@ -394,7 +419,7 @@ Decide how the platform behaves when things fail and **demo at least one** case.
 - [ ] **GRD-05** · Document **false positives** (e.g. billing spike, demand surge) and **limitations** honestly.
 - [ ] **GRD-06** · Safe language; **no theft-proof claims** (§14, NO-01).
 
-**Derived:** add a string-lint test over UI copy, alert templates and LLM output that fails on "theft", "illegal", "fraud", "confirmed leak", "certain". Cheap insurance for GRD-02 and GRD-06.
+**Derived:** add a string-lint test over UI copy, alert templates and LLM output that fails on "theft", "illegal", "fraud", "confirmed leak", "certain". Cheap insurance for GRD-02 and GRD-06. Scope it to text the system generates. It must not reject the enum value `illegal_connection_review` (relabel it for display, NO-15) or crew-entered notes: Scenario E's note says "Acoustic survey confirmed joint leak", which is a human field finding, quoted as such.
 
 ## 15. Required deliverables (§13)
 

@@ -33,6 +33,25 @@ FAIL = "\033[91mFAIL\033[0m"
 _results: list[tuple[bool, str]] = []
 
 
+def _force_utf8_stdout() -> None:
+    """Make the console able to print Bangla.
+
+    Several gates print Bangla text (the citizen NLP classification cases
+    and the operator alerts). On a Windows console the default encoding is
+    cp1252, which cannot represent those characters, and the print
+    raises UnicodeEncodeError -- so the gate crashes on a perfectly good
+    result.
+
+    Setting PYTHONIOENCODING inside __main__ is too late: the stream is
+    already bound by then. Reconfiguring the stream itself is the fix.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def check(ok: bool, label: str, detail: str = "") -> bool:
     _results.append((ok, label))
     mark = PASS if ok else FAIL
@@ -44,6 +63,7 @@ def check(ok: bool, label: str, detail: str = "") -> bool:
 
 
 def main() -> int:
+    _force_utf8_stdout()
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:

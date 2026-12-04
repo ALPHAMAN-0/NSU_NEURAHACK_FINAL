@@ -118,7 +118,17 @@ def _detect_conflict(
     loss_flags = {"loss_step_up", "loss_spike_latest_day"}
     temporal_rose = bool(loss_flags & set(temporal.patterns)) if temporal else False
 
-    if temporal and citizen:
+    # A role that could not see its data cannot supply conflict evidence.
+    # "No reports" from a blind role is not "no complaints" -- it is the
+    # absence of evidence. Treating it as agreement (or as disagreement)
+    # would invent a conflict out of a feed outage, which is the exact
+    # failure mode the platform is supposed to avoid. A degraded role is
+    # reported as a GAP instead, which is handled by the review gate.
+    citizen_live = bool(citizen and not citizen.degraded)
+    hydraulic = by_role.get("hydraulic_stress")
+    hydraulic_live = bool(hydraulic and not hydraulic.degraded)
+
+    if temporal and citizen_live:
         # The metrics do not show a loss, but people are complaining.
         metrics_flat = not temporal_rose
         complaints_significant = citizen.metrics.get("reports", 0) >= 3
@@ -138,8 +148,7 @@ def _detect_conflict(
             )
 
     # A role that reports a fault and another that reports none.
-    hydraulic = by_role.get("hydraulic_stress")
-    if hydraulic and temporal:
+    if hydraulic_live and temporal:
         hydraulic_says = hydraulic.score >= 0.5
         if hydraulic_says and not temporal_rose:
             conflicts.append(
@@ -362,7 +371,7 @@ def fuse_dma(dma_id: str) -> FusedAssessment:
     )
 
     # -- review gate ---------------------------------------------------------
-    # Two independent reasons to hold an assessment for a human:
+    # THREE independent reasons to hold an assessment for a human:
     #
     #   * LOW CONFIDENCE -- we are not sure.
     #   * CONFLICT -- the roles disagree with each other, so we are not
@@ -370,14 +379,19 @@ def fuse_dma(dma_id: str) -> FusedAssessment:
     #     but it also means the platform must not pick a side. Routing to
     #     `verify_first` is not the same as dispatching a repair crew,
     #     and the operator has to be the one who decides to go further.
+    #   * DEGRADED -- a role could not see its data, so the assessment
+    #     rests on partial evidence. The problem statement is explicit:
+    #     the platform must not "show high confidence on stale or missing
+    #     data", and a missing role is missing data.
     #
-    # The second reason matters on its own: a conflict can sit above the
-    # confidence floor (the report flood in Scenario B lands at 0.45 with
-    # a 0.35 floor) and would then be auto-dispatched despite the roles
-    # contradicting each other.
+    # The second and third reasons matter on their own, because a
+    # conflict (Scenario B, 0.45) and a degraded role (0.60) can both
+    # sit ABOVE the 0.35 confidence floor. The floor alone would let
+    # them through to auto-dispatch despite the platform knowing that
+    # its own evidence is incomplete or self-contradictory.
     low_confidence = confidence < config.CONF_FLOOR
-    review_required = low_confidence or conflict
     degraded_roles = [s.role for s in signals if s.degraded]
+    review_required = low_confidence or conflict or bool(degraded_roles)
 
     review_reason = ""
     if review_required:
@@ -388,10 +402,22 @@ def fuse_dma(dma_id: str) -> FusedAssessment:
                 + "; ".join(conflicts)
             )
         elif degraded_roles:
+            # Say BOTH things: the role gap is the reason, and the
+            # confidence is what it produced. The operator needs to know
+            # which role is blind, not just that something is off.
+            reasons = [
+                f"{role} could not see its data" for role in degraded_roles
+            ]
+            detail = "; ".join(
+                s.degrade_reason for s in signals
+                if s.degraded and s.degrade_reason
+            )
+            if detail:
+                reasons.append(detail)
             review_reason = (
-                f"confidence {confidence:.2f} is below the floor "
-                f"{config.CONF_FLOOR:.2f}; degraded roles: "
-                + ", ".join(degraded_roles)
+                f"this assessment rests on partial evidence and is held for "
+                f"a human decision (confidence {confidence:.2f}, floor "
+                f"{config.CONF_FLOOR:.2f}): " + "; ".join(reasons)
             )
         else:
             review_reason = (

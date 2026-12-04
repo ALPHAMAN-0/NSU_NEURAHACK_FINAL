@@ -110,25 +110,12 @@ class RankingService:
         """Return the ranked queue, computing it if the cache has expired."""
         with self._lock:
             snap = self._snapshot
+
+            # A cached snapshot that is still fresh is served as-is. The
+            # `force` flag asks for a fresh computation, so it skips this.
             if snap is not None and not force:
                 if snap.age_seconds() < SNAPSHOT_TTL_SECONDS:
                     return snap
-                # The cache expired. Try to recompute; if that raises we
-                # fall back to the STALE snapshot, which is the documented
-                # behaviour for a DB/cache issue.
-                try:
-                    fresh = self._compute_full()
-                    self._snapshot = fresh
-                    self._stats["full"] += 1
-                    return fresh
-                except Exception as exc:  # noqa: BLE001 - deliberate catch-all
-                    self._stats["errors"] += 1
-                    stale = self._as_mode(snap, MODE_CACHED, note=(
-                        "the fresh computation failed, so the last known "
-                        "good ranking is being served"
-                    ), error=f"{type(exc).__name__}: {exc}")
-                    self._snapshot = stale
-                    return stale
 
             try:
                 fresh = self._compute_full()
@@ -137,8 +124,32 @@ class RankingService:
                 return fresh
             except Exception as exc:  # noqa: BLE001 - deliberate catch-all
                 self._stats["errors"] += 1
-                degraded = self._compute_fallback(error=f"{type(exc).__name__}: {exc}")
+                error = f"{type(exc).__name__}: {exc}"
+
+                # THE LAST KNOWN GOOD SNAPSHOT. If we have one, serve it
+                # as a cached result rather than replacing it with the
+                # fallback. The fallback is a last resort: it is correct
+                # but far less informative than the real ranking we
+                # already computed a moment ago.
+                #
+                # Crucially this does NOT overwrite `self._snapshot`, so
+                # the good ranking survives the outage. Once the database
+                # comes back the next successful computation replaces it.
+                if snap is not None:
+                    stale = self._as_mode(
+                        snap, MODE_CACHED, note=(
+                            "the fresh computation failed, so the last known "
+                            "good ranking is being served"
+                        ), error=error,
+                    )
+                    self._stats["cached"] += 1
+                    return stale
+
+                # No snapshot to fall back on: the rules-only ranker takes
+                # over so the operator still gets a queue.
+                degraded = self._compute_fallback(error=error)
                 self._snapshot = degraded
+                self._stats["fallback"] += 1
                 return degraded
 
     def _compute_full(self) -> Snapshot:

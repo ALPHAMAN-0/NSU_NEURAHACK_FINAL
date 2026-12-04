@@ -128,6 +128,7 @@ python -m playwright install chromium
 
 | Document | What it covers |
 |---|---|
+| [`docs/SOLUTION.md`](docs/SOLUTION.md) | **Start here.** What we are submitting, why it is shaped this way, and how the platform is structured layer by layer |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | The layers, the data flow, the fusion policy, the API surface |
 | [`docs/DATA_NOTE.md`](docs/DATA_NOTE.md) | **Required by the problem statement.** How the history was extended, the assumptions, the limitations |
 | [`docs/RESPONSIBLE_DESIGN.md`](docs/RESPONSIBLE_DESIGN.md) | The human-review boundaries, the safe wording, the known false positives |

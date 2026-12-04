@@ -15,7 +15,6 @@ RUN pip install --no-cache-dir --only-binary=:all: -r requirements.txt
 COPY app/ ./app/
 COPY roles/ ./roles/
 COPY src/ ./src/
-COPY scripts/ ./scripts/
 COPY data/Data_Pack/ ./data/Data_Pack/
 COPY tests/ ./tests/
 COPY loadtest.py .

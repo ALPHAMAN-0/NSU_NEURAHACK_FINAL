@@ -326,7 +326,7 @@ silently coerced into a plausible-looking number.
 | `generator.py` | 499 | The 35-day history extension; the four physical invariants |
 | `verify_phase1.py` | 340 | The ingest gate — 23 checks |
 | `incident_generator.py` | 1083 | The synthetic incident catalogue (14 declared cases) and the synthetic-DMA builder — a **sibling** of `generator.py`, deliberately separate so the baseline generator is untouched |
-| `verify_incidents.py` | 837 | The known-answer bench — the independent `predict_patterns()`, Phase A, Phase B, the detection-floor derivation, the containment assertions. 143 checks |
+| `verify_incidents.py` | 910 | The known-answer bench — the independent `predict_patterns()`, Phase A, Phase B, the detection-floor derivation, the containment assertions. 144 checks |
 
 ### 6.1 Three facts that forced the design
 
@@ -849,9 +849,9 @@ Run **every** gate:
 | `app.web.verify_ui` | 150 | Asset wiring, DOM ids, the endpoint contract, every payload field the UI renders, the WCAG contrast of every colour pair, the map's DOM contract |
 | `app.web.verify_browser` | 54 | A real Chromium drives the whole operator path; any console error fails the run; **no map label overlaps** and every label is inside the canvas |
 | `app.resilience.verify_resilience` | 51 | All six failure conditions induced on a live database and measured, with a no-residue proof |
-| `app.ingest.verify_incidents` | 143 | The known-answer bench — 14 synthetic incidents with a declared ground truth, scored against an independent answer key; 22 DMAs in one combined world; the demo database proven byte-identical afterwards |
+| `app.ingest.verify_incidents` | 144 | The known-answer bench — 14 synthetic incidents with a declared ground truth, scored against an independent answer key; 22 DMAs in one combined world; the demo database proven content-identical afterwards |
 
-**532 checks across 8 gates. All passing.**
+**533 checks across 8 gates. All passing.**
 
 The browser gate needs Chromium:
 
@@ -885,7 +885,7 @@ Four things, each of which turned out to matter:
 4. **The synthetic incident bench** — 14 incidents with a *declared* ground
    truth, scored against an **independent** answer key that never imports
    `app.roles.*`, so a shared bug cannot cancel itself out. It found one real
-   scoring defect (priority saturates above ~18 kL/h of night flow), proved
+   scoring defect (priority saturates above ~24 kL/h of night flow), proved
    one suspected defect was structurally impossible, and bracketed the
    detection floor from both sides so the platform's sensitivity is *measured*
    rather than asserted. Full write-up in
@@ -919,8 +919,8 @@ that matter most:
    sanity check, a weaker one than an accuracy evaluation, and described that
    way.
 5. **The priority score saturates on very large leaks.** Measured: the fused
-   priority stops responding to night-flow magnitude at **18 kL/h**, so a
-   24 kL/h catastrophe scores the same as an 18 kL/h one. The fix is a
+   priority stops responding to night-flow magnitude at **24 kL/h**, so a
+   24 kL/h catastrophe scores the same as an 18 kL/h one (0.557 on both). The fix is a
    magnitude-out-of-range rule that forces verification before dispatch —
    not an unbounded score. We did not implement it, because changing the
    scoring policy would invalidate the ranking behaviour the rest of the

@@ -146,14 +146,61 @@ def known(label: str, detail: str = "") -> None:
 
 
 def _fingerprint(path: Path) -> str:
-    """blake2b of a file, or a sentinel when the file does not exist."""
+    """blake2b over the LOGICAL content of a SQLite database.
+
+    MEASURED (not assumed): hashing the bytes of the ``.db`` file is a
+    **vacuous check** for this database.  ``data/nrw.db`` runs in WAL mode
+    (app/storage.py), so a write is appended to the ``-wal`` sidecar and the
+    main file's bytes do not change.  A negative control inserted a
+    synthetic row and the file hash was *identical* before and after -- the
+    containment check passed while a synthetic row was demonstrably in the
+    demo database.
+
+    So the fingerprint is taken over the database's **content**: every row
+    of every table, in a stable order, hashed into one digest.  That
+    changes when a row is inserted, updated or deleted, whether the change
+    landed in the main file or in the WAL, and it is independent of
+    SQLite's page layout, vacuuming and checkpoint timing.
+
+    The database is opened read-only so this function cannot itself modify
+    the artefact it is measuring.
+    """
     if not path.exists():
         return "<absent>"
-    h = hashlib.blake2b(digest_size=16)
-    with path.open("rb") as fh:
-        for chunk in iter(lambda: fh.read(65536), b""):
-            h.update(chunk)
-    return h.hexdigest()
+    try:
+        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    except sqlite3.Error:
+        return "<unreadable>"
+    try:
+        tables = [
+            r[0]
+            for r in conn.execute(
+                "SELECT name FROM sqlite_master "
+                "WHERE type='table' AND name NOT LIKE 'sqlite_%' "
+                "ORDER BY name"
+            ).fetchall()
+        ]
+        h = hashlib.blake2b(digest_size=16)
+        for table in tables:
+            h.update(b"TABLE:" + table.encode("utf-8") + b"\n")
+            cols = [
+                r[1]
+                for r in conn.execute(f'PRAGMA table_info("{table}")').fetchall()
+            ]
+            h.update(("COLS:" + ",".join(cols) + "\n").encode("utf-8"))
+            # ORDER BY every column so the digest is independent of the
+            # physical row order, which SQLite may change on vacuum.
+            order = ", ".join(f'"{c}"' for c in cols) if cols else "1"
+            for row in conn.execute(
+                f'SELECT * FROM "{table}" ORDER BY {order}'
+            ).fetchall():
+                h.update(repr(row).encode("utf-8", errors="replace"))
+                h.update(b"\n")
+        return h.hexdigest()
+    except sqlite3.Error:
+        return "<unreadable>"
+    finally:
+        conn.close()
 
 
 def _count_synthetic_rows(db_path: Path) -> int:
@@ -226,10 +273,19 @@ def predict_patterns(rows: list[dict]) -> set[str]:
 
     n = len(series)
     recent_len = max(2, min(5, n // 4))
-    base_nights = nights[: n - recent_len]
-    base_losses = losses[: n - recent_len]
-    recent_nights = nights[n - recent_len :]
-    recent_losses = losses[n - recent_len :]
+    # The role floors the baseline window at 3 points
+    # (``baseline_len = max(3, n - recent_len)`` in
+    # app/roles/temporal_nrw.py). The key must use the SAME window or it
+    # is not independent -- it would be a different rule, and a
+    # disagreement between the two would be a bug in the key rather than
+    # a finding about the platform. At the bench's 35-day length the two
+    # agree anyway, but the floor is mirrored here so the key stays
+    # correct if the window is ever shortened.
+    baseline_len = max(3, n - recent_len)
+    base_nights = nights[:baseline_len]
+    base_losses = losses[:baseline_len]
+    recent_nights = nights[baseline_len:]
+    recent_losses = losses[baseline_len:]
 
     base_night_mean = statistics.fmean(base_nights)
     base_loss_mean = statistics.fmean(base_losses)
@@ -308,14 +364,18 @@ def detection_floor(rows: list[dict]) -> float:
     if n < 4:
         return 0.0
     recent_len = max(2, min(5, n // 4))
+    # The same baseline window the role and the key use (see
+    # predict_patterns): the floor is only meaningful if it is computed
+    # over the window the detection actually compares against.
+    baseline_len = max(3, n - recent_len)
 
-    base_nights = nights[: n - recent_len]
+    base_nights = nights[:baseline_len]
     night_floor = max(
         statistics.pstdev(base_nights) * 2.0,
         statistics.fmean(base_nights) * 0.05,
     )
 
-    base_losses = losses[: n - recent_len]
+    base_losses = losses[:baseline_len]
     loss_floor = max(
         statistics.pstdev(base_losses) * 2.0,
         statistics.fmean(base_losses) * 0.05,
@@ -693,15 +753,28 @@ def phase_b() -> None:
         )
     print()
 
+    # NOTE on the first check: it compares against the count of DMAs
+    # the loader actually staged, NOT against a tautology. An earlier
+    # version compared ``len(assessments)`` with
+    # ``len(baseline_ids) + len(syn_ids)``, where both sides were
+    # derived from ``assessments`` itself -- so it could never fail,
+    # and a baseline DMA silently dropped from the ranking would have
+    # passed. The expected counts come from the data now.
     check(
-        len(assessments) == len(baseline_ids) + len(syn_ids),
-        "every DMA in the combined world is ranked",
-        f"{len(assessments)} assessments",
+        len(baseline_ids) == 8,
+        "the combined world still holds all eight baseline DMAs",
+        f"{len(baseline_ids)} baseline DMAs: {sorted(baseline_ids)}",
     )
     check(
         len(syn_ids) == len(ig.INCIDENTS),
         "every synthetic DMA survives the combined world",
         f"{len(syn_ids)} of {len(ig.INCIDENTS)}",
+    )
+    check(
+        len(assessments) == len(baseline_ids) + len(syn_ids),
+        "every DMA in the combined world is ranked",
+        f"{len(assessments)} assessments "
+        f"({len(baseline_ids)} baseline + {len(syn_ids)} synthetic)",
     )
 
     # -- the leak DMAs must outrank the quiet control ----------------------
@@ -791,7 +864,7 @@ def main() -> int:
     after = _fingerprint(demo_db)
     check(
         before == after,
-        "the demo database is byte-identical before and after the bench",
+        "the demo database content is identical before and after the bench",
         f"before={before} after={after}",
     )
 

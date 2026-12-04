@@ -329,8 +329,8 @@ Honest limits of the resilience work.
    limitation rather than a resilience one, but it was found by the
    synthetic incident bench (`docs/SYNTHETIC_VALIDATION.md` §7.1) and it
    belongs here because the degraded path shares it. Measured: the fused
-   priority stops responding to night-flow magnitude at **18 kL/h**, so a
-   24 kL/h catastrophe and an 18 kL/h one score identically (0.540). The
+   priority stops responding to night-flow magnitude at **24 kL/h**, so a
+   24 kL/h catastrophe and an 18 kL/h one score identically (0.557). The
    platform can *detect* and *localise* such a leak — it cannot rank it
    above other large leaks, because the magnitude term saturates. The fix
    is an explicit magnitude-out-of-range rule that forces verification

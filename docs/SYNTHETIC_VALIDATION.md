@@ -22,7 +22,7 @@ estimated.
 .venv/Scripts/python.exe -m app.ingest.verify_incidents
 ```
 
-**Result: 143 passed, 0 failed.**
+**Result: 144 passed, 0 failed.**
 
 ---
 
@@ -49,9 +49,19 @@ The bench is also **opt-in and isolated**. The demo database is never touched:
 the harness sets `NRW_DB_PATH` to `data/nrw_test.db` *before the first `app`
 import* (because `app/storage.py` caches its connection in a
 `threading.local()`, so mutating `config.DB_PATH` at runtime is a no-op), and
-then asserts that the demo database's blake2b fingerprint is **byte-identical**
-before and after the run. Measured: `7a9490dfd51619feb24006a866b579da` both
-times.
+then asserts that the demo database's **content fingerprint** is unchanged
+before and after the run.
+
+The fingerprint is taken over the database's *logical content* — every row of
+every table, in a stable order — not over the bytes of the `.db` file.
+That distinction is not pedantry: `data/nrw.db` runs in WAL mode, so a
+write is appended to the `-wal` sidecar and the main file's bytes do not
+change. An earlier version of this harness hashed the file and the
+containment check **passed while a synthetic row was demonstrably in the
+demo database** — a negative control that inserted one row found the file
+hash unchanged. The content fingerprint was introduced to fix that, and the
+same negative control now confirms it fires. Measured:
+`a04ad11112b26702efed913a1d9e9459` both times.
 
 ---
 
@@ -165,10 +175,13 @@ rather than trusting the numbers above. This is the measurement that says the
 platform's sensitivity is where the policy says it is, and not merely that
 "something fired".
 
-**The loss rule is the tighter detector** (≈ 3.06 kL/day against ≈ 0.60 kL/h
-of night flow, or roughly 1.8 kL/h expressed as a daily rate). A leak that
-does not move night flow but does move apparent loss is detectable — that is
-exactly the billing-artefact ambiguity, and INC-03/INC-04 exercise it.
+**The loss rule is the tighter detector**: ≈ 3.21 kL/day of apparent loss,
+against a night-flow floor of ≈ 0.60 kL/h, which expressed as a daily rate
+is ≈ 14.33 kL/day. So a leak has to move the apparent loss by roughly a
+quarter of what it has to move the night flow by, measured in the same
+units. A leak that does not move night flow but does move apparent loss is
+detectable — that is exactly the billing-artefact ambiguity, and
+INC-03/INC-04 exercise it.
 
 ---
 
@@ -273,10 +286,20 @@ What the combined world shows:
 
 Three assertions guard the demo artefact:
 
-- the demo database's blake2b fingerprint is **byte-identical** before and
-  after the run — `7a9490dfd51619feb24006a866b579da` both times;
+- the demo database's **content fingerprint** is identical before and after
+  the run — `a04ad11112b26702efed913a1d9e9459` both times;
 - **0 synthetic metric rows** are found in the demo database;
 - **0 synthetic rows survive** a reset of the test database.
+
+The fingerprint is a **content** digest, not a file-bytes digest. That is a
+measured correction, not a preference. `data/nrw.db` runs in WAL mode, so a
+write lands in the `-wal` sidecar and the main `.db` file's bytes are
+unchanged. A negative control that inserted one synthetic row into the demo
+database found the **file** hash identical before and after — the containment
+check passed while the demo artefact was contaminated. The content digest
+(every row of every table, in a stable order) catches it, and the same
+control confirms all three assertions fire and that the gate exits non-zero
+on a contaminated demo database.
 
 The gate also asserts, for every DMA in both phases, that **no
 `ground_truth_tag` reached the runtime features**. The answer key lives in the
@@ -286,7 +309,7 @@ harness and nowhere else.
 
 ## 7. What the bench found — the honest gaps
 
-### 7.1 Priority saturates above ~18 kL/h of night flow (real, unpatched)
+### 7.1 Priority saturates above ~24 kL/h of night flow (real, unpatched)
 
 **This is a genuine defect in the scoring policy, and it is reported here
 rather than patched** — `app/fusion/` was out of scope for this change.
@@ -295,25 +318,29 @@ The magnitude term in the temporal role is
 `0.25 × clamp((step_ratio − 1.0) / 0.5, 0, 1)`
 (`app/roles/temporal_nrw.py:258`), which saturates once the step ratio
 reaches 1.5. Measured, by sweeping the magnitude of an abrupt leak through
-the real pipeline:
+the real pipeline — the INC-01 incident with its `night_offset` set to each
+value and its `loss_offset` held at the same proportion (the ratio
+135.0 / 6.72 = 20.09 that INC-01 itself uses), so the leak keeps its
+realistic shape as it grows:
 
-| night-flow step | role score | fused priority |
-|---:|---:|---:|
-| 1.00 kL/h | 0.592 | 0.308 |
-| 2.00 kL/h | 0.833 | 0.498 |
-| 3.00 kL/h | 0.875 | 0.502 |
-| 4.00 kL/h | 0.917 | 0.506 |
-| 6.72 kL/h | 1.000 | 0.516 |
-| 9.00 kL/h | 1.000 | 0.525 |
-| 12.00 kL/h | 1.000 | 0.537 |
-| 18.00 kL/h | 1.000 | 0.540 |
-| **24.00 kL/h** | 1.000 | **0.540** |
-| **48.00 kL/h** | 1.000 | **0.540** |
+| night-flow step | loss step | step ratio | role score | fused priority |
+|---:|---:|---:|---:|---:|
+| 1.00 kL/h | 20.09 kL/day | 1.273 | 0.686 | 0.361 |
+| 2.00 kL/h | 40.18 kL/day | 1.546 | 1.000 | 0.508 |
+| 3.00 kL/h | 60.27 kL/day | 1.820 | 1.000 | 0.512 |
+| 4.00 kL/h | 80.36 kL/day | 2.093 | 1.000 | 0.516 |
+| 6.72 kL/h | 135.00 kL/day | 2.835 | 1.000 | 0.527 |
+| 9.00 kL/h | 180.80 kL/day | 3.458 | 1.000 | 0.536 |
+| 12.00 kL/h | 241.07 kL/day | 4.278 | 1.000 | 0.548 |
+| **18.00 kL/h** | 361.61 kL/day | 5.917 | 1.000 | **0.557** |
+| **24.00 kL/h** | 482.14 kL/day | 7.556 | 1.000 | **0.557** |
+| **48.00 kL/h** | 964.29 kL/day | 14.113 | 1.000 | **0.557** |
 
-**The fused priority stops responding to magnitude at 18 kL/h.** A 24 kL/h
-catastrophe and an 18 kL/h one score identically. Across the whole range from
-1 to 48 kL/h the fused priority moves only from 0.308 to 0.540, because the
-magnitude term is one of four weighted contributions and it saturates.
+**The fused priority stops responding to magnitude at 24 kL/h.** A 24 kL/h
+catastrophe and an 18 kL/h one score *identically* — 0.557 on both, to three
+decimal places. Across the whole range from 1 to 48 kL/h the fused priority
+moves only from 0.361 to 0.557, because the magnitude term is one of four
+weighted contributions and it saturates.
 
 Two consequences, stated plainly:
 
@@ -322,8 +349,8 @@ Two consequences, stated plainly:
    The magnitude information is in the evidence drawer but it is not in the
    rank.
 2. **INC-13 illustrates it.** A +24 kL/h leak scores 0.557, only 0.030 above
-   the +6.72 kL/h INC-01 at 0.527. A doubling of the leak buys 0.030 of
-   priority.
+   the +6.72 kL/h INC-01 at 0.527. A nearly fourfold increase in the leak
+   buys 0.030 of priority.
 
 The correct fix is a magnitude-out-of-range rule in the fusion policy — an
 explicit "verify before dispatch, this is outside our experience" branch for
@@ -347,8 +374,8 @@ probing the role's preconditions directly:
 
 | Case | `step_change` | `loss_step_up` needs | `last_loss` | spike needs | flags |
 |---|---:|---:|---:|---:|---|
-| INC-03 as generated | −35.000 | > 2.419 | −35.000 | > 63.375 | `['impossible_negative_loss']` |
-| adversarial: baseline mean 0.544, last loss −12.0 | −12.000 | > 0.122 | −12.000 | > 15.544 | `['impossible_negative_loss']` |
+| INC-03 as generated | −126.100 | > 3.432 | −126.100 | > 29.823 | `['impossible_negative_loss']` |
+| adversarial: baseline mean 0.544, last loss −12.0 | −12.544 | > 0.027 | −12.000 | > 15.544 | `['impossible_negative_loss']` |
 
 **The rule is structurally unable to mis-fire here, not merely lucky:**
 

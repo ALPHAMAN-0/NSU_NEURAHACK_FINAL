@@ -141,9 +141,9 @@ a description. Run them all:
 | `app.web.verify_ui` | 150 | Asset wiring, DOM ids, the endpoint contract, every payload field the UI renders, the WCAG contrast of every colour pair, the map's DOM contract |
 | `app.web.verify_browser` | 54 | A real Chromium drives the whole operator path; any console error fails the run; **no map label overlaps** |
 | `app.resilience.verify_resilience` | 51 | All six failure conditions induced on a live database and measured |
-| `app.ingest.verify_incidents` | 143 | **The known-answer bench** — 14 synthetic incidents with a declared ground truth, scored against an *independent* answer key; 22 DMAs ranked in one combined world; the demo database proven byte-identical afterwards |
+| `app.ingest.verify_incidents` | 144 | **The known-answer bench** — 14 synthetic incidents with a declared ground truth, scored against an *independent* answer key; 22 DMAs ranked in one combined world; the demo database proven content-identical afterwards |
 
-**532 checks across 8 gates. All passing.**
+**533 checks across 8 gates. All passing.**
 
 The browser gate needs Chromium:
 
@@ -178,16 +178,19 @@ is rather than merely that "something fired".
   reason is structural rather than lucky: a billing artefact moves the
   apparent loss *down*, and the leak rule requires it to move *up*.
 - A **real scoring defect**: the fused priority stops responding to night-flow
-  magnitude at **18 kL/h**, so a 24 kL/h catastrophe and an 18 kL/h one score
-  identically. Reported with measured numbers, **not patched** — the fix
-  belongs in the fusion policy, which was out of scope for this change.
+  magnitude at **24 kL/h**, so a 24 kL/h catastrophe and an 18 kL/h one score
+  identically (0.557 on both). Reported with measured numbers, **not patched** —
+  the fix belongs in the fusion policy, which was out of scope for this change.
 
 **What it does not claim.** Fourteen cases is a known-answer test, not a
 statistical benchmark; it does not put a number on the platform's error rate
 in the field. Coverage limits are listed in the doc.
 
-The bench runs against its own database and **proves the demo database is
-byte-identical** before and after.
+The bench runs against its own database and **proves the demo database's
+content is unchanged** before and after. The fingerprint is a digest of the
+database's *rows*, not of the `.db` file's bytes -- `data/nrw.db` runs in WAL
+mode, where a write leaves the main file's bytes untouched, so a file hash
+would not detect contamination.
 
 ```bash
 python -m app.ingest.verify_incidents
@@ -305,7 +308,7 @@ app/
   models.py            RoleSignal, FusedAssessment, Evidence, case states
   ingest/              strict loader, quirks, referential checks, generator
                        + incident_generator.py  the synthetic incident catalogue
-                       + verify_incidents.py   the known-answer bench (143 checks)
+                       + verify_incidents.py   the known-answer bench (144 checks)
   roles/               the four intelligence roles
   fusion/              the conflict-aware policy, the fallback ranker
   api/                 FastAPI app, case workflow, scenario replay, ranking

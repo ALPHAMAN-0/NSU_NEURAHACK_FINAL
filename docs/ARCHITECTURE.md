@@ -477,9 +477,9 @@ rewards a working queue with visible factors, evidence and audit — not compone
 architecture — and a Vite/npm toolchain is pure demo-day risk against C9.
 
 Files: `app/web/index.html`, `app/web/app.css`, `app/web/app.js`. Two gates
-guard it: `app.web.verify_ui` (89 checks — asset wiring, DOM ids, the endpoint
+guard it: `app.web.verify_ui` (150 checks — asset wiring, DOM ids, the endpoint
 contract, every payload field the UI renders) and `app.web.verify_browser`
-(30 checks — a real Chromium drives the whole operator path and any console
+(54 checks — a real Chromium drives the whole operator path and any console
 error fails the run).
 
 Five tabs (`data-view` in `app/web/index.html`):
@@ -660,7 +660,7 @@ measured output is the acceptance criterion.
 | **7** | Resilience demonstration | `app.resilience.verify_resilience` | 51/51 |
 | **8** | Load test + deployment artefacts + docs | (measured, not gated) | 600 requests, 0 errors |
 
-**304 checks in total, all passing.**
+**533 checks in total, all passing.**
 
 **Gate discipline:** phase N+1 did not start until phase N's gate passed. The
 UI was not started until ranking and confidence caps were correct — cosmetics

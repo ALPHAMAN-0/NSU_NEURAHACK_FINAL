@@ -31,7 +31,7 @@ the code, not estimated. The gates are reproducible with `./run.sh verify`.
 | 1 | **Working end-to-end application** | ✅ | `run.sh` / `run.bat` → `http://localhost:8000`. Verified end to end. |
 | 2 | **Setup and deployment instructions** | ✅ | `README.md` § Quick start; `docs/LOAD_TEST_REPORT.md` for the runtime facts. Docker Compose **and** a native path. |
 | 3 | **Architecture diagram: ingest → roles → fusion → app → monitoring** | ✅ | `docs/ARCHITECTURE.md` §2. The diagram names every stage, and §3 gives the module-by-module. |
-| 4 | **Evidence for ≥3 intelligence roles and validation approach** | ✅ | **4** roles, not 3: `temporal_nrw`, `hydraulic_stress`, `citizen_nlp`, `impact_ranker`. Each returns a `RoleSignal` with its own evidence list. Validation: 532 automated checks across 8 gates, including a **known-answer bench** that scores the platform against an independent answer key on 14 synthetic incidents (`docs/SYNTHETIC_VALIDATION.md`). |
+| 4 | **Evidence for ≥3 intelligence roles and validation approach** | ✅ | **4** roles, not 3: `temporal_nrw`, `hydraulic_stress`, `citizen_nlp`, `impact_ranker`. Each returns a `RoleSignal` with its own evidence list. Validation: 533 automated checks across 8 gates, including a **known-answer bench** that scores the platform against an independent answer key on 14 synthetic incidents (`docs/SYNTHETIC_VALIDATION.md`). |
 | 5 | **Operator UI: queue and/or map, cases, explanations** | ✅ | Five tabs — Queue, Map, Cases, Scenarios, Health — plus the evidence drawer that opens from a queue row. `app.web.verify_browser` drives the whole operator path in a real Chromium (54 checks, any console error fails the run, and the map's labels are measured for overlap). |
 | 6 | **Data note and responsible-design note (human review boundaries)** | ✅ | `docs/DATA_NOTE.md` and `docs/RESPONSIBLE_DESIGN.md`. |
 | 7 | **Observability evidence (metrics/logs/dashboards)** | ✅ | `GET /api/health`, `GET /api/metrics`, `GET /api/metrics/prometheus`, and the append-only `fusion_events` / `case_events` tables with `GET /api/fusion/events` and `GET /api/audit/export`. |
@@ -188,10 +188,10 @@ polishing item.
 
 12. **The priority score saturates on very large leaks.** Measured by
     sweeping the magnitude of an abrupt leak through the real pipeline: the
-    fused priority stops responding to night-flow magnitude at **18 kL/h**.
-    A 24 kL/h catastrophe and an 18 kL/h one score identically (0.540), and
-    the whole range from 1 to 48 kL/h moves the score only from 0.308 to
-    0.540. The platform therefore cannot express "this is far worse than
+    fused priority stops responding to night-flow magnitude at **24 kL/h**.
+    A 24 kL/h catastrophe and an 18 kL/h one score identically (0.557), and
+    the whole range from 1 to 48 kL/h moves the score only from 0.361 to
+    0.557. The platform therefore cannot express "this is far worse than
     anything we have seen" in the rank. The correct fix is a
     magnitude-out-of-range rule that forces verification before dispatch —
     **not** an unbounded score, which would let one outlier DMA monopolise
@@ -228,9 +228,9 @@ Every claim in this document that is a number came out of one of these.
 | `app.web.verify_ui` | 150 | Asset wiring, DOM ids, the endpoint contract, every payload field the UI renders, the **WCAG contrast** of every colour pair, and the map's DOM contract |
 | `app.web.verify_browser` | 54 | A real Chromium drives the whole operator path; any console error fails the run; **no map label overlaps** and every label is inside the canvas |
 | `app.resilience.verify_resilience` | 51 | All six failure conditions induced on a live database and measured, with a no-residue proof |
-| `app.ingest.verify_incidents` | 143 | **The known-answer bench.** 14 synthetic incidents with a declared ground truth, scored against an **independent** answer key that never imports `app.roles.*`; 22 DMAs ranked in one combined world; the demo database proven byte-identical afterwards |
+| `app.ingest.verify_incidents` | 144 | **The known-answer bench.** 14 synthetic incidents with a declared ground truth, scored against an **independent** answer key that never imports `app.roles.*`; 22 DMAs ranked in one combined world; the demo database proven content-identical afterwards |
 
-**532 checks across 8 gates. All passing.**
+**533 checks across 8 gates. All passing.**
 
 The browser gate needs Chromium, and a running server:
 

@@ -132,7 +132,7 @@ sequenceDiagram
     api-->>op: No banner, fusion ranking
 ```
 
-Planned timing: the banner should appear within about 20 s of the stop. That is two probes (5 s each), the client timeout of the scoring call (3 s, setting `INTELLIGENCE_TIMEOUT_S`) and one page refresh (5 s). The measured time is Pending: recorded after the run.
+Planned timing: the banner should appear within about 20 s of the stop. That is two probes (5 s each), the client timeout of the scoring call (3 s, setting `INTELLIGENCE_TIMEOUT_S`) and one page refresh (5 s). Measured in the recorded run (2026-12-04): the fallback ranker was serving 7 s after `docker compose stop intelligence`, and the fusion ranker was back 10 s after `docker compose start intelligence`, with no operator command ([time to fallback](../ops/evidence/resilience/02-time-to-fallback.txt), [time to recovery](../ops/evidence/resilience/07-time-to-recovery.txt)). The times are measured by polling `/api/v1/queue` once a second, so they exclude the page refresh.
 
 ### 3.2 Rules that make it work
 
@@ -202,7 +202,7 @@ The planned check uses `Data_Pack/samples/invalid_ingest.csv`, run separately fr
 | INV-05 | 6 | `metered_consumption_kl` is `abc` | `not_a_number` |
 | INV-06 | 7 | `dma_id` is empty | `missing_required_field` |
 
-Result: Pending: recorded after the run.
+Result (recorded run, 2026-12-04): 0 accepted, 6 rejected, each with the row number, field and reason code above, and no recompute; six `ingest.reject` lines at WARNING carry the same codes and no value ([response](../ops/evidence/ingest/01-invalid-ingest-response.json), [log lines](../ops/evidence/logs/excerpts/ingest-rejections.jsonl)). Tests: `test_invalid_ingest_rejects_all_six_with_reasons`, `test_each_invalid_row_alone`.
 
 The reject table will be on the ingest-log page. That page is cut first if time is short; the same data is always available from `GET /api/v1/ingest/rejections` and from the logs.
 
@@ -234,7 +234,7 @@ Only errors that can pass on their own are retried. A constraint error would fai
 
 **Open:** leaving read-only mode is not in the list of recompute triggers. After recovery the operator can run `nrwctl refresh` (`POST /api/v1/ranking/refresh`).
 
-RES-04 will be shown by an automated test, not live: there is no separate database container to stop. Result: Pending: recorded after the run.
+RES-04 will be shown by an automated test, not live: there is no separate database container to stop. Result: `tests/test_api.py::test_read_only_mode` and `tests/test_ui.py::test_read_only_disables_actions` pass (writes refused with 503, reads served from the last snapshot, the trial write ends the mode).
 
 ## 7. Stale data: per-DMA degraded mode and rank freeze (RES-06)
 
@@ -259,7 +259,7 @@ Scenario C, read from `Data_Pack/scenarios/scenario_c_stale_pressure/pressure_fe
 | `DMA-MDP-007` | `SNS-MDP-07B` | `offline` | 2025-12-01T10:05:00Z | `stale` | Degraded; frozen at 10:05Z; the `offline` cap applies |
 | `DMA-DHN-003` | `SNS-DHN-03` | `live` | 2025-12-01T18:00:00Z | none | Not degraded, although the file sets `global_ingest_status` to `degraded` |
 
-The recovery is driven by a generated file, `data/generated/scenario_c_restore/pressure_feed_status.json`, replayed as `c-restore` (AMB-09). It sets all three sensors to `live` with `last_live_at` 2025-12-01T19:00:00Z and the flags of the two DMAs to `ok`. It is labelled as generated. Scenario C is the rehearsal for handling stale or missing data safely (PDC-07). Ranks, scores and confidence values for the scenario are Pending: recorded after the run. See [09-scenarios-and-demo.md](09-scenarios-and-demo.md).
+The recovery is driven by a generated file, `data/generated/scenario_c_restore/pressure_feed_status.json`, replayed as `c-restore` (AMB-09). It sets all three sensors to `live` with `last_live_at` 2025-12-01T19:00:00Z and the flags of the two DMAs to `ok`. It is labelled as generated. Scenario C is the rehearsal for handling stale or missing data safely (PDC-07). Recorded values (2026-12-04): during C, `DMA-MDP-007` #1 at 0.40 (frozen 10:05Z) and `DMA-GUL-014` #2 at 0.60 (frozen 14:32Z); after `c-restore`, `DMA-GUL-014` #1 at 0.90 and `DMA-MDP-007` #2 at 0.799, both live again ([C queue](../ops/evidence/scenarios/c-02-queue.txt), [after c-restore](../ops/evidence/flows/2-02-queue-after-restore.txt)). See [09-scenarios-and-demo.md](09-scenarios-and-demo.md).
 
 ## 8. Missing or late data (FN-04, CAP-10)
 
@@ -281,7 +281,7 @@ All caps in one place, lowest first: fallback ranker 0.30, `offline` 0.40, confl
 
 `missing_or_late_data` does not set `review_required` by itself. It adds its reason to `caveats[]`.
 
-A planned test checks that no item with a gap, a degraded feed or missing data is in the high band, for every scenario and for each role disabled in turn. Result: Pending: recorded after the run.
+A planned test checks that no item with a gap, a degraded feed or missing data is in the high band, for every scenario and for each role disabled in turn. Result: `tests/test_fusion.py::test_no_high_band_with_gap_degraded_or_late` passes. In the recorded run every degraded, gapped or fallback item was low or medium (Scenario C 0.60 / 0.40, citizen role down, fallback 0.30), while the baseline reached the high band for three DMAs (0.90, 0.799, 0.797).
 
 ## 9. Low confidence: human review and no automatic dispatch (RES-03)
 
@@ -323,10 +323,10 @@ The rubric line "Resilience and safe behavior" names four things.
 
 | Scored item | Design | IDs | Where it is shown | Evidence |
 |---|---|---|---|---|
-| Per-DMA degraded mode on stale data | Rule `degraded_feed` and the rank freeze, for the affected DMA only (section 7) | RES-06, SCN-C5, AMB-07, PDC-07 | Scenario C replay, then `c-restore` | Pending: recorded after the run |
-| Fallback ranker | Rules-only ranker inside `api`, engaged by the catch-all and the probe (section 3) | RES-01, AMB-06, RES-07 | Live: stop and start the model service (section 12) | Pending: recorded after the run |
-| Human review and no automatic dispatch | `review_required`, the "Needs human review" label, the review note, and no code path from ingest, fusion or replay to a case transition (section 9) | RES-03, NO-05, CASE-05 | Scenario B and C items; an assign with a review note | Pending: recorded after the run |
-| Safe wording | System text says "suspected loss", "needs verification" and "unusual pattern". Failure messages say what is not known (section 1.2). A planned wording lint covers templates and UI copy. The work-order type `illegal_connection_review` is displayed as "Connection review – needs verification" and adds nothing to any score (NO-15) | GRD-02, GRD-06, NO-15 | Every page; the lint in the test run | Pending: recorded after the run |
+| Per-DMA degraded mode on stale data | Rule `degraded_feed` and the rank freeze, for the affected DMA only (section 7) | RES-06, SCN-C5, AMB-07, PDC-07 | Scenario C replay, then `c-restore` | [C queue](../ops/evidence/scenarios/c-02-queue.txt), [after c-restore](../ops/evidence/flows/2-02-queue-after-restore.txt) |
+| Fallback ranker | Rules-only ranker inside `api`, engaged by the catch-all and the probe (section 3) | RES-01, AMB-06, RES-07 | Live: stop and start the model service (section 12) | [fallback queue](../ops/evidence/resilience/04-queue-fallback.txt), [page](../ops/evidence/resilience/05-queue-page-fallback.html), [timings](../ops/evidence/resilience/02-time-to-fallback.txt) |
+| Human review and no automatic dispatch | `review_required`, the "Needs human review" label, the review note, and no code path from ingest, fusion or replay to a case transition (section 9) | RES-03, NO-05, CASE-05 | Scenario B and C items; an assign with a review note | [refused without a note, then assigned](../ops/evidence/cases/02-ui-transitions.txt); `test_no_auto_dispatch_code_path` |
+| Safe wording | System text says "suspected loss", "needs verification" and "unusual pattern". Failure messages say what is not known (section 1.2). A planned wording lint covers templates and UI copy. The work-order type `illegal_connection_review` is displayed as "Connection review – needs verification" and adds nothing to any score (NO-15) | GRD-02, GRD-06, NO-15 | Every page; the lint in the test run | `tests/test_wording_lint.py` passes over every template, system text source and every rendered page after all scenarios |
 
 CLAUDE.md asks for at least one of RES-01 to RES-05 live (RES-07) and notes that the rubric scores more than that (AMB-06). The plan is therefore: RES-01 live; RES-02 live as a short command; RES-03 and RES-06 through Scenarios B and C; RES-04 and RES-05 by automated tests.
 
@@ -374,7 +374,7 @@ Other demonstrations that can be run on request:
 | RES-06 | `docker compose exec api nrwctl replay c`, then `docker compose exec api nrwctl replay c-restore` | Degraded badges and "rank frozen" on `DMA-GUL-014` and `DMA-MDP-007`; `DMA-DHN-003` untouched; then the freeze ends |
 | RES-05 (optional) | Restart the model service with `DISABLED_ROLES=citizen`, for example `DISABLED_ROLES=citizen docker compose up -d intelligence` | The Citizen role shown as a gap; the other three roles fused. The exact command form is fixed when the compose file is written |
 
-Evidence for PDC-13 and DLV-08: the `/health` output, a `/metrics` sample and log excerpts captured during the model-service-stop run, plus the test results for RES-04 and RES-05. **Pending: recorded after the run.** They will be filed with the observability evidence in [11-deployment-observability-load-test.md](11-deployment-observability-load-test.md).
+Evidence for PDC-13 and DLV-08: the `/health` output, a `/metrics` sample and log excerpts captured during the model-service-stop run, plus the test results for RES-04 and RES-05. **Recorded 2026-12-04** in [`ops/evidence/resilience/`](../ops/evidence/resilience/): with the model service stopped, `/health` answered 200 with status `degraded`, reasons `fallback_ranker:transport_error` and `model_service_down`; every item had confidence 0.30, `review_required` and all four roles as gaps, and the page showed the banner; `/metrics` had `nrw_fallback_active 1.0` ([metrics](../ops/evidence/metrics/api-model-down.txt)); the log has `fallback.engaged` at WARNING and `fallback.cleared` after the restart ([log excerpt](../ops/evidence/logs/excerpts/fallback-and-health.jsonl)). RES-05 was also run live: with `DISABLED_ROLES=citizen`, the other three roles were fused, every item showed the gap `citizen`, and `/health` was `degraded` with `roles_unavailable:citizen`; all four roles were back 9 s after the restart ([queue](../ops/evidence/resilience/13-queue-role-down.txt), [health](../ops/evidence/resilience/11-health-role-down.json)). They will be filed with the observability evidence in [11-deployment-observability-load-test.md](11-deployment-observability-load-test.md).
 
 ## 13. What is not handled
 

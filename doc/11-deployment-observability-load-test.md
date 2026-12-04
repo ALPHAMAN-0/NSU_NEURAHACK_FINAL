@@ -8,7 +8,7 @@
 
 This document holds the planned setup and launch instructions (DLV-02), the observability design (OPS-04, OPS-05, OPS-09), the load-test method (OPS-06, DLV-09) and the hygiene rules (OPS-07, OPS-08, OPS-09). It also lists the evidence that still has to be captured after the build (DLV-07, DLV-09). It covers the deploy, observability and load-test parts of FN-08; the resilience demonstration is in [10-resilience.md](10-resilience.md).
 
-Every command below is the planned form. No command has been run yet, and every result is **Pending: recorded after the run**.
+Every command below has been run. The results come from the recorded run of 2026-12-04 (`ops/evidence/capture.sh`, commit `1df8b97`) and are linked where a section asked for them. The one step not done is a launch on a second, clean machine (section 5).
 
 Terms used here:
 
@@ -188,7 +188,7 @@ Known risks to check during the clean-machine run:
 
 Planned check: clone the repository on a clean machine, run the one command, then run every row of section 1.5 and one `reset-baseline` and one `replay`.
 
-**Verified run: Pending: recorded after the run.**
+**Verified run (partial).** Not yet run on a second machine. On the build machine (Apple M2, macOS, Docker Desktop 29.9.2 with Compose 5.6.1, arm64) the evidence run used a separate compose project with `down -v`, so it started from an empty volume: `up --build -d` returned after 2 s, `/health` was `ok` with the model service `up` 12 s later, both services were healthy, and `reset-baseline` and every replay completed ([context](../ops/evidence/run/context.txt), [time to healthy](../ops/evidence/run/03-time-to-healthy.txt), [compose ps](../ops/evidence/run/04-compose-ps.txt)). The image build used the local layer cache, so this is not a substitute for the clean-machine run (OPS-03, PDC-09).
 
 ## 6. Observability
 
@@ -400,37 +400,37 @@ Optional extra run: `docker compose stop intelligence`, wait for the fallback ba
 
 ### 8.4 Results
 
-Every cell is **Pending: recorded after the run**.
+Recorded 2026-12-04 by `ops/evidence/capture.sh` after a fresh baseline plus Scenarios B and C ([steps.md](../ops/evidence/loadtest/steps.md), raw numbers in `steps.json`, Locust's own report in `queue.html` and `queue_stats.csv`).
 
 | Step | Users | Duration | Requests per second | p50 | p95 | p99 | Error count | Error rate |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 10 | 60 s | Pending | Pending | Pending | Pending | Pending | Pending |
-| 2 | 25 | 60 s | Pending | Pending | Pending | Pending | Pending | Pending |
-| 3 | 50 | 60 s | Pending | Pending | Pending | Pending | Pending | Pending |
+| 1 | 10 | 60 s | 9.92 | 7.5 ms | 12.5 ms | 20.8 ms | 0 | 0.00 % |
+| 2 | 25 | 60 s | 24.28 | 8.2 ms | 15.2 ms | 38.4 ms | 0 | 0.00 % |
+| 3 | 50 | 60 s | 49.8 | 5.2 ms | 13.9 ms | 33.8 ms | 0 | 0.00 % |
 
 | Run context | Value |
 |---|---|
-| Host specification | Pending |
-| Commit | Pending |
-| Optional run with the model service stopped | Pending |
+| Host specification | Apple M2 (8 cores), 16 GiB, macOS 27.2.1; Docker Desktop 29.9.2 with 8 CPUs and 7.7 GiB for containers. Load generator and target on the same host |
+| Commit | `1df8b97` (no uncommitted changes at capture time) |
+| Optional run with the model service stopped | Done ([model-down/steps.md](../ops/evidence/loadtest/model-down/steps.md)): fallback ranker serving; p95 12.4 / 14.1 / 12.7 ms, p99 19.1 / 29.4 / 26.3 ms, 0 errors at 10 / 25 / 50 users. The queue is served from the snapshot in memory, so latency does not depend on the model service |
 
 ## 9. Hygiene checklist (OPS-07, OPS-08, OPS-09)
 
-Each line is a planned rule. The status column is filled in after the build.
+Each line is a rule of the design. The status column was checked against the code on 2026-12-04.
 
 | # | Rule | Source | Status |
 |---|---|---|---|
-| 1 | No secret in code, in the compose file, in the image or in the documents. The stack has none | OPS-07, NO-10 | Pending |
-| 2 | Settings are environment variables with defaults; `.env.example` lists them; `.env` is git-ignored | OPS-07 | Pending |
-| 3 | Every ingested row is normalised and validated against the unmodified `Data_Pack/schemas/` files; invalid rows are rejected with a reason code. See [03-data-and-ingest.md](03-data-and-ingest.md) | OPS-08 | Pending |
-| 4 | A timestamp later than the host's wall-clock time plus 24 hours is rejected, so one bad row cannot move the data clock | OPS-08 | Pending |
-| 5 | Every path parameter, query parameter and body field of the API is validated by a typed model; unknown fields are refused; IDs must match their patterns. See [08-api.md](08-api.md) | OPS-08 | Pending |
-| 6 | `{entity}` and `{scenario_id}` are closed lists mapped to a fixed folder and schema. A path is never built from the raw string | OPS-08 | Pending |
-| 7 | An upload is limited in size (default 2 MiB) and must be UTF-8 and parseable; free-text fields are limited to 2000 characters; stored file names are reduced to a safe base name | OPS-08 | Pending |
-| 8 | One redaction filter on the log handler; free text and coordinates are never logged (section 6.4) | OPS-09 | Pending |
-| 9 | Error responses and logs never echo an input value | OPS-09 | Pending |
-| 10 | The redaction test with a marker string and a phone number passes | OPS-09 | Pending |
-| 11 | Published ports bind to 127.0.0.1 by default (section 4) | ADR 0013 | Pending |
+| 1 | No secret in code, in the compose file, in the image or in the documents. The stack has none | OPS-07, NO-10 | Holds. gitleaks finds no leak in any commit |
+| 2 | Settings are environment variables with defaults; `.env.example` lists them; `.env` is git-ignored | OPS-07 | Holds (`nrw/common/config.py`, `.env.example`, `.gitignore`) |
+| 3 | Every ingested row is normalised and validated against the unmodified `Data_Pack/schemas/` files; invalid rows are rejected with a reason code. See [03-data-and-ingest.md](03-data-and-ingest.md) | OPS-08 | Holds; the six rows of `invalid_ingest.csv` are rejected with their codes ([rejections](../ops/evidence/ingest/02-rejections.json)) |
+| 4 | A timestamp later than the host's wall-clock time plus 24 hours is rejected, so one bad row cannot move the data clock | OPS-08 | Holds (`nrw/ingest/pipeline.py`) |
+| 5 | Every path parameter, query parameter and body field of the API is validated by a typed model; unknown fields are refused; IDs must match their patterns. See [08-api.md](08-api.md) | OPS-08 | Holds (pydantic models with `extra="forbid"`; `tests/test_api.py::test_guards`) |
+| 6 | `{entity}` and `{scenario_id}` are closed lists mapped to a fixed folder and schema. A path is never built from the raw string | OPS-08 | Holds (`Literal` types in `nrw/api/routes_api.py`, fixed table in `nrw/ingest/scenarios.py`; `test_scenario_ids_are_a_closed_list`) |
+| 7 | An upload is limited in size (default 2 MiB) and must be UTF-8 and parseable; free-text fields are limited to 2000 characters; stored file names are reduced to a safe base name | OPS-08 | Holds (`MAX_UPLOAD_BYTES`; report text limited by the schema's `maxLength` 2000, notes by the API model; `test_oversize_file_rejected`) |
+| 8 | One redaction filter on the log handler; free text and coordinates are never logged (section 6.4) | OPS-09 | Holds (`PiiFilter` in `nrw/common/logs.py`); no report text, coordinate or phone number in the recorded logs |
+| 9 | Error responses and logs never echo an input value | OPS-09 | Holds (`test_reject_log_has_no_raw_values`, `test_ingest_page_shows_reason_codes_never_values`) |
+| 10 | The redaction test with a marker string and a phone number passes | OPS-09 | Passes (`tests/test_observability.py::test_marker_and_phone_never_logged_or_echoed`) |
+| 11 | Published ports bind to 127.0.0.1 by default (section 4) | ADR 0013 | Holds (`BIND_ADDRESS` default in `docker-compose.yml`) |
 
 ## 10. CI as a stretch item (OPS-10)
 
@@ -438,17 +438,17 @@ OPS-10 is a SHOULD. The plan is one workflow that runs the tests and builds the 
 
 ## 11. Evidence to capture after the build
 
-Nothing below exists yet. Each item will be linked from this section when it is captured. The demo sequence that produces most of it is in [09-scenarios-and-demo.md](09-scenarios-and-demo.md).
+Captured on 2026-12-04 by `ops/evidence/capture.sh`, except where the status says otherwise. The index of all files is [ops/evidence/README.md](../ops/evidence/README.md). The demo sequence that produces most of it is in [09-scenarios-and-demo.md](09-scenarios-and-demo.md).
 
 | # | Evidence | Captured during | ID | Status |
 |---|---|---|---|---|
-| 1 | `/health` output of `api` and `intelligence` | The Scenario B run, the Scenario C run and the model-service-stop run | DLV-07, OPS-04 | Pending: recorded after the run |
-| 2 | `/metrics` sample of both services | The same three runs | DLV-07, OPS-04 | Pending: recorded after the run |
-| 3 | Log excerpts with fusion events and case events | The same three runs and one case transition | DLV-07, OPS-05 | Pending: recorded after the run |
-| 4 | Log excerpt of the six rejections of `invalid_ingest.csv` | The separate invalid-ingest run | DLV-07, OPS-09 | Pending: recorded after the run |
-| 5 | Prometheus graph page, only if profile `obs` is kept | A run with profile `obs` | DLV-07, OPS-10 | Pending: recorded after the run |
-| 6 | Load-test results table of section 8.4, with host specification and commit | The load-test run | DLV-09, OPS-06, PDC-10 | Pending: recorded after the run |
-| 7 | Optional load-test run with the model service stopped | The optional extra run | DLV-09 | Pending: recorded after the run |
-| 8 | Clean-machine run record: machine, operating system, CPU architecture, commit and the result of each step of section 5 | The clean-machine run | OPS-03, PDC-09 | Pending: recorded after the run |
-| 9 | Architecture diagram of [02-architecture.md](02-architecture.md) checked against the built system | After the build | DLV-03, PDC-10 | Pending: recorded after the run |
-| 10 | Hygiene checklist of section 9 filled in | After the build | OPS-07, OPS-08, OPS-09 | Pending: recorded after the run |
+| 1 | `/health` output of `api` and `intelligence` | The Scenario B run, the Scenario C run and the model-service-stop run | DLV-07, OPS-04 | [api baseline](../ops/evidence/health/api-baseline.json), [api after C](../ops/evidence/health/api-after-c.json), [intelligence](../ops/evidence/health/intelligence-baseline.json), [model down](../ops/evidence/resilience/03-health-model-down.json), [role down](../ops/evidence/resilience/11-health-role-down.json) |
+| 2 | `/metrics` sample of both services | The same three runs | DLV-07, OPS-04 | [api baseline](../ops/evidence/metrics/api-baseline.txt), [api model down](../ops/evidence/metrics/api-model-down.txt), [api end](../ops/evidence/metrics/api-end.txt), [intelligence](../ops/evidence/metrics/intelligence-end.txt) |
+| 3 | Log excerpts with fusion events and case events | The same three runs and one case transition | DLV-07, OPS-05 | [fusion](../ops/evidence/logs/excerpts/fusion.jsonl), [cases and audit](../ops/evidence/logs/excerpts/cases-and-audit.jsonl), [fallback and health](../ops/evidence/logs/excerpts/fallback-and-health.jsonl), [counts per event](../ops/evidence/logs/event-counts.txt) |
+| 4 | Log excerpt of the six rejections of `invalid_ingest.csv` | The separate invalid-ingest run | DLV-07, OPS-09 | [ingest.reject lines](../ops/evidence/logs/excerpts/ingest-rejections.jsonl): row, field and reason code only |
+| 5 | Prometheus graph page, only if profile `obs` is kept | A run with profile `obs` | DLV-07, OPS-10 | Not run. Profile `obs` is defined but was not part of the evidence run |
+| 6 | Load-test results table of section 8.4, with host specification and commit | The load-test run | DLV-09, OPS-06, PDC-10 | Section 8.4, [steps.md](../ops/evidence/loadtest/steps.md) |
+| 7 | Optional load-test run with the model service stopped | The optional extra run | DLV-09 | [model-down/steps.md](../ops/evidence/loadtest/model-down/steps.md) |
+| 8 | Clean-machine run record: machine, operating system, CPU architecture, commit and the result of each step of section 5 | The clean-machine run | OPS-03, PDC-09 | Partial: empty-volume run on the build machine only (section 5) |
+| 9 | Architecture diagram of [02-architecture.md](02-architecture.md) checked against the built system | After the build | DLV-03, PDC-10 | Checked 2026-12-04: the services, stages and the `POST /v1/score` call match the build |
+| 10 | Hygiene checklist of section 9 filled in | After the build | OPS-07, OPS-08, OPS-09 | Section 9 |

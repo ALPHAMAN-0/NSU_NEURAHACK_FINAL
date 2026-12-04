@@ -1,4 +1,4 @@
-# Bundle 1: Core Backend, Roles, Fusion, Cases & Resilience
+# Bundle 1: Core Backend, Roles, Fusion, Cases & Resilience (Post-Wave-3)
 
 ## app/contract.py
 
@@ -345,6 +345,8 @@ CREATE TABLE IF NOT EXISTS role_outputs (
     ts TEXT NOT NULL
 );
 
+CREATE INDEX IF NOT EXISTS idx_role_outputs_dma_run ON role_outputs(dma_id, run_id);
+
 CREATE TABLE IF NOT EXISTS fusion_decisions (
     dma_id TEXT PRIMARY KEY,
     run_id TEXT NOT NULL,
@@ -358,6 +360,10 @@ CREATE TABLE IF NOT EXISTS fusion_decisions (
     policy_version TEXT NOT NULL,
     ts TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_fusion_run ON fusion_decisions(run_id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uniq_open_case_per_dma
+ON cases(dma_id) WHERE status NOT IN ('closed', 'resolved');
 
 CREATE TABLE IF NOT EXISTS rank_snapshots (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -389,19 +395,24 @@ CREATE TABLE IF NOT EXISTS offline_holdout (
 """
 
 
-def get_connection(db_path: str | None = None) -> sqlite3.Connection:
+def get_connection(db_path: str | None = None, configure_wal: bool = False) -> sqlite3.Connection:
     path = db_path or os.getenv("NRW_DB_PATH") or DEFAULT_DB_PATH
     if path != ":memory:":
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     con = sqlite3.connect(path, check_same_thread=False)
     con.row_factory = sqlite3.Row
-    con.execute("PRAGMA journal_mode=WAL;")
     con.execute("PRAGMA busy_timeout=5000;")
+    con.execute("PRAGMA synchronous=NORMAL;")
+    con.execute("PRAGMA temp_store=MEMORY;")
+    con.execute("PRAGMA cache_size=-20000;")
     con.execute("PRAGMA foreign_keys=OFF;")
+    if configure_wal:
+        con.execute("PRAGMA journal_mode=WAL;")
     return con
 
 
 def init_schema(con: sqlite3.Connection) -> None:
+    con.execute("PRAGMA journal_mode=WAL;")
     con.executescript(SCHEMA_SQL)
     defaults = {
         "policy_version": POLICY_VERSION,
@@ -461,7 +472,7 @@ def as_of(con: sqlite3.Connection) -> str:
     val = get_meta(con, "as_of")
     if not val:
         row = con.execute("SELECT MAX(ts) AS mx FROM observations").fetchone()
-        val = row["mx"] if row and row["mx"] else "2025-12-01T18:00:00Z"
+        val = row["mx"] if row and row["mx"] else "2025-12-01T16:14:00Z"
     return val
 
 
@@ -2133,13 +2144,14 @@ from app.contract import (
     RoleOut,
 )
 from app.db import as_of, get_applied_scenarios, get_faults
-from app.safe_language import assert_safe_text
+from app.safe_language import ensure_safe_text
 from roles.hydraulic import evaluate_hydraulic
 from roles.impact import evaluate_impact, get_crew_capacity_snapshot
 from roles.reports import evaluate_reports
 from roles.temporal import evaluate_temporal
 
-_MIN_CONF_FOR_AUTO_PROMOTE = 0.65
+# Threshold below which review_required=True is forced (NEVER triggers auto-dispatch or auto-case)
+_MIN_CONF_FOR_NO_REVIEW = 0.65
 _LAST_GOOD_QUEUE: dict[str, Any] | None = None
 _LAST_GOOD_TS: float | None = None
 _FUSION_METRICS: dict[str, int] = {"conflicts": 0, "role_failures": 0}
@@ -2202,8 +2214,9 @@ def fuse(
 
     # All-roles-down or temporal-down degraded guard
     if not avail or (len(gaps) >= 3):
-        next_step = "Manual review required — intelligence services degraded (needs verification)"
-        assert_safe_text(next_step)
+        next_step = ensure_safe_text(
+            "Manual review required — intelligence services degraded (needs verification)"
+        )
         return {
             "priority_score": round(priority_score, 4),
             "pattern": "degraded fallback ranking",
@@ -2219,8 +2232,7 @@ def fuse(
 
     # Billing artifact short-circuit (Scenario A)
     if temporal and temporal["available"] and temporal["pattern"] == "billing_artifact":
-        next_step = "NRW analyst review — confirm billing batch (no field dispatch)"
-        assert_safe_text(next_step)
+        next_step = ensure_safe_text("NRW analyst review — confirm billing batch (no field dispatch)")
         return {
             "priority_score": round(min(0.18, priority_score), 4),
             "pattern": "billing artifact (needs verification)",
@@ -2282,13 +2294,10 @@ def fuse(
         next_step = "Manual review — pressure feed offline (needs verification)"
         alts.append("dispatch sensor check / wait for telemetry recovery")
 
-    if not has_open_case and priority_score < 0.25:
-        review = review or (conf < _MIN_CONF_FOR_AUTO_PROMOTE)
-    else:
-        review = review or (conf < _MIN_CONF_FOR_AUTO_PROMOTE)
+    review = review or (conf < _MIN_CONF_FOR_NO_REVIEW)
 
-    assert_safe_text(next_step)
-    assert_safe_text(pattern)
+    next_step = ensure_safe_text(next_step)
+    pattern = ensure_safe_text(pattern, fallback="unusual pattern — needs verification")
     return {
         "priority_score": round(priority_score, 4),
         "pattern": pattern,
@@ -2449,7 +2458,24 @@ def recompute_and_persist(con: sqlite3.Connection) -> list[QueueItem]:
             _FUSION_METRICS["conflicts"] += 1
 
         all_ev = [e for ro in role_outs for e in ro["evidence"]]
-        rep_meta = r_out["meta"] if r_out["available"] else {"raw": 0, "explicit_dups": 0, "unique": 0, "ambiguous": 0}
+        if r_out["available"]:
+            rep_meta = r_out["meta"]
+        else:
+            # H5: Serve real DB 24h report counts even when reports NLP role is faulted down
+            r_rows = con.execute(
+                "SELECT ts, duplicate_of, semantic_ambiguous FROM reports WHERE dma_id = ? AND ts <= ?",
+                (did, cur_as_of),
+            ).fetchall()
+            recent_r = [rr for rr in r_rows if (_minutes_between(rr["ts"], cur_as_of) or 1e9) <= 24.0 * 60.0]
+            raw_c = len(recent_r)
+            dup_c = sum(1 for rr in recent_r if rr["duplicate_of"])
+            amb_c = sum(1 for rr in recent_r if int(rr["semantic_ambiguous"] or 0) == 1)
+            rep_meta = {
+                "raw": raw_c,
+                "explicit_dups": dup_c,
+                "unique": max(0, raw_c - dup_c - amb_c),
+                "ambiguous": amb_c,
+            }
 
         item: QueueItem = {
             "dma_id": did,
@@ -2505,7 +2531,7 @@ def recompute_and_persist(con: sqlite3.Connection) -> list[QueueItem]:
                 next_r += 1
             it["rank"] = next_r
             used_ranks.add(next_r)
-    raw_items.sort(key=lambda x: x["rank"])
+    raw_items.sort(key=lambda x: (x["rank"], x["dma_id"]))
 
     # Greedy capacity allocation over CREW-N1 free slots
     rem_slots = slots_free
@@ -2593,6 +2619,12 @@ from roles.impact import get_crew_capacity_snapshot
 
 _CASE_METRICS: dict[str, int] = {"transitions": 0}
 
+
+class DuplicateCaseError(ValueError):
+    def __init__(self, existing_case_id: str, dma_id: str) -> None:
+        self.existing_case_id = existing_case_id
+        super().__init__(f"Open case {existing_case_id} already exists for {dma_id}")
+
 _ACTION_TO_STATUS = {
     "assign": "assigned",
     "ack": "acknowledged",
@@ -2625,6 +2657,12 @@ def create_case(
     dma = con.execute("SELECT dma_id FROM dmas WHERE dma_id = ?", (dma_id,)).fetchone()
     if not dma:
         raise ValueError(f"Unknown dma_id: {dma_id}")
+    existing = con.execute(
+        "SELECT case_id FROM cases WHERE dma_id = ? AND status NOT IN ('closed', 'resolved') LIMIT 1",
+        (dma_id,),
+    ).fetchone()
+    if existing:
+        raise DuplicateCaseError(existing["case_id"], dma_id)
     assert_safe_text(next_step)
     cur_ts = as_of(con)
 
@@ -2862,13 +2900,35 @@ def read_materialized_queue(con: sqlite3.Connection, limit: int = 20) -> dict[st
 
 
 def build_health_report(con: sqlite3.Connection) -> dict[str, Any]:
-    faults = get_faults(con)
+    faults = get_faults(con) if con is not None else {"db": "down"}
     db_writable = faults.get("db") != "down"
-    if db_writable:
-        try:
-            con.execute("SELECT 1").fetchone()
-        except Exception:
-            db_writable = False
+    snap, _ = get_cached_snapshot()
+
+    if not db_writable:
+        role_states = {
+            r: ("down" if (faults.get(r) == "down" or faults.get("model") == "down") else "up")
+            for r in ROLES
+        }
+        items = snap.get("items", []) if snap else []
+        degraded_dmas = sum(1 for it in items if it.get("freshness", {}).get("stale"))
+        return {
+            "status": "degraded",
+            "db_writable": False,
+            "ingest_last_run": snap.get("as_of") if snap else None,
+            "roles": role_states,
+            "fusion": "degraded",
+            "as_of": snap.get("as_of", "2025-12-01T16:14:00Z") if snap else "2025-12-01T16:14:00Z",
+            "scenario": snap.get("scenario", "degraded") if snap else "degraded",
+            "applied_scenarios": snap.get("applied_scenarios", []) if snap else [],
+            "policy_version": POLICY_VERSION,
+            "degraded_dma_count": int(degraded_dmas),
+            "faults": faults,
+        }
+
+    try:
+        con.execute("SELECT 1").fetchone()
+    except Exception:
+        db_writable = False
 
     cur_as_of = as_of(con)
     applied = get_applied_scenarios(con)
@@ -2908,7 +2968,10 @@ Enforces Problem Statement Sections 3, 15, and work_orders.schema.json:
 
 from __future__ import annotations
 
+import logging
 import re
+
+_LOG = logging.getLogger("safe_language")
 
 BANNED_PHRASE_RE = re.compile(
     r"(?i)\b("
@@ -2941,9 +3004,22 @@ def check_safe_text(text: str, require_hedge: bool = True) -> list[str]:
 
 
 def assert_safe_text(text: str, require_hedge: bool = True) -> str:
-    """Assert compliance with responsible-design wording rules and return `text`."""
+    """Assert compliance with responsible-design wording rules and return `text` (tests only)."""
     errs = check_safe_text(text, require_hedge=require_hedge)
     assert not errs, f"Unsafe wording ({'; '.join(errs)}): {text[:120]!r}"
+    return text
+
+
+def ensure_safe_text(
+    text: str,
+    fallback: str = "Unusual pattern — needs verification by the NRW analyst.",
+    require_hedge: bool = True,
+) -> str:
+    """Non-raising runtime guard: logs warning and substitutes safe hedged fallback instead of 500."""
+    errs = check_safe_text(text, require_hedge=require_hedge)
+    if errs:
+        _LOG.warning("unsafe_text_replaced reasons=%s", ";".join(errs))
+        return fallback
     return text
 
 

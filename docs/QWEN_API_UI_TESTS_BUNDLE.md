@@ -1,4 +1,4 @@
-# Bundle 2: FastAPI, UI, Tests, Loadtest & Docker
+# Bundle 2: FastAPI, UI, Tests, Loadtest & Docker (Post-Wave-3)
 
 ## app/api.py
 
@@ -20,7 +20,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel
 
-from app.cases import case_metrics, create_case, export_all_audit, get_case_audit, list_cases, transition_case
+from app.cases import DuplicateCaseError, case_metrics, create_case, export_all_audit, get_case_audit, list_cases, transition_case
 from app.contract import OBS_PUBLIC_COLS, POLICY_VERSION
 from app.db import as_of, get_connection, init_schema, set_fault
 from app.fusion import fusion_metrics, recompute_and_persist
@@ -45,16 +45,39 @@ _HTTP_STATS: dict[str, Any] = {
 }
 
 
+_INITIALIZED_DB_PATHS: set[str] = set()
+_QUEUE_CACHE: dict[str, Any] = {"payload": None, "ts": 0.0}
+
+
+def _refresh_queue_cache(con) -> dict[str, Any]:
+    payload = read_materialized_queue(con, limit=100)
+    _QUEUE_CACHE["payload"] = payload
+    _QUEUE_CACHE["ts"] = time.time()
+    return payload
+
+
+def _ensure_ready() -> None:
+    db_key = os.getenv("NRW_DB_PATH") or "default"
+    if db_key in _INITIALIZED_DB_PATHS:
+        return
+    con = get_connection(configure_wal=True)
+    try:
+        init_schema(con)
+        cnt = con.execute("SELECT COUNT(*) AS c FROM dmas").fetchone()["c"]
+        if cnt == 0:
+            reset_and_load_baseline(con)
+            recompute_and_persist(con)
+        elif con.execute("SELECT COUNT(*) AS c FROM fusion_decisions").fetchone()["c"] == 0:
+            recompute_and_persist(con)
+        _refresh_queue_cache(con)
+        _INITIALIZED_DB_PATHS.add(db_key)
+    finally:
+        con.close()
+
+
 def _get_db():
-    con = get_connection()
-    init_schema(con)
-    cnt = con.execute("SELECT COUNT(*) AS c FROM dmas").fetchone()["c"]
-    if cnt == 0:
-        reset_and_load_baseline(con)
-        recompute_and_persist(con)
-    elif con.execute("SELECT COUNT(*) AS c FROM fusion_decisions").fetchone()["c"] == 0:
-        recompute_and_persist(con)
-    return con
+    _ensure_ready()
+    return get_connection(configure_wal=False)
 
 
 app = FastAPI(title="NeuraHack 2026 — NRW & Leak Prioritization Command Platform", version=POLICY_VERSION)
@@ -62,8 +85,8 @@ app = FastAPI(title="NeuraHack 2026 — NRW & Leak Prioritization Command Platfo
 
 @app.on_event("startup")
 def _startup() -> None:
-    con = _get_db()
-    con.close()
+    _INITIALIZED_DB_PATHS.clear()
+    _ensure_ready()
 
 
 @app.middleware("http")
@@ -182,9 +205,23 @@ def metrics() -> PlainTextResponse:
 
 @app.get("/queue")
 def get_queue(limit: int = Query(20, ge=1, le=100)) -> dict[str, Any]:
+    _ensure_ready()
+    cached = _QUEUE_CACHE.get("payload")
+    if cached is not None:
+        faults = cached.get("faults") or {}
+        if faults.get("db") == "down":
+            out = dict(cached)
+            out["items"] = list(cached["items"])[:limit]
+            out["stale_snapshot"] = True
+            out["snapshot_age_s"] = round(max(0.0, time.time() - float(_QUEUE_CACHE.get("ts") or time.time())), 2)
+            out["degraded_reason"] = "db_fault_serving_cached_snapshot"
+            return out
+        out = dict(cached)
+        out["items"] = list(cached["items"])[:limit]
+        return out
     con = _get_db()
     try:
-        return read_materialized_queue(con, limit=limit)
+        return _refresh_queue_cache(con)
     finally:
         con.close()
 
@@ -334,7 +371,7 @@ def api_list_cases() -> dict[str, Any]:
 def api_create_case(req: CaseCreateReq) -> dict[str, Any]:
     con = _get_db()
     try:
-        return create_case(
+        res = create_case(
             con,
             dma_id=req.dma_id,
             owner_role=req.owner_role,
@@ -342,6 +379,10 @@ def api_create_case(req: CaseCreateReq) -> dict[str, Any]:
             next_step=req.next_step,
             notes=req.notes,
         )
+        _refresh_queue_cache(con)
+        return res
+    except DuplicateCaseError as exc:
+        raise HTTPException(status_code=409, detail={"error": str(exc), "existing_case_id": exc.existing_case_id})
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     finally:
@@ -352,7 +393,9 @@ def api_create_case(req: CaseCreateReq) -> dict[str, Any]:
 def api_transition_case(case_id: str, req: CaseTransitionReq) -> dict[str, Any]:
     con = _get_db()
     try:
-        return transition_case(con, case_id=case_id, action=req.action, actor=req.actor, payload=req.payload)
+        res = transition_case(con, case_id=case_id, action=req.action, actor=req.actor, payload=req.payload)
+        _refresh_queue_cache(con)
+        return res
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     finally:
@@ -383,6 +426,7 @@ def api_replay(req: ReplayReq) -> dict[str, Any]:
     try:
         res = replay_scenario(con, req.scenario)
         recompute_and_persist(con)
+        _refresh_queue_cache(con)
         _LOG.info(json.dumps({"evt": "replay", "scenario": req.scenario, "as_of": res.get("as_of")}))
         return res
     except ValueError as exc:
@@ -405,6 +449,7 @@ def api_fault(req: FaultReq) -> dict[str, Any]:
         faults = set_fault(con, comp, mode)
         if comp != "db":
             recompute_and_persist(con)
+        _refresh_queue_cache(con)
         _LOG.info(json.dumps({"evt": "fault_toggle", "component": comp, "mode": mode, "faults": faults}))
         return {"ok": True, "faults": faults}
     finally:
@@ -523,6 +568,7 @@ if __name__ == "__main__":
 </div>
 
 <div class="banner" id="degradedBanner"></div>
+<div class="banner" id="errBanner" style="background:#450a0a; border-color:#dc2626; color:#fecaca;"></div>
 
 <div class="grid">
   <div class="card">
@@ -545,13 +591,25 @@ if __name__ == "__main__":
 </div>
 
 <script>
-let state = { queue: [], health: {}, ambig: [], rejects: [], tab: 'queue', selectedDma: null, faults: {} };
+let state = { queue: [], health: {}, ambig: [], rejects: [], tab: 'queue', selectedDma: null, faults: {}, busy: false };
+
+function showErr(msg) {
+  const eb = document.getElementById('errBanner');
+  if (!msg) { eb.style.display = 'none'; eb.textContent = ''; return; }
+  eb.style.display = 'block';
+  eb.textContent = 'Error: ' + msg;
+}
+
+function setBusy(flag) {
+  state.busy = flag;
+  document.querySelectorAll('.bar button').forEach(b => { b.disabled = flag; b.style.opacity = flag ? '0.6' : '1'; });
+}
 
 async function api(url, opts) {
   const r = await fetch(url, opts);
   if (!r.ok) {
     const t = await r.text();
-    throw new Error(r.status + ': ' + t);
+    throw new Error(r.status + ': ' + t.slice(0, 220));
   }
   return r.json();
 }
@@ -625,7 +683,7 @@ function renderLeft() {
       const feedCls = it.freshness.feed_status === 'live' ? 'ok' : (it.freshness.feed_status === 'stale' ? 'warn' : 'bad');
       const chips = it.factors.map(f => `<span class="chip">${f.label}:${f.value.toFixed(2)}</span>`).join('');
       const sel = state.selectedDma === it.dma_id ? 'selected' : '';
-      const caseTxt = it.case ? `<span class="pill info">${it.case.case_id} (${it.case.status})</span>` : (it.capacity.blocked ? '<span class="pill warn">queued (no crew)</span>' : '<span class="pill ok">crew slot open</span>');
+      const caseTxt = it.case ? `<span class="pill info">${it.case.case_id} (${it.case.status})</span>` : (it.capacity.blocked ? '<span class="pill warn">queued — no crew capacity</span>' : `<span class="pill ok">${it.capacity.slots_free}/2 crew free</span>`);
       return `<tr class="clickable ${sel}" onclick="selectDma('${it.dma_id}')">
         <td><b>#${it.rank}</b>${it.rank_frozen ? ' <span class="pill warn">FROZEN</span>' : ''}</td>
         <td><b>${it.dma_id}</b><div class="sub">${it.name}</div><div class="sub">${it.has_geometry ? 'polygon' : 'centroid-only'}</div></td>
@@ -698,17 +756,27 @@ async function loadDmaDetail(dmaId) {
 }
 
 async function replay(sc) {
-  await api('/admin/replay', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({scenario: sc}) });
-  await refreshAll();
+  if (state.busy) return;
+  setBusy(true); showErr(null);
+  try {
+    await api('/admin/replay', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({scenario: sc}) });
+    await refreshAll();
+  } catch (e) { showErr(e.message); } finally { setBusy(false); }
 }
 
 async function toggleFault(comp) {
-  const cur = state.faults[comp] === 'down' ? 'up' : 'down';
-  await api('/admin/fault', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({component: comp, mode: cur}) });
-  await refreshAll();
+  if (state.busy) return;
+  setBusy(true); showErr(null);
+  try {
+    const cur = state.faults[comp] === 'down' ? 'up' : 'down';
+    await api('/admin/fault', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({component: comp, mode: cur}) });
+    await refreshAll();
+  } catch (e) { showErr(e.message); } finally { setBusy(false); }
 }
 
 async function newCase(dmaId, withCrew) {
+  if (state.busy) return;
+  setBusy(true); showErr(null);
   const actor = document.getElementById('roleSelect').value;
   try {
     await api('/cases', {
@@ -722,10 +790,12 @@ async function newCase(dmaId, withCrew) {
       })
     });
     await refreshAll();
-  } catch (e) { alert(e.message); }
+  } catch (e) { showErr(e.message); } finally { setBusy(false); }
 }
 
 async function trCase(cid, action, extra={}) {
+  if (state.busy) return;
+  setBusy(true); showErr(null);
   const actor = document.getElementById('roleSelect').value;
   try {
     await api('/cases/' + cid + '/transition', {
@@ -734,7 +804,7 @@ async function trCase(cid, action, extra={}) {
       body: JSON.stringify({ action, actor, payload: extra })
     });
     await refreshAll();
-  } catch (e) { alert(e.message); }
+  } catch (e) { showErr(e.message); } finally { setBusy(false); }
 }
 
 refreshAll();
@@ -830,13 +900,16 @@ def test_safe_language_guard() -> None:
 
 def test_full_end_to_end_scenarios() -> None:
     with TestClient(app) as client:
-        # 1) Baseline + Invalid Rejects + 8 DMAs (2/8 polygon doesn't drop 6 DMAs)
+        # 1) Baseline + Invalid Rejects + 8 DMAs (2/8 polygon doesn't drop 6 DMAs) + No auto-case/dispatch
         r = client.post("/admin/replay", json={"scenario": "reset"})
         assert r.status_code == 200
         q = client.get("/queue").json()
         assert len(q["items"]) == 8, f"Expected all 8 DMAs in queue, got {len(q['items'])}"
         assert q["as_of"] == "2025-12-01T16:14:00Z"
         assert q["slots_free"] == 1, f"CREW-N1 has 2 slots minus CASE-WO-8831 -> 1 free, got {q['slots_free']}"
+        # Verify zero auto-dispatched cases beyond seeded WO-8831
+        cases_base = client.get("/cases").json()["items"]
+        assert len(cases_base) == 1 and cases_base[0]["wo_id"] == "WO-8831"
         _check_all_queue_wording(q["items"])
 
         rej = client.get("/ingest/rejections").json()
@@ -911,7 +984,7 @@ def test_full_end_to_end_scenarios() -> None:
         client.post("/admin/replay", json={"scenario": "reset"})
         q_pre = client.get("/queue").json()
         gul_pre_score = next(it["priority_score"] for it in q_pre["items"] if it["dma_id"] == "DMA-GUL-014")
-        # Use up the 2nd CREW-N1 slot on MDP-007 so slots_free hits 0
+        # Use up the 2nd CREW-N1 slot on MDP-007 so slots_free hits 0 and 3rd DMA shows blocked=True
         c_new = client.post(
             "/cases",
             json={
@@ -922,7 +995,19 @@ def test_full_end_to_end_scenarios() -> None:
             },
         )
         assert c_new.status_code == 200
-        assert client.get("/queue").json()["slots_free"] == 0
+        # Duplicate open case on same DMA must return 409 Conflict
+        c_dup = client.post(
+            "/cases",
+            json={
+                "dma_id": "DMA-MDP-007",
+                "owner_role": "control_room_coordinator",
+                "next_step": "Acoustic survey — verify suspected loss before excavation",
+            },
+        )
+        assert c_dup.status_code == 409
+        q_full = client.get("/queue").json()
+        assert q_full["slots_free"] == 0
+        assert any(it["capacity"]["blocked"] is True for it in q_full["items"] if not it["case"])
 
         # Replay C then E -> E must NOT clear C's stale status on GUL-014
         client.post("/admin/replay", json={"scenario": "C"})
@@ -936,16 +1021,21 @@ def test_full_end_to_end_scenarios() -> None:
         audit_e = client.get("/cases/CASE-WO-8831/audit").json()["audit"]
         assert any(a["to_status"] == "closed" and a["actor"] == "crew_lead_night" for a in audit_e)
 
-        # 7) Resilience: role fault & DB snapshot fallback + /health + /metrics
+        # 7) Resilience: role fault preserves real DB report count & DB snapshot fallback + /health 200 degraded
+        client.post("/admin/replay", json={"scenario": "B"})
         client.post("/admin/fault", json={"component": "reports", "mode": "down"})
         q_fr = client.get("/queue").json()
         assert len(q_fr["items"]) == 8 and all("reports" in it["gaps"] and it["review_required"] for it in q_fr["items"])
+        dhn_fr = next(it for it in q_fr["items"] if it["dma_id"] == "DMA-DHN-003")
+        assert dhn_fr["report_summary"]["raw"] == 10, "H5: real DB report count must persist when reports role is down"
         h_fr = client.get("/health").json()
         assert h_fr["status"] == "degraded" and h_fr["roles"]["reports"] == "down"
 
         client.post("/admin/fault", json={"component": "db", "mode": "down"})
         q_fdb = client.get("/queue").json()
         assert q_fdb["stale_snapshot"] is True and len(q_fdb["items"]) == 8
+        h_fdb = client.get("/health").json()
+        assert h_fdb["status"] == "degraded" and h_fdb["db_writable"] is False
 
         client.post("/admin/fault", json={"component": "db", "mode": "up"})
         client.post("/admin/fault", json={"component": "reports", "mode": "up"})
@@ -1063,11 +1153,13 @@ async def run_load(base_url: str, path: str, n: int, concurrency: int) -> dict[s
         timeout=10.0,
         limits=httpx.Limits(max_connections=max(64, concurrency * 2), max_keepalive_connections=concurrency),
     ) as cli:
-        # Warm-up (20 requests, excluded from hot metrics; recorded separately)
-        warm_t0 = time.perf_counter()
-        for _ in range(20):
+        # Warm-up (50 requests; tracked separately as cold start vs measured hot burst)
+        warm_lat: list[float] = []
+        for _ in range(50):
+            tw = time.perf_counter()
             await cli.get(f"{base_url}{path}")
-        warmup_ms = (time.perf_counter() - warm_t0) * 1000.0
+            warm_lat.append((time.perf_counter() - tw) * 1000.0)
+        warmup_ms = sum(warm_lat)
 
         sem = asyncio.Semaphore(concurrency)
         t_start = time.perf_counter()
@@ -1094,7 +1186,8 @@ async def run_load(base_url: str, path: str, n: int, concurrency: int) -> dict[s
         "target": f"{base_url}{path}",
         "n": n,
         "concurrency": concurrency,
-        "warmup_20_ms": round(warmup_ms, 2),
+        "warmup_50_ms": round(warmup_ms, 2),
+        "cold_first_req_ms": round(warm_lat[0], 2) if warm_lat else 0.0,
         "elapsed_s": round(elapsed_s, 3),
         "throughput_rps": round(n / elapsed_s, 1),
         "avg_ms": round(float(np.mean(arr)), 2),
@@ -1159,7 +1252,10 @@ def main() -> None:
     finally:
         if proc is not None:
             proc.terminate()
-            proc.wait(timeout=5)
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
 
     out_json = os.path.join(root, "outputs", "loadtest_report.json")
     out_md = os.path.join(root, "docs", "load_test_report.md")
@@ -1177,7 +1273,7 @@ def main() -> None:
 
 * **Command:** `python loadtest.py --self-host --n {args.n} --concurrency {args.concurrency}`
 * **Target:** `GET {args.path}` (materialized SQLite WAL queue) + `GET /health`
-* **Note:** Includes 20-request warm-up (`{rep_queue['warmup_20_ms']} ms` total) prior to the measured `{args.n}`-request burst.
+* **Note:** Cold first request (`{rep_queue['cold_first_req_ms']} ms`) and 50-request warm-up (`{rep_queue['warmup_50_ms']} ms` total) measured separately prior to the `{args.n}`-request warm burst.
 
 | Endpoint | Requests | Concurrency | Throughput (req/s) | Avg (ms) | p50 (ms) | p95 (ms) | p99 (ms) | Max (ms) | Error Rate | Status Codes |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
@@ -1216,7 +1312,7 @@ filelock==3.29.0
 ## Dockerfile
 
 ``dockerfile
-FROM python:3.12-slim
+FROM python:3.14-slim
 
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -1225,7 +1321,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     NRW_PORT=8000
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --only-binary=:all: -r requirements.txt
 
 COPY app/ ./app/
 COPY roles/ ./roles/

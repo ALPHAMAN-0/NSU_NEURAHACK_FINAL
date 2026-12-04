@@ -4,6 +4,7 @@
 <h1>Cases <small class="muted">every case has an owner and a status · epoch {{ epoch }}</small></h1>
 <p class="muted">Workflow: assign → acknowledge → close, or escalate at any step. Only a person changes a case; every change is in the audit history.
   <a href="/api/v1/audit/export?epoch=current" download>Export the audit history (CSV, current epoch)</a></p>
+<section class="panel">
 <table class="tbl cases">
   <thead><tr><th>Case</th><th>DMA</th><th>Status</th><th>Owner</th><th>Sent to</th><th>Next step (latest snapshot)</th><th>Work order</th><th>SLA as supplied</th><th>Updated</th></tr></thead>
   <tbody>
@@ -24,4 +25,5 @@
   {% endfor %}
   </tbody>
 </table>
+</section>
 {% endblock %}

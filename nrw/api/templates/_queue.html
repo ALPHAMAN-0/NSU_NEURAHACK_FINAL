@@ -31,10 +31,10 @@
       </span>{% endif %}</td>
     <td>{% if item.review_required %}<span class="tag tag-review" title="{{ item.review_reasons|join('; ') }}">Needs review</span>{% else %}<span class="tag tag-none">no</span>{% endif %}</td>
     <td class="b-next">{{ item.next_step_text }}</td>
-    <td>{% if cr.feasible and cr.slot %}<span class="mono">{{ cr.crew_id }}</span> · slot {{ cr.slot }}/{{ cr.slots_total }}
+    <td class="b-crew">{% if cr.feasible and cr.slot %}<span class="mono">{{ cr.crew_id }}</span> · slot {{ cr.slot }}/{{ cr.slots_total }}
         {% elif cr.feasible %}<span class="mono">{{ cr.crew_id }}</span>
         {% else %}<span class="muted" title="{{ r.crew_text }}">no slot</span>{% endif %}</td>
-    <td>{% for c in item.cases %}{% if loop.first %}<a class="mono small" href="/cases/{{ c.case_id }}">{{ c.case_id }}</a> <span class="badge st-{{ c.status }}">{{ c.status|words }}</span>{% endif %}{% else %}<span class="muted">none</span>{% endfor %}</td>
+    <td class="b-case">{% for c in item.cases %}{% if loop.first %}<a class="mono small" href="/cases/{{ c.case_id }}">{{ c.case_id }}</a> <span class="badge st-{{ c.status }}">{{ c.status|words }}</span>{% endif %}{% else %}<span class="muted">none</span>{% endfor %}</td>
   </tr>
   {% if r.capacity_line_after %}
   <tr class="waterline"><td colspan="8"><div class="wl"><span>Tonight's free crew slots end here</span><span class="wl-note">items below have no crew slot this shift</span></div></td></tr>

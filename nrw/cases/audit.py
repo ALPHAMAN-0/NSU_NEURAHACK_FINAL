@@ -59,7 +59,9 @@ def append(conn: sqlite3.Connection, *, epoch: int, event_type: str, source: str
     }
     conn.execute(f"INSERT INTO audit_events ({', '.join(COLUMNS)}) VALUES ({', '.join('?' for _ in COLUMNS)})",
                  tuple(event[c] for c in COLUMNS))
-    return event
+    # Returned in the same shape as a read (row_to_event).
+    return {**event, "details": details or {},
+            "review_required_at_action": None if review_required is None else bool(review_required)}
 
 
 def row_to_event(row: sqlite3.Row) -> dict[str, Any]:

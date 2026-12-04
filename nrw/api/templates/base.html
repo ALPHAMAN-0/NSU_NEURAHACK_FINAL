@@ -10,10 +10,18 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand">
-    <span class="brand-name">NRW command platform</span>
-    <span class="brand-sub">Leak and loss prioritization · synthetic data · decision support only</span>
-  </div>
+  <a class="brand" href="/">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <rect x="0.5" y="0.5" width="31" height="31" rx="7" fill="#172b40" stroke="#33506e"/>
+      <path d="M16 5.5c-3.9 5.2-7 9.3-7 13a7 7 0 0 0 14 0c0-3.7-3.1-7.8-7-13z" fill="#5fb0e6"/>
+      <path d="M8.6 19.2h14.8" stroke="#0c1a2a" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M11 22.6h10" stroke="#0c1a2a" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
+    </svg>
+    <span>
+      <span class="brand-name">NRW command platform</span>
+      <span class="brand-sub">Leak and loss prioritization · synthetic data · decision support only</span>
+    </span>
+  </a>
   <nav class="nav" aria-label="Pages">
     <a href="/" {% if active == 'queue' %}aria-current="page"{% endif %}>Queue</a>
     <a href="/cases" {% if active == 'cases' %}aria-current="page"{% endif %}>Cases</a>

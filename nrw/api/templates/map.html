@@ -5,6 +5,12 @@
 <div class="layout">
 <section class="main-col panel">
   <svg class="map" viewBox="0 0 {{ width }} {{ height }}" role="img" aria-label="Synthetic DMA map with polygons, centroid markers and critical sites">
+    <defs>
+      <pattern id="map-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+        <rect width="40" height="40" fill="#f8fafc"/>
+        <path d="M40 0H0V40" class="map-grid-line"/>
+      </pattern>
+    </defs>
     <rect x="0" y="0" width="{{ width }}" height="{{ height }}" class="map-bg"/>
     {% for s in shapes %}
     <a href="/dma/{{ s.dma_id }}">

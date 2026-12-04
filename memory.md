@@ -4,7 +4,7 @@ Resume note for a fresh session. Read this first, then `CLAUDE.md` (rules) and t
 `~/.claude/plans/accoding-the-doc-build-floating-patterson-of-91755fd2-77e1-4ed2-92a2-bf8c5752cd5b.md`.
 The spec is `doc/` (01–16 + ADRs). Build exactly what it designs; do not redesign.
 
-Last updated: 2026-12-04 14:25 (UTC+6). M8 committed at `4fc0f2d` (user) + `a1b0114`. **241 tests pass.**
+Last updated: 2026-12-04 15:06 (UTC+6). M9 committed at `c647c1a`. **243 tests pass.** Left for the team: second-machine clean run (PDC-09), browser rehearsal of the demo, native Bangla review (OQ-08), confirming the 15 proposed ADRs; CI workflow was cut (OPS-10 SHOULD).
 
 ## User decisions (binding)
 
@@ -33,7 +33,7 @@ Last updated: 2026-12-04 14:25 (UTC+6). M8 committed at `4fc0f2d` (user) + `a1b0
 | M6 | Operator UI, wording lint, UI tests | done `3806d05` |
 | M7 | scenario acceptance tests (`tests/test_scenarios.py`, one test per doc/09 check id) | done `b0a6a7f` |
 | M8 | observability, PII test, load test, validation harness | done `4fc0f2d` (user commit) + `a1b0114` |
-| **M9** | live runs, evidence, docs | **next** |
+| M9 | live runs (`ops/evidence/capture.sh`, run at `1df8b97`), evidence, every doc Pending filled, doc/15 regenerated | done `cf9ba7d`..`c647c1a` |
 
 ## Code map (what exists)
 

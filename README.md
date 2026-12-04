@@ -41,6 +41,24 @@ The launcher creates a virtual environment, installs the dependencies,
 stages the Data_Pack, loads the baseline and serves. Use `./run.sh verify`
 to run every gate instead of serving.
 
+**On Windows, run `run.bat` from a Command Prompt in the project folder.**
+`run.sh` is a bash script and Windows will report *"'run.sh' is not
+recognized as an internal or external command"* if you type it at a `cmd>`
+prompt — that is the shell, not a missing file. Two ways to launch:
+
+```
+run.bat                    # from cmd, in the project folder
+.\run.bat                  # from PowerShell, in the project folder
+```
+
+If the launcher cannot find Python, either install Python 3.11+ and tick
+**"Add python.exe to PATH"**, or run the one-liner below with the full path
+to your interpreter.
+
+The launcher also needs the organisers' Data_Pack. It looks for it in
+`data_pack/`; if it is not there, `docker/stage_data_pack.py` says where it
+expects to find it and what to copy where.
+
 ### Prerequisites
 
 | | |
@@ -120,15 +138,63 @@ a description. Run them all:
 | `app.fusion.verify_fusion` | 25 | The policy: weights, conflict detection, confidence caps, the review gate |
 | `app.roles.verify_nlp` | 14 | Symptom classification, landmark resolution, deduplication |
 | `app.api.verify_api` | 72 | Every endpoint, the case workflow's legal and illegal transitions, scenario replay and reset |
-| `app.web.verify_ui` | 89 | Asset wiring, DOM ids, the endpoint contract, every payload field the UI renders |
-| `app.web.verify_browser` | 30 | A real Chromium drives the whole operator path; any console error fails the run |
+| `app.web.verify_ui` | 150 | Asset wiring, DOM ids, the endpoint contract, every payload field the UI renders, the WCAG contrast of every colour pair, the map's DOM contract |
+| `app.web.verify_browser` | 54 | A real Chromium drives the whole operator path; any console error fails the run; **no map label overlaps** |
 | `app.resilience.verify_resilience` | 51 | All six failure conditions induced on a live database and measured |
+| `app.ingest.verify_incidents` | 143 | **The known-answer bench** — 14 synthetic incidents with a declared ground truth, scored against an *independent* answer key; 22 DMAs ranked in one combined world; the demo database proven byte-identical afterwards |
+
+**532 checks across 8 gates. All passing.**
 
 The browser gate needs Chromium:
 
 ```bash
 python -m playwright install chromium
 ```
+
+---
+
+## Is the platform actually right? — the known-answer bench
+
+The gates above prove the platform does what it says. They do **not** prove
+the platform is *correct*. The synthetic incident bench does that, and it is
+the reason to trust the ranking.
+
+**What it is.** Fourteen synthetic incidents, each with a **declared ground
+truth**, scored against an **independent answer key**. The key never imports
+`app.roles.*` — it recomputes the thresholds from the raw generated rows — so
+a shared bug cannot cancel itself out and let a wrong platform pass.
+
+**What it covers.** Every incident shape the platform claims to handle: an
+abrupt leak (the MDP-007 shape), a progressive leak (the GUL-014 shape), a
+billing over-charge, a billing batch artefact, a report flood (Scenario B), a
+stale feed (Scenario C), a heat surge, a dual cause, duplicate reports, a
+closed work order — plus **two cases that bracket the detection floor from
+both sides**, so the bench proves the threshold is where the policy claims it
+is rather than merely that "something fired".
+
+**What it found.**
+
+- The platform **tells a leak from a billing artefact correctly**, and the
+  reason is structural rather than lucky: a billing artefact moves the
+  apparent loss *down*, and the leak rule requires it to move *up*.
+- A **real scoring defect**: the fused priority stops responding to night-flow
+  magnitude at **18 kL/h**, so a 24 kL/h catastrophe and an 18 kL/h one score
+  identically. Reported with measured numbers, **not patched** — the fix
+  belongs in the fusion policy, which was out of scope for this change.
+
+**What it does not claim.** Fourteen cases is a known-answer test, not a
+statistical benchmark; it does not put a number on the platform's error rate
+in the field. Coverage limits are listed in the doc.
+
+The bench runs against its own database and **proves the demo database is
+byte-identical** before and after.
+
+```bash
+python -m app.ingest.verify_incidents
+```
+
+Full write-up, with every measured number:
+[`docs/SYNTHETIC_VALIDATION.md`](docs/SYNTHETIC_VALIDATION.md).
 
 ---
 
@@ -141,6 +207,7 @@ python -m playwright install chromium
 | [`docs/DATA_NOTE.md`](docs/DATA_NOTE.md) | **Required by the problem statement.** How the history was extended, the assumptions, the limitations |
 | [`docs/RESPONSIBLE_DESIGN.md`](docs/RESPONSIBLE_DESIGN.md) | The human-review boundaries, the safe wording, the known false positives |
 | [`docs/RESILIENCE.md`](docs/RESILIENCE.md) | The five failure conditions (plus one of our own), what the platform does, and how it was demonstrated |
+| [`docs/SYNTHETIC_VALIDATION.md`](docs/SYNTHETIC_VALIDATION.md) | The known-answer bench: 14 declared incidents, the independent answer key, the measured detection floor, the two findings |
 | [`docs/LOAD_TEST_REPORT.md`](docs/LOAD_TEST_REPORT.md) | The method, the measured latency and errors, the bottleneck it found, the limitations |
 | [`docs/RUBRIC_SELFCHECK.md`](docs/RUBRIC_SELFCHECK.md) | Where each rubric item is satisfied, and the honest gaps |
 
@@ -170,6 +237,40 @@ A useful demo order:
 4. Open a case — assign it, acknowledge it, escalate it; the audit trail records every step
 5. **Scenarios** — replay B or C and watch the ranking change
 6. **Health** — the platform's mode, versions and counters
+
+---
+
+## The operator UI
+
+**Light, orange-and-white.** A white ground with `#ea580c` orange accents.
+Every colour pair in the stylesheet is **measured against WCAG 2.1** by the
+UI gate, which recomputes the contrast ratios from the stylesheet's own hex
+values — so a future colour change cannot silently break legibility. The
+gate found and fixed six real defects when the theme was changed.
+
+**Two channels, never one.** Priority drives the *fill*; confidence drives the
+*badge, the bar width and the number*. The severity ramp is ordered by
+**contrast against the white ground**, not by raw luminance — on a light
+background a bright saturated orange has *higher* luminance than a dark teal,
+so the raw-luminance ordering would have inverted the ramp. The gate checks
+the ramp is strictly monotonic under the correct axis.
+
+**The map is honest.** Only 2 of the 8 DMAs carry a measured boundary in the
+Data_Pack, so the map draws those two as **filled discs** and the other six
+as **dashed rings** — a measured boundary is never confused with a point
+estimate. There is **no basemap, river or coastline**, because the Data_Pack
+carries none and the map does not invent any; the only context layer is a
+graticule derived from the data's own extent, labelled as such on screen.
+What the map *does* add is operational: a **ranked index** down the left
+column (the same eight DMAs, in rank order, with both numbers), the gazetteer
+landmarks as labelled points, a **scale bar** computed from the projection,
+a **north arrow**, and a **legend whose numeric ticks are read from the same
+CSS custom properties as the ramp**, so the legend cannot drift from the
+colours.
+
+The browser gate measures the rendered label boxes and asserts **zero
+overlaps** and that **every label is inside the canvas** — an unreadable map
+is a failed demo, and that is checked rather than eyeballed.
 
 ---
 
@@ -203,6 +304,8 @@ app/
   storage.py           SQLite schema, WAL, transactions, the reject log
   models.py            RoleSignal, FusedAssessment, Evidence, case states
   ingest/              strict loader, quirks, referential checks, generator
+                       + incident_generator.py  the synthetic incident catalogue
+                       + verify_incidents.py   the known-answer bench (143 checks)
   roles/               the four intelligence roles
   fusion/              the conflict-aware policy, the fallback ranker
   api/                 FastAPI app, case workflow, scenario replay, ranking

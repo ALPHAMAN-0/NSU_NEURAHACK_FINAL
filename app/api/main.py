@@ -335,10 +335,21 @@ def get_dma(dma_id: str, force: bool = Query(False)) -> dict:
 
 @app.get("/api/map")
 def get_map() -> dict:
-    """DMA geometry and centroids for the operator map."""
+    """DMA geometry, centroids, landmarks and critical sites for the map.
+
+    The map is meant to be an OPERATOR view, so each centroid carries the
+    same three things the queue carries -- priority, confidence and the
+    review/degraded flags -- rather than only a position. The client can
+    therefore mark a DMA as "held for a human" or "degraded" without a
+    second request, and the map cannot disagree with the queue.
+    """
     dmas = storage.query("SELECT * FROM dma_master ORDER BY dma_id")
     boundaries = storage.query("SELECT * FROM dma_boundaries")
     sites = storage.query("SELECT * FROM critical_sites")
+    landmarks = storage.query(
+        "SELECT landmark_id, landmark, dma_id, lat, lon "
+        "FROM landmark_gazetteer ORDER BY landmark_id"
+    )
     snap = ranking.SERVICE.compute()
 
     scores = {a.dma_id: a for a in snap.assessments}
@@ -363,24 +374,45 @@ def get_map() -> dict:
             "review_required": assessment.review_required if assessment else None,
         })
 
+    centres = []
+    for d in dmas:
+        assessment = scores.get(d["dma_id"])
+        centres.append({
+            "dma_id": d["dma_id"],
+            "name": d.get("name"),
+            "zone_code": d.get("zone_code"),
+            "lat": d.get("centroid_lat"),
+            "lon": d.get("centroid_lon"),
+            "population_est": d.get("population_est"),
+            "priority_score": assessment.priority_score if assessment else None,
+            "confidence": assessment.confidence if assessment else None,
+            "rank": assessment.rank if assessment else None,
+            "degraded": assessment.degraded if assessment else None,
+            "review_required": assessment.review_required if assessment else None,
+            "next_step": assessment.next_step if assessment else None,
+            # Whether this DMA has a measured polygon. Only 2 of the 8
+            # DMAs in the starter pack do, and the map says so rather
+            # than inventing a boundary for the other 6.
+            "has_boundary": any(
+                f["dma_id"] == d["dma_id"] for f in features
+            ),
+        })
+
     return {
         "mode": snap.mode,
-        "centres": [
-            {
-                "dma_id": d["dma_id"],
-                "name": d.get("name"),
-                "zone_code": d.get("zone_code"),
-                "lat": d.get("centroid_lat"),
-                "lon": d.get("centroid_lon"),
-                "population_est": d.get("population_est"),
-                "priority_score": scores[d["dma_id"]].priority_score
-                if d["dma_id"] in scores else None,
-                "rank": scores[d["dma_id"]].rank if d["dma_id"] in scores else None,
-            }
-            for d in dmas
-        ],
+        "centres": centres,
         "features": features,
         "critical_sites": sites,
+        "landmarks": landmarks,
+        # The bounding box, so the client can draw the context layers
+        # (the graticule, the scale bar) without re-deriving the extent
+        # from the centroids.
+        "extent": {
+            "min_lat": min((c["lat"] for c in centres if c["lat"] is not None), default=None),
+            "max_lat": max((c["lat"] for c in centres if c["lat"] is not None), default=None),
+            "min_lon": min((c["lon"] for c in centres if c["lon"] is not None), default=None),
+            "max_lon": max((c["lon"] for c in centres if c["lon"] is not None), default=None),
+        },
     }
 
 

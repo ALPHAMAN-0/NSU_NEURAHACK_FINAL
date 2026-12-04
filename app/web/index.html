@@ -66,20 +66,17 @@
     <div class="view-head">
       <h1>DMA map</h1>
       <p class="view-sub">
-        Boundary polygons from the Data_Pack, shaded by priority score. Click a DMA to
-        open its evidence.
+        An operator view of the eight DMAs, shaded by priority score. Only 2 of the 8
+        DMAs carry a measured boundary in the Data_Pack &mdash; those are drawn as filled
+        discs, the other six as dashed rings, so a measured boundary is never confused
+        with a point estimate. This is a coordinate plot, not a base map: the Data_Pack
+        carries no basemap, river or coastline, and the map does not invent any. Click a
+        DMA to open its evidence.
       </p>
     </div>
     <div class="map-layout">
       <div class="map-wrap">
-        <svg id="map-svg" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet"></svg>
-        <div class="map-legend">
-          <span class="legend-title">Priority</span>
-          <span class="legend-bar"></span>
-          <span class="legend-min">low</span>
-          <span class="legend-max">high</span>
-          <span class="legend-note">Only 2 of 8 DMAs have polygons in the starter pack.</span>
-        </div>
+        <svg id="map-svg" viewBox="0 0 1000 760" preserveAspectRatio="xMidYMid meet"></svg>
       </div>
       <aside class="drawer" id="map-drawer">
         <div class="drawer-empty"><p>Click a DMA on the map.</p></div>

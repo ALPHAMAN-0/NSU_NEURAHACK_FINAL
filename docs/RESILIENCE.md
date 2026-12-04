@@ -325,6 +325,24 @@ Honest limits of the resilience work.
    been built. The native launcher path **has** been run end to end. If
    the image fails at the venue, `run.sh` is the fallback.
 
+6. **The priority score saturates on very large leaks.** This is a scoring
+   limitation rather than a resilience one, but it was found by the
+   synthetic incident bench (`docs/SYNTHETIC_VALIDATION.md` §7.1) and it
+   belongs here because the degraded path shares it. Measured: the fused
+   priority stops responding to night-flow magnitude at **18 kL/h**, so a
+   24 kL/h catastrophe and an 18 kL/h one score identically (0.540). The
+   platform can *detect* and *localise* such a leak — it cannot rank it
+   above other large leaks, because the magnitude term saturates. The fix
+   is an explicit magnitude-out-of-range rule that forces verification
+   before dispatch, not an unbounded score that would let one outlier DMA
+   monopolise the top of the queue. Not implemented: it would change the
+   ranking behaviour the rest of the platform is validated against.
+
+7. **The synthetic bench is not a resilience test.** It measures whether the
+   platform's *detection* is correct on declared incidents. It does not
+   induce infrastructure failures, and it says so in its own coverage
+   section rather than being counted as resilience evidence.
+
 ---
 
 ## 7. Reproducing this

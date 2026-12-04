@@ -83,7 +83,7 @@ if /i "%CMD%"=="verify" (
     echo.
     echo ==^> running the verification gates
     set "STATUS=0"
-    for %%G in (app.ingest.verify_phase1 app.fusion.verify_fusion app.roles.verify_nlp app.api.verify_api app.web.verify_ui app.resilience.verify_resilience) do (
+    for %%G in (app.ingest.verify_phase1 app.fusion.verify_fusion app.roles.verify_nlp app.api.verify_api app.web.verify_ui app.resilience.verify_resilience app.ingest.verify_incidents) do (
         echo.
         echo --- %%G ---
         python -m %%G

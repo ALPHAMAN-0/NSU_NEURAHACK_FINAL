@@ -325,6 +325,8 @@ silently coerced into a plausible-looking number.
 | `loader.py` | 548 | Reads the eight baseline files + geojson; `load_all()`; `run_invalid_ingest_test()` |
 | `generator.py` | 499 | The 35-day history extension; the four physical invariants |
 | `verify_phase1.py` | 340 | The ingest gate — 23 checks |
+| `incident_generator.py` | 1083 | The synthetic incident catalogue (14 declared cases) and the synthetic-DMA builder — a **sibling** of `generator.py`, deliberately separate so the baseline generator is untouched |
+| `verify_incidents.py` | 837 | The known-answer bench — the independent `predict_patterns()`, Phase A, Phase B, the detection-floor derivation, the containment assertions. 143 checks |
 
 ### 6.1 Three facts that forced the design
 
@@ -691,10 +693,13 @@ the assessment:
 The platform ranks, explains and holds. It does not dispatch. This block is
 where that promise stops being a slogan and becomes a list.
 
-Two gates guard the UI: `app.web.verify_ui` (89 checks — asset wiring, DOM
-ids, the endpoint contract, every payload field the UI renders) and
-`app.web.verify_browser` (30 checks — a **real Chromium** drives the whole
-operator path, and any console error fails the run).
+Two gates guard the UI: `app.web.verify_ui` (150 checks — asset wiring, DOM
+ids, the endpoint contract, every payload field the UI renders, the **WCAG
+contrast ratio** of every colour pair computed from the stylesheet itself,
+and the map's DOM contract) and `app.web.verify_browser` (54 checks — a
+**real Chromium** drives the whole operator path, any console error fails the
+run, and the map's labels are **measured** for overlap and for containment
+inside the canvas rather than eyeballed).
 
 ## 11. Layer 6 — Observability, resilience and deployment
 
@@ -841,11 +846,12 @@ Run **every** gate:
 | `app.fusion.verify_fusion` | 25 | The policy: weights, conflict detection, confidence caps, the review gate |
 | `app.roles.verify_nlp` | 14 | Symptom classification, landmark resolution, deduplication |
 | `app.api.verify_api` | 72 | Every endpoint, the case workflow's legal **and illegal** transitions, scenario replay and reset |
-| `app.web.verify_ui` | 89 | Asset wiring, DOM ids, the endpoint contract, every payload field the UI renders |
-| `app.web.verify_browser` | 30 | A real Chromium drives the whole operator path; any console error fails the run |
+| `app.web.verify_ui` | 150 | Asset wiring, DOM ids, the endpoint contract, every payload field the UI renders, the WCAG contrast of every colour pair, the map's DOM contract |
+| `app.web.verify_browser` | 54 | A real Chromium drives the whole operator path; any console error fails the run; **no map label overlaps** and every label is inside the canvas |
 | `app.resilience.verify_resilience` | 51 | All six failure conditions induced on a live database and measured, with a no-residue proof |
+| `app.ingest.verify_incidents` | 143 | The known-answer bench — 14 synthetic incidents with a declared ground truth, scored against an independent answer key; 22 DMAs in one combined world; the demo database proven byte-identical afterwards |
 
-**304 checks. All passing.**
+**532 checks across 8 gates. All passing.**
 
 The browser gate needs Chromium:
 
@@ -853,9 +859,13 @@ The browser gate needs Chromium:
 python -m playwright install chromium
 ```
 
+The incident gate needs neither Chromium nor a running server: it builds its
+own database at `data/nrw_test.db` and never touches the demo database. Full
+write-up in [`SYNTHETIC_VALIDATION.md`](SYNTHETIC_VALIDATION.md).
+
 ## 15. What we built that the problem statement did not ask for
 
-Three things, each of which turned out to matter:
+Four things, each of which turned out to matter:
 
 1. **The resilience demonstration found three real defects** — the
    unreachable cached snapshot, the degraded role that did not force review,
@@ -872,6 +882,15 @@ Three things, each of which turned out to matter:
 3. **A corpus-keyed memo** in the citizen role, which took uncached p50 from
    73 ms to 29 ms. It exists because a measurement demanded it.
 
+4. **The synthetic incident bench** — 14 incidents with a *declared* ground
+   truth, scored against an **independent** answer key that never imports
+   `app.roles.*`, so a shared bug cannot cancel itself out. It found one real
+   scoring defect (priority saturates above ~18 kL/h of night flow), proved
+   one suspected defect was structurally impossible, and bracketed the
+   detection floor from both sides so the platform's sensitivity is *measured*
+   rather than asserted. Full write-up in
+   [`SYNTHETIC_VALIDATION.md`](SYNTHETIC_VALIDATION.md).
+
 ## 16. The honest limits
 
 We would rather be marked down for an honest gap than find out in the demo.
@@ -884,15 +903,29 @@ that matter most:
    itself is unverified. *If the image fails at the venue, `run.sh` is the
    fallback.*
 2. **Six of the eight DMAs have no map polygon.** The pack ships 2 for 8. We
-   did not fabricate the missing six — the map says so on screen and still
-   draws all 8 centres.
+   did not fabricate the missing six — the map says so on screen, draws the
+   two measured boundaries as filled discs and the six point estimates as
+   dashed rings, and still draws all 8 centres. For the same reason there is
+   no basemap, river or coastline: the Data_Pack carries none, so the map
+   invents none.
 3. **No rainfall integration.** Optional in the statement, and we left it out
    rather than integrate a partial, uncited dataset. It is a real gap for
    production: without it, a storm could read as a leak.
 4. **No measured precision/recall.** `ground_truth_tag` exists on **five**
    rows in the whole dataset. That supports a sanity check, not an accuracy
    figure; anything computed from five labelled rows would be noise, so we
-   publish none.
+   publish none. **What we have instead** is a known-answer bench with a
+   declared ground truth on 14 synthetic incidents — a stronger claim than a
+   sanity check, a weaker one than an accuracy evaluation, and described that
+   way.
+5. **The priority score saturates on very large leaks.** Measured: the fused
+   priority stops responding to night-flow magnitude at **18 kL/h**, so a
+   24 kL/h catastrophe scores the same as an 18 kL/h one. The fix is a
+   magnitude-out-of-range rule that forces verification before dispatch —
+   not an unbounded score. We did not implement it, because changing the
+   scoring policy would invalidate the ranking behaviour the rest of the
+   platform is validated against. Numbers in
+   [`SYNTHETIC_VALIDATION.md`](SYNTHETIC_VALIDATION.md) §7.1.
 
 ---
 
@@ -906,5 +939,6 @@ that matter most:
 | docs/DATA_NOTE.md | how the history was extended, the assumptions, the limitations |
 | docs/RESPONSIBLE_DESIGN.md | the human-review boundaries, the safe wording, the known false positives |
 | docs/RESILIENCE.md | the five conditions, the platform's modes, the three defects the demonstration exposed |
+| docs/SYNTHETIC_VALIDATION.md | the known-answer bench: 14 declared incidents, the independent answer key, the measured detection floor, and the two findings it surfaced |
 | docs/LOAD_TEST_REPORT.md | the method, the measured latency and errors, the bottleneck, the limitations |
 | docs/RUBRIC_SELFCHECK.md | where each rubric item is satisfied, and the honest gaps |

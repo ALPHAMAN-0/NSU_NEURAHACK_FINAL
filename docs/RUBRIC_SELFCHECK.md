@@ -15,7 +15,7 @@ the code, not estimated. The gates are reproducible with `./run.sh verify`.
 
 | Dimension | Weight | What we built | Where it is visible | Honest gap |
 |---|---:|---|---|---|
-| **Intelligence and fusion** | 25 | 4 roles, all of which affect rank; a dedicated fusion policy with conflict detection, confidence caps and a three-reason review gate | `app/roles/`, `app/fusion/policy.py`; the evidence drawer shows `score × weight = contribution` per role | No measured precision/recall — `ground_truth_tag` exists on 5 rows in the whole dataset, so any figure would be noise |
+| **Intelligence and fusion** | 25 | 4 roles, all of which affect rank; a dedicated fusion policy with conflict detection, confidence caps and a three-reason review gate; **a known-answer bench** that scores the platform against an independent answer key on 14 synthetic incidents | `app/roles/`, `app/fusion/policy.py`, `app/ingest/verify_incidents.py`; the evidence drawer shows `score × weight = contribution` per role; `docs/SYNTHETIC_VALIDATION.md` | No measured precision/recall — `ground_truth_tag` exists on 5 rows in the whole dataset, so any figure would be noise. **Priority saturates above ~18 kL/h of night flow** — measured, documented, unpatched (`docs/SYNTHETIC_VALIDATION.md` §7.1) |
 | **Operator app and case workflow** | 20 | Ranked queue with visible factors; evidence drawer with per-role contributions, alternatives and the review reason; cases with assign → acknowledge → escalate → resolve/close, every transition in an append-only audit log | `app/web/`, `app/api/cases.py` | — |
 | **Data ingest and scenarios** | 15 | 8 CSV sources + geojson + 5 scenario bundles; per-row schema validation; referential integrity; reject log; B and C replay correctly; 271 generated rows labelled `source = "generated_baseline"` | `app/ingest/`, `app/api/scenarios.py` | — |
 | **Resilience and safe behaviour** | 15 | All **five** failure conditions induced on a live database and measured, plus a sixth of our own (three roles down at once); per-DMA degraded mode; rules-only fallback ranker; no auto-dispatch ever; safe wording | `app/resilience/verify_resilience.py` (51 checks), `docs/RESILIENCE.md` | One-role-down and three-roles-down are both measured; the intermediate two-role case is bounded by them but not itself induced |
@@ -31,8 +31,8 @@ the code, not estimated. The gates are reproducible with `./run.sh verify`.
 | 1 | **Working end-to-end application** | ✅ | `run.sh` / `run.bat` → `http://localhost:8000`. Verified end to end. |
 | 2 | **Setup and deployment instructions** | ✅ | `README.md` § Quick start; `docs/LOAD_TEST_REPORT.md` for the runtime facts. Docker Compose **and** a native path. |
 | 3 | **Architecture diagram: ingest → roles → fusion → app → monitoring** | ✅ | `docs/ARCHITECTURE.md` §2. The diagram names every stage, and §3 gives the module-by-module. |
-| 4 | **Evidence for ≥3 intelligence roles and validation approach** | ✅ | **4** roles, not 3: `temporal_nrw`, `hydraulic_stress`, `citizen_nlp`, `impact_ranker`. Each returns a `RoleSignal` with its own evidence list. Validation: 304 automated checks across 7 gates. |
-| 5 | **Operator UI: queue and/or map, cases, explanations** | ✅ | Five tabs — Queue, Map, Cases, Scenarios, Health — plus the evidence drawer that opens from a queue row. `app.web.verify_browser` drives the whole operator path in a real Chromium (30 checks, any console error fails the run). |
+| 4 | **Evidence for ≥3 intelligence roles and validation approach** | ✅ | **4** roles, not 3: `temporal_nrw`, `hydraulic_stress`, `citizen_nlp`, `impact_ranker`. Each returns a `RoleSignal` with its own evidence list. Validation: 532 automated checks across 8 gates, including a **known-answer bench** that scores the platform against an independent answer key on 14 synthetic incidents (`docs/SYNTHETIC_VALIDATION.md`). |
+| 5 | **Operator UI: queue and/or map, cases, explanations** | ✅ | Five tabs — Queue, Map, Cases, Scenarios, Health — plus the evidence drawer that opens from a queue row. `app.web.verify_browser` drives the whole operator path in a real Chromium (54 checks, any console error fails the run, and the map's labels are measured for overlap). |
 | 6 | **Data note and responsible-design note (human review boundaries)** | ✅ | `docs/DATA_NOTE.md` and `docs/RESPONSIBLE_DESIGN.md`. |
 | 7 | **Observability evidence (metrics/logs/dashboards)** | ✅ | `GET /api/health`, `GET /api/metrics`, `GET /api/metrics/prometheus`, and the append-only `fusion_events` / `case_events` tables with `GET /api/fusion/events` and `GET /api/audit/export`. |
 | 8 | **Resilience demonstration** | ✅ | **All five** conditions, not one. `docs/RESILIENCE.md`; 42 checks in `app/resilience/verify_resilience.py`. |
@@ -123,8 +123,12 @@ polishing item.
 2. **Six of the eight DMAs have no map polygon.** The starter pack ships 2
    polygons for 8 DMAs. We did **not** fabricate the missing six — a made-up
    boundary is worse than an honest gap. The map says so on screen ("Only 2 of
-   8 DMAs have polygons in the starter pack") and still draws all 8 DMA
-   centres, so every DMA is locatable.
+   8 DMAs carry a measured boundary in the Data_Pack — those are drawn as
+   filled discs, the other six as dashed rings") and still draws all 8 DMA
+   centres, so every DMA is locatable. For the same reason there is **no
+   basemap, river or coastline**: the Data_Pack carries none, so the map
+   invents none. The only context layer is a graticule derived from the
+   data's own extent, labelled as such on screen.
 
 3. **No rainfall integration.** The statement lists public weather data as
    optional and permitted. We did not need it, and a partial, uncited dataset
@@ -137,11 +141,18 @@ polishing item.
    a known leak above the DMAs without one?" and the answer is yes — but that
    is a sanity check, not an accuracy evaluation with a confidence interval.
    Any such figure from five labelled rows would be noise, so we publish none.
+   **What we have instead** is a known-answer bench with a *declared* ground
+   truth on 14 synthetic incidents, scored against an independent answer key
+   (`docs/SYNTHETIC_VALIDATION.md`). That is a stronger claim than a sanity
+   check and a weaker one than an accuracy evaluation, and it is described
+   that way.
 
 5. **Only 8 DMAs, so the evaluation surface is small.** With 8 DMAs the
    ordering is easy to get right by accident. The mechanisms are general — the
-   policy reads roles, not DMA ids — but the evidence that they generalise is
-   thin.
+   policy reads roles, not DMA ids — and the synthetic bench now puts **22
+   DMAs in one world** (8 baseline + 14 synthetic) and checks that every
+   detection survives the crowding. But 14 declared cases is still a small
+   evaluation surface, and we do not claim otherwise.
 
 6. **The extended history is synthetic.** The baseline is generated, not
    observed. It is internally consistent and physically plausible, and the
@@ -175,6 +186,29 @@ polishing item.
     We did not model that, so the temporal role's baselines are cleaner than
     reality.
 
+12. **The priority score saturates on very large leaks.** Measured by
+    sweeping the magnitude of an abrupt leak through the real pipeline: the
+    fused priority stops responding to night-flow magnitude at **18 kL/h**.
+    A 24 kL/h catastrophe and an 18 kL/h one score identically (0.540), and
+    the whole range from 1 to 48 kL/h moves the score only from 0.308 to
+    0.540. The platform therefore cannot express "this is far worse than
+    anything we have seen" in the rank. The correct fix is a
+    magnitude-out-of-range rule that forces verification before dispatch —
+    **not** an unbounded score, which would let one outlier DMA monopolise
+    the top of the queue. We have **not** implemented it, because changing the
+    scoring policy would invalidate the ranking behaviour the rest of the
+    platform is validated against. Measured numbers and the full sweep are in
+    `docs/SYNTHETIC_VALIDATION.md` §7.1.
+
+13. **The synthetic bench is a known-answer test, not a statistical
+    benchmark.** 14 cases is not a sample that supports a confidence
+    interval, and the bench says so. It proves the platform handles these
+    fourteen incident shapes correctly; it does **not** put a number on the
+    platform's error rate in the field. The synthetic series are also
+    generated, not historical, and there is no hydraulic-network simulation
+    behind them. Coverage limits are listed in
+    `docs/SYNTHETIC_VALIDATION.md` §7.3.
+
 ---
 
 ## 8. The verification gates
@@ -191,17 +225,22 @@ Every claim in this document that is a number came out of one of these.
 | `app.fusion.verify_fusion` | 25 | The policy: weights, conflict detection, confidence caps, the review gate |
 | `app.roles.verify_nlp` | 14 | Symptom classification, landmark resolution, deduplication |
 | `app.api.verify_api` | 72 | Every endpoint, the case workflow's legal **and illegal** transitions, scenario replay and reset |
-| `app.web.verify_ui` | 89 | Asset wiring, DOM ids, the endpoint contract, every payload field the UI renders |
-| `app.web.verify_browser` | 30 | A real Chromium drives the whole operator path; any console error fails the run |
+| `app.web.verify_ui` | 150 | Asset wiring, DOM ids, the endpoint contract, every payload field the UI renders, the **WCAG contrast** of every colour pair, and the map's DOM contract |
+| `app.web.verify_browser` | 54 | A real Chromium drives the whole operator path; any console error fails the run; **no map label overlaps** and every label is inside the canvas |
 | `app.resilience.verify_resilience` | 51 | All six failure conditions induced on a live database and measured, with a no-residue proof |
+| `app.ingest.verify_incidents` | 143 | **The known-answer bench.** 14 synthetic incidents with a declared ground truth, scored against an **independent** answer key that never imports `app.roles.*`; 22 DMAs ranked in one combined world; the demo database proven byte-identical afterwards |
 
-**304 checks. All passing.**
+**532 checks across 8 gates. All passing.**
 
-The browser gate needs Chromium:
+The browser gate needs Chromium, and a running server:
 
 ```bash
 python -m playwright install chromium
 ```
+
+The incident gate needs neither — it builds its own database at
+`data/nrw_test.db` and never touches the demo database. It is wired into
+`./run.sh verify` and `.\run.bat verify` alongside the other seven.
 
 ---
 

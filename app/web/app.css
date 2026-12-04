@@ -12,27 +12,95 @@
  */
 
 :root {
-  --bg: #0f1419;
-  --bg-raised: #161d26;
-  --bg-sunken: #0b0f13;
-  --line: #243040;
-  --line-soft: #1b2531;
+  /* -- the palette -------------------------------------------------------
+   *
+   * A LIGHT, WARM-WHITE surface with ORANGE accents. The orange is the
+   * brand colour; the semantic trio (green / amber / red) carries state
+   * and the violet carries "held for a human", so an operator can still
+   * read state at a glance without the accent colour doing double duty.
+   *
+   * EVERY COLOUR BELOW IS MEASURED, NOT CHOSEN BY EYE. The
+   * ``app.web.verify_ui`` gate computes the WCAG 2.1 contrast ratio of
+   * each pair from these values and fails if any of them drops below
+   * 4.5:1 (text) or 3:1 (a graphical object such as a map marker). That
+   * is why --accent and --text-faint are darker than a first pass would
+   * pick: on white, a soft orange is invisible as text.
+   *
+   *   --text        #1c1917 on #ffffff            17.0:1
+   *   --text-dim    #57534e on #ffffff             7.6:1
+   *   --text-faint  #6f665f on #ffffff             5.6:1
+   *   --accent-dim  #c2410c on #ffffff             5.2:1  (accent AS TEXT)
+   *   --accent      #ea580c on #ffffff             3.6:1  (accent AS FILL)
+   *   --ok          #146c43 on --ok-soft           5.7:1
+   *   --warn        #b45309 on #ffffff             5.0:1
+   *   --bad         #b91c1c on #ffffff             6.5:1
+   *   --hold        #7e22ce on #ffffff             6.1:1
+   *
+   * --accent (#ea580c) is the brand orange and is used for FILLS,
+   * borders and large text, where 3:1 is the right threshold. Wherever
+   * the orange has to be READ as small text, --accent-dim is used
+   * instead, and it passes AA.
+   */
+  --bg: #ffffff;
+  --bg-raised: #fffaf6;
+  --bg-sunken: #f7f3ee;
+  --line: #e8ded3;
+  --line-soft: #f2ebe3;
 
-  --text: #e6edf5;
-  --text-dim: #9aa9ba;
-  --text-faint: #64748b;
+  --text: #1c1917;
+  --text-dim: #57534e;
+  --text-faint: #6f665f;
 
-  --accent: #38bdf8;
-  --accent-dim: #0e7490;
+  --accent: #ea580c;
+  --accent-dim: #c2410c;
+  --accent-soft: #fff1e7;
+  --accent-ring: #fdba74;
 
-  --ok: #34d399;
-  --warn: #fbbf24;
-  --bad: #f87171;
-  --hold: #c084fc;
+  --ok: #146c43;
+  --ok-soft: #e8f5ec;
+  --warn: #b45309;
+  --warn-soft: #fdf2e3;
+  --bad: #b91c1c;
+  --bad-soft: #fdecec;
+  --hold: #7e22ce;
+  --hold-soft: #f4ecfd;
+
+  /* -- the priority ramp ------------------------------------------------
+   *
+   * The ramp lives HERE, not in JavaScript, so the legend on the map and
+   * the colour of a queue row cannot drift apart. app.js reads these
+   * with getComputedStyle at runtime.
+   *
+   * The SEVERITY AXIS IS CONTRAST AGAINST THE WHITE SURFACE, and that
+   * is a deliberate, measured choice rather than a taste one. A ramp
+   * ordered by raw luminance is NOT ordered by severity on a light
+   * ground: a bright saturated orange has a HIGHER luminance than a
+   * dark teal, so a luminance-ordered ramp would make the brand orange
+   * read as MORE urgent than the calmest teal. Ordering by contrast
+   * fixes that -- darker means more urgent, exactly like a heatmap.
+   *
+   * The measured contrast ratios against #ffffff are:
+   *   --pri-0  #0d9488    3.74:1   quiet
+   *   --pri-1  #c2410c    5.18:1   worth a look  (the deep brand orange)
+   *   --pri-2  #b91c1c    6.47:1   urgent
+   *   --pri-3  #7f1d1d   10.02:1   critical
+   *
+   * They are strictly increasing, and the gate checks that they are.
+   * Note the ramp uses --accent-dim rather than --accent for the same
+   * reason: #ea580c only reaches 3.56:1 on white, which is enough for a
+   * FILL but not for a marker an operator has to pick out from the
+   * others.
+   */
+  --pri-0: #0d9488;
+  --pri-1: #c2410c;
+  --pri-2: #b91c1c;
+  --pri-3: #7f1d1d;
 
   --radius: 8px;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  /* A soft shadow for the raised surfaces on a light ground. */
+  --shadow: 0 1px 2px rgba(28, 25, 23, 0.06), 0 4px 12px rgba(28, 25, 23, 0.05);
 }
 
 * { box-sizing: border-box; }
@@ -69,8 +137,8 @@ html, body {
   place-items: center;
   width: 38px; height: 38px;
   border-radius: var(--radius);
-  background: var(--accent-dim);
-  color: #e0f2fe;
+  background: var(--accent);
+  color: #ffffff;
   font-weight: 700;
   font-size: 12px;
   letter-spacing: 0.5px;
@@ -105,14 +173,14 @@ html, body {
   background: var(--text-faint);
 }
 
-.mode-badge.mode-full .mode-dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
-.mode-badge.mode-degraded .mode-dot { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
-.mode-badge.mode-fallback .mode-dot { background: var(--hold); box-shadow: 0 0 8px var(--hold); }
-.mode-badge.mode-cached .mode-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
-.mode-badge.mode-full { border-color: #14532d; }
-.mode-badge.mode-degraded { border-color: #78350f; }
-.mode-badge.mode-fallback { border-color: #581c87; }
-.mode-badge.mode-cached { border-color: #0c4a6e; }
+.mode-badge.mode-full .mode-dot { background: var(--ok); box-shadow: 0 0 6px rgba(21, 128, 61, 0.35); }
+.mode-badge.mode-degraded .mode-dot { background: var(--warn); box-shadow: 0 0 6px rgba(180, 83, 9, 0.35); }
+.mode-badge.mode-fallback .mode-dot { background: var(--hold); box-shadow: 0 0 6px rgba(126, 34, 206, 0.35); }
+.mode-badge.mode-cached .mode-dot { background: var(--accent); box-shadow: 0 0 6px rgba(234, 88, 12, 0.35); }
+.mode-badge.mode-full { border-color: #bcd9c6; }
+.mode-badge.mode-degraded { border-color: #f0d3ad; }
+.mode-badge.mode-fallback { border-color: #ddc9f2; }
+.mode-badge.mode-cached { border-color: var(--accent-ring); }
 
 .btn {
   padding: 6px 14px;
@@ -125,16 +193,16 @@ html, body {
   cursor: pointer;
   transition: background 0.12s, border-color 0.12s;
 }
-.btn:hover { background: #1e2836; border-color: #33415a; }
+.btn:hover { background: var(--accent-soft); border-color: var(--accent-ring); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .btn-primary {
-  background: var(--accent-dim);
-  border-color: #0891b2;
-  color: #ecfeff;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
   font-weight: 500;
 }
-.btn-primary:hover { background: #0891b2; }
+.btn-primary:hover { background: var(--accent-dim); border-color: var(--accent-dim); }
 
 .btn-ghost { background: transparent; }
 
@@ -147,9 +215,9 @@ html, body {
   font-size: 13px;
   border-bottom: 1px solid var(--line);
 }
-.banner.mode-degraded { background: #422006; color: #fde68a; }
-.banner.mode-fallback { background: #3b0764; color: #e9d5ff; }
-.banner.mode-cached { background: #0c4a6e; color: #bae6fd; }
+.banner.mode-degraded { background: var(--warn-soft); color: #7c3f06; border-bottom-color: #f0d3ad; }
+.banner.mode-fallback { background: var(--hold-soft); color: #5b21b6; border-bottom-color: #ddc9f2; }
+.banner.mode-cached { background: var(--accent-soft); color: #9a3412; border-bottom-color: var(--accent-ring); }
 
 /* ------------------------------------------------------------------ tabs */
 
@@ -219,8 +287,8 @@ main { padding: 20px; }
   cursor: pointer;
   transition: border-color 0.12s, background 0.12s;
 }
-.q-item:hover { background: #1b2430; }
-.q-item.is-selected { border-color: var(--accent); background: #16232e; }
+.q-item:hover { background: var(--accent-soft); }
+.q-item.is-selected { border-color: var(--accent); background: var(--accent-soft); box-shadow: var(--shadow); }
 
 .q-rank {
   font-family: var(--mono);
@@ -274,11 +342,11 @@ main { padding: 20px; }
   color: var(--text-dim);
   white-space: nowrap;
 }
-.chip-next { border-color: var(--accent-dim); color: #7dd3fc; }
-.chip-hold { border-color: #6b21a8; color: #d8b4fe; background: #2e1065; }
-.chip-degraded { border-color: #78350f; color: #fcd34d; background: #451a03; }
-.chip-conflict { border-color: #7f1d1d; color: #fca5a5; background: #450a0a; }
-.chip-ok { border-color: #14532d; color: #6ee7b7; }
+.chip-next { border-color: var(--accent-ring); color: #9a3412; background: var(--accent-soft); }
+.chip-hold { border-color: #ddc9f2; color: #5b21b6; background: var(--hold-soft); }
+.chip-degraded { border-color: #f0d3ad; color: #7c3f06; background: var(--warn-soft); }
+.chip-conflict { border-color: #f0b8b8; color: #991b1b; background: var(--bad-soft); }
+.chip-ok { border-color: #bcd9c6; color: #14532d; background: var(--ok-soft); }
 
 /* Confidence bar: the width is the confidence, the colour is the band. */
 .conf-bar {
@@ -340,8 +408,8 @@ main { padding: 20px; }
   color: var(--text-dim);
   margin: 8px 0;
 }
-.reason-box.is-conflict { border-left-color: var(--bad); color: #fecaca; }
-.reason-box.is-degraded { border-left-color: var(--warn); color: #fde68a; }
+.reason-box.is-conflict { border-left-color: var(--bad); color: #991b1b; background: var(--bad-soft); }
+.reason-box.is-degraded { border-left-color: var(--warn); color: #7c3f06; background: var(--warn-soft); }
 
 /* The machine/human boundary, written on screen. */
 .human-decisions {
@@ -367,8 +435,8 @@ main { padding: 20px; }
 }
 
 .alert-bn {
-  background: #0b2a3d;
-  border: 1px solid #0e4a6b;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-ring);
   border-radius: var(--radius);
   padding: 10px 12px;
   font-size: 13.5px;
@@ -395,8 +463,8 @@ main { padding: 20px; }
   overflow: hidden;
   border: 1px solid var(--line-soft);
 }
-.factor-fill { height: 100%; background: var(--accent-dim); }
-.factor-fill.is-degraded { background: #78350f; }
+.factor-fill { height: 100%; background: var(--accent); }
+.factor-fill.is-degraded { background: var(--warn); }
 .factor-note { font-size: 11px; color: var(--text-faint); margin-top: 2px; }
 
 /* -------------------------------------------------------------- evidence */
@@ -435,25 +503,198 @@ main { padding: 20px; }
 
 #map-svg { width: 100%; height: auto; display: block; }
 
+/* The map is an operator view. Every element below is drawn so it stays
+ * readable on the white background: hairlines, low-opacity fills, and a
+ * white halo behind every text label. */
+
+.map-frame {
+  fill: var(--bg-sunken);
+  stroke: var(--line-soft);
+  stroke-width: 1;
+}
+
+/* The graticule is the only context layer the map draws. It comes from
+ * the data's own extent, so it states coordinates without inventing a
+ * single feature that is not in the Data_Pack. */
+.map-grid-line {
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+  opacity: 0.55;
+}
+
 .dma-shape {
-  stroke: #0b0f13;
-  stroke-width: 1.2;
   cursor: pointer;
   transition: opacity 0.12s;
 }
-.dma-shape:hover { opacity: 0.78; }
-.dma-shape.is-selected { stroke: var(--accent); stroke-width: 2.4; }
+.dma-shape:hover { opacity: 0.85; }
+.dma-shape.is-selected { stroke: var(--accent); stroke-width: 2.8; }
 
+/* The DMA id label. NOTE: text-anchor is deliberately NOT set here.
+ * The map's label placement picks an anchor per label (left / centre /
+ * right) to avoid collisions, and a CSS declaration would override the
+ * inline attribute the placement sets -- which is exactly the bug this
+ * comment is here to prevent. */
 .dma-centre {
   cursor: pointer;
   fill: var(--text);
   font-family: var(--mono);
   font-size: 11px;
-  text-anchor: middle;
+  font-weight: 600;
+  pointer-events: none;
+  /* A white halo so the label survives on top of a polygon fill. */
+  paint-order: stroke fill;
+  stroke: var(--bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+/* The confidence channel, written under the marker. Smaller and dimmer
+ * than the DMA id so the two channels never read as one number.
+ * Same rule: no text-anchor here, for the same reason. */
+.map-conf {
+  fill: var(--text-faint);
+  font-family: var(--mono);
+  font-size: 9px;
+  pointer-events: none;
+  paint-order: stroke fill;
+  stroke: var(--bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.dma-centre-dot { pointer-events: auto; }
+
+.dma-status {
+  fill: none;
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+.dma-status.is-review { stroke: var(--hold); }
+.dma-status.is-degraded { stroke: var(--warn); }
+
+.map-landmark {
+  fill: #ffffff;
+  stroke: var(--text-dim);
+  stroke-width: 1.3;
   pointer-events: none;
 }
 
-.site-dot { fill: #fbbf24; stroke: #0b0f13; stroke-width: 1; pointer-events: none; }
+/* The legend's own swatch. It is deliberately a different class from
+ * .map-landmark so that counting the landmark markers counts the
+ * DATA, not the legend key. */
+.map-key-swatch {
+  fill: #ffffff;
+  stroke: var(--text-dim);
+  stroke-width: 1.3;
+  pointer-events: none;
+}
+.map-landmark-label {
+  fill: var(--text-dim);
+  font-size: 9.5px;
+  pointer-events: none;
+  paint-order: stroke fill;
+  stroke: var(--bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.site-dot { fill: var(--warn); stroke: #ffffff; stroke-width: 1; pointer-events: none; }
+
+.map-north-arrow { fill: var(--text-dim); }
+.map-north-label {
+  fill: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.map-scale-line { stroke: var(--text-dim); stroke-width: 1.4; }
+.map-scale-label {
+  fill: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 10px;
+  text-anchor: middle;
+}
+
+.map-legend-title {
+  fill: var(--text-dim);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* The index column has its own title class so the label-overlap gate
+ * can measure the index as its own block, apart from the legend panel
+ * on the right. */
+.map-index-title {
+  fill: var(--text-dim);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.map-legend-tick { stroke: var(--text-faint); stroke-width: 1; }
+.map-legend-tick-label {
+  fill: var(--text-faint);
+  font-family: var(--mono);
+  font-size: 9px;
+}
+.map-key-label { fill: var(--text-dim); font-size: 10px; }
+.map-panel-note { fill: var(--text-faint); font-size: 10px; }
+
+/* The ranked index in the left column. The plot is a tall strip
+ * because the DATA is one, and the width it does not use carries the
+ * same eight DMAs the queue lists -- so the map doubles as a keyed
+ * list rather than leaving the space blank. */
+.map-index-head {
+  fill: var(--text-faint);
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.02em;
+}
+.map-index-hit {
+  fill: transparent;
+  stroke: transparent;
+  cursor: pointer;
+}
+.map-index-hit:hover { fill: var(--accent-soft); }
+.map-index-row.is-selected .map-index-hit {
+  fill: var(--accent-soft);
+  stroke: var(--accent-ring);
+  stroke-width: 1;
+}
+.map-index-rank {
+  fill: var(--text-faint);
+  font-family: var(--mono);
+  font-size: 10px;
+  text-anchor: middle;
+}
+.map-index-id {
+  fill: var(--text);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+.map-index-nums {
+  fill: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 9.5px;
+}
+.map-index-flag {
+  fill: var(--hold);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.map-note {
+  fill: var(--text-faint);
+  font-size: 10px;
+  font-style: italic;
+}
 
 .map-legend {
   display: flex;
@@ -465,7 +706,7 @@ main { padding: 20px; }
 }
 .legend-bar {
   width: 130px; height: 8px; border-radius: 4px;
-  background: linear-gradient(90deg, #1e3a5f, #38bdf8, #f87171);
+  background: linear-gradient(90deg, var(--pri-0), var(--pri-1), var(--pri-2), var(--pri-3));
 }
 .legend-note { margin-left: auto; font-style: italic; }
 
@@ -488,7 +729,7 @@ main { padding: 20px; }
   border-radius: var(--radius);
   cursor: pointer;
 }
-.case-item:hover { background: #1b2430; }
+.case-item:hover { background: var(--accent-soft); }
 .case-item.is-selected { border-color: var(--accent); }
 
 .case-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -496,12 +737,12 @@ main { padding: 20px; }
 .case-id { font-family: var(--mono); font-size: 11px; color: var(--text-faint); }
 .case-meta { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
 
-.status-open { border-color: #334155; color: #cbd5e1; }
-.status-assigned { border-color: #075985; color: #7dd3fc; }
-.status-in_progress { border-color: #92400e; color: #fcd34d; }
-.status-escalated { border-color: #6b21a8; color: #d8b4fe; }
-.status-resolved { border-color: #14532d; color: #6ee7b7; }
-.status-closed { border-color: #27272a; color: #a1a1aa; }
+.status-open { border-color: var(--line); color: var(--text-dim); }
+.status-assigned { border-color: var(--accent-ring); color: #9a3412; background: var(--accent-soft); }
+.status-in_progress { border-color: #f0d3ad; color: #7c3f06; background: var(--warn-soft); }
+.status-escalated { border-color: #ddc9f2; color: #5b21b6; background: var(--hold-soft); }
+.status-resolved { border-color: #bcd9c6; color: #14532d; background: var(--ok-soft); }
+.status-closed { border-color: var(--line); color: var(--text-faint); }
 
 /* ---------------------------------------------------------------- audit */
 
@@ -546,9 +787,9 @@ main { padding: 20px; }
 .form-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 
 .case-alert {
-  border: 1px solid #7f1d1d;
-  background: #450a0a;
-  color: #fecaca;
+  border: 1px solid #f0b8b8;
+  background: var(--bad-soft);
+  color: #991b1b;
   border-radius: var(--radius);
   padding: 9px 11px;
   font-size: 12.5px;
@@ -626,8 +867,8 @@ main { padding: 20px; }
   padding: 1px 6px;
   color: var(--text-dim);
 }
-.finding-facts .yes { color: var(--ok); border-color: #14532d; }
-.finding-facts .no { color: var(--bad); border-color: #7f1d1d; }
+.finding-facts .yes { color: var(--ok); border-color: #bcd9c6; }
+.finding-facts .no { color: var(--bad); border-color: #f0b8b8; }
 
 /* ---------------------------------------------------------- observability */
 
@@ -671,10 +912,10 @@ main { padding: 20px; }
   font-size: 13px;
   z-index: 100;
   max-width: 80vw;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow);
 }
-.toast.is-error { border-color: var(--bad); color: #fecaca; }
-.toast.is-ok { border-color: var(--ok); color: #a7f3d0; }
+.toast.is-error { border-color: #f0b8b8; color: #991b1b; background: var(--bad-soft); }
+.toast.is-ok { border-color: #bcd9c6; color: #14532d; background: var(--ok-soft); }
 
 /* --------------------------------------------------------------- helpers */
 

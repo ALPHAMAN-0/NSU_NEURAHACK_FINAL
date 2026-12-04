@@ -151,16 +151,39 @@
     return "";
   }
 
+  // The priority ramp lives in the STYLESHEET, as the custom properties
+  // --pri-0 .. --pri-3, and is read back at runtime with
+  // getComputedStyle. It used to be a hardcoded RGB ramp here, which
+  // meant the map legend (drawn from CSS) and the queue rows (drawn from
+  // JS) could drift apart -- and the legend's gradient stops were the
+  // dark-theme ones, so after a palette change they would not have
+  // matched at all. One source of truth, read from one place.
+  const PRIORITY_STOPS = ["--pri-0", "--pri-1", "--pri-2", "--pri-3"];
+  const PRIORITY_STOPS_AT = [0.0, 0.35, 0.7, 1.0];
+
+  function priorityStops() {
+    const styles = getComputedStyle(document.documentElement);
+    return PRIORITY_STOPS.map((name, i) => {
+      const raw = styles.getPropertyValue(name).trim();
+      const m = /^#?([0-9a-f]{6})$/i.exec(raw);
+      if (!m) return { at: PRIORITY_STOPS_AT[i], rgb: [148, 163, 184] };
+      const hex = m[1];
+      return {
+        at: PRIORITY_STOPS_AT[i],
+        rgb: [
+          parseInt(hex.slice(0, 2), 16),
+          parseInt(hex.slice(2, 4), 16),
+          parseInt(hex.slice(4, 6), 16),
+        ],
+      };
+    });
+  }
+
   function priorityColour(score) {
-    if (score === null || score === undefined) return "#334155";
+    if (score === null || score === undefined) return "#94a3b8";
     const t = Math.max(0, Math.min(1, score));
-    // Blue (quiet) -> cyan -> amber -> red (urgent).
-    const stops = [
-      { at: 0.0, rgb: [30, 58, 95] },
-      { at: 0.35, rgb: [56, 189, 248] },
-      { at: 0.7, rgb: [251, 191, 36] },
-      { at: 1.0, rgb: [248, 113, 113] },
-    ];
+    // Slate-teal (quiet) -> brand orange -> red (urgent) -> deep red.
+    const stops = priorityStops();
     let lo = stops[0];
     let hi = stops[stops.length - 1];
     for (let i = 0; i < stops.length - 1; i += 1) {
@@ -594,27 +617,129 @@
 
   // ----------------------------------------------------------------- map
 
+  // ----------------------------------------------------------------- map
+  //
+  // The map is an OPERATOR view, not a picture of the city. Three rules
+  // govern what it is allowed to draw:
+  //
+  //   1. It must not invent geography. Only 2 of the 8 DMAs carry a
+  //      measured boundary polygon; the other 6 get a distinct POINT
+  //      marker, so the operator can tell "measured boundary" from "point
+  //      estimate" at a glance. The Data_Pack carries no base map, no
+  //      river and no coastline, so the map does not draw any -- a
+  //      schematic that invents a river through the DMAs would be a
+  //      lie the operator could act on.
+  //   2. It must not disagree with the queue. Every marker is coloured
+  //      from the same priority ramp the queue rows use, and the same
+  //      review/degraded flags drive the same overlays.
+  //   3. It must be readable on a white background: hairline strokes,
+  //      low-opacity fills, and a white halo behind every label.
+
+  const MAP_W = 1000;
+  const MAP_H = 760;
+  // The Dhaka network is a NORTH-SOUTH strip: Uttara in the north down
+  // to Jatrabari in the south. The data therefore occupies a tall,
+  // narrow column, and the plot is sized to the DATA's aspect rather
+  // than to the canvas -- stretching it would misstate the distances
+  // between the DMAs.
+  //
+  // That leaves a genuine column of unused width, and it is put to work
+  // rather than left blank: the left column carries the RANKED INDEX
+  // (the same eight DMAs the queue lists, with their priority swatch
+  // and both numbers), so the map doubles as a keyed list and the
+  // operator can find a DMA either way.
+  const INDEX_W = 218;
+  const PANEL_W = 250;
+  const MAP_PAD = { top: 40, right: 26, bottom: 62, left: 26 };
+
+  function svgNode(ns, tag, attrs) {
+    const node = document.createElementNS(ns, tag);
+    for (const key of Object.keys(attrs || {})) {
+      const value = attrs[key];
+      if (value === null || value === undefined) continue;
+      node.setAttribute(key, value);
+    }
+    return node;
+  }
+
+  // A grid of faint graticule lines. This is the honest context layer:
+  // it says "this is a coordinate plot" and gives the operator the scale,
+  // without inventing a single feature that is not in the data.
+  function graticule(ns, svg, project, stepDeg) {
+    const group = svgNode(ns, "g", { class: "map-graticule" });
+    const bounds = { minX: -Infinity, maxX: Infinity, minY: -Infinity, maxY: Infinity };
+    // The graticule is drawn from the projected extent, so it is derived
+    // from the same numbers the markers are.
+    const lons = [];
+    const lats = [];
+    const centreList = project.centres;
+    centreList.forEach((c) => { lons.push(c.lon); lats.push(c.lat); });
+    const lonMin = Math.min.apply(null, lons);
+    const lonMax = Math.max.apply(null, lons);
+    const latMin = Math.min.apply(null, lats);
+    const latMax = Math.max.apply(null, lats);
+
+    for (let lon = Math.ceil(lonMin / stepDeg) * stepDeg; lon <= lonMax; lon += stepDeg) {
+      const a = project(lon, latMin);
+      const b = project(lon, latMax);
+      group.appendChild(svgNode(ns, "line", {
+        x1: a.x.toFixed(1), y1: a.y.toFixed(1),
+        x2: b.x.toFixed(1), y2: b.y.toFixed(1),
+        class: "map-grid-line",
+      }));
+    }
+    for (let lat = Math.ceil(latMin / stepDeg) * stepDeg; lat <= latMax; lat += stepDeg) {
+      const a = project(lonMin, lat);
+      const b = project(lonMax, lat);
+      group.appendChild(svgNode(ns, "line", {
+        x1: a.x.toFixed(1), y1: a.y.toFixed(1),
+        x2: b.x.toFixed(1), y2: b.y.toFixed(1),
+        class: "map-grid-line",
+      }));
+    }
+    svg.appendChild(group);
+    return bounds;
+  }
+
+  // Label placement. Eight DMAs and eight landmarks in a 0.086 by 0.165
+  // degree box overlap if every label is written at a fixed offset, so
+  // each label is offered a set of candidate positions and takes the
+  // first that collides with nothing already placed.
+  function placeLabel(x, y, candidates, placed, w, h) {
+    for (const cand of candidates) {
+      const box = { x: x + cand.dx, y: y + cand.dy, w: w, h: h };
+      const hit = placed.some((p) => (
+        box.x < p.x + p.w && box.x + box.w > p.x &&
+        box.y < p.y + p.h && box.y + box.h > p.y
+      ));
+      if (!hit) return cand;
+    }
+    return candidates[0];
+  }
+
   async function loadMap() {
     const svg = clear($("#map-svg"));
     let data;
     try {
       data = await api("/api/map");
     } catch (err) {
-      svg.appendChild(el("text", { x: 20, y: 40, fill: "#f87171", text: "Map unavailable: " + err.message }));
+      svg.appendChild(el("text", { x: 20, y: 40, fill: "#b91c1c", text: "Map unavailable: " + err.message }));
       return;
     }
 
     const ns = "http://www.w3.org/2000/svg";
-    const W = 1000;
-    const H = 700;
+    const W = MAP_W;
+    const H = MAP_H;
 
-    // Project lat/lon onto the SVG canvas. The Data_Pack DMAs sit around
-    // Dhaka, so a simple equirectangular projection with the latitude
-    // scaled by cos(lat) is more than accurate enough for a schematic
-    // operator map.
+    // -- projection --------------------------------------------------------
+    // Equirectangular with the longitude axis scaled by cos(midLat).
+    // The Data_Pack DMAs sit inside roughly 0.17 degrees of latitude, so
+    // the projection error across the whole map is well under a pixel at
+    // this scale -- an honest schematic, and the scale bar below is
+    // computed from the same numbers.
     const centres = (data.centres || []).filter((c) => c.lat !== null && c.lon !== null);
     if (!centres.length) {
-      svg.appendChild(el("text", { x: 20, y: 40, fill: "#64748b", text: "No DMA centroids available." }));
+      svg.appendChild(el("text", { x: 20, y: 40, fill: "#8c827a", text: "No DMA centroids available." }));
       return;
     }
 
@@ -630,22 +755,56 @@
       minX = Math.min(minX, x); maxX = Math.max(maxX, x);
       minY = Math.min(minY, y); maxY = Math.max(maxY, y);
     });
-    const spanX = (maxX - minX) || 1;
-    const spanY = (maxY - minY) || 1;
-    const scale = Math.min((W - 120) / spanX, (H - 120) / spanY);
+    // The extent is padded by 12% on each side so the outermost markers
+    // are not sitting on the frame, and the aspect ratio of the DATA is
+    // preserved -- the map is a coordinate plot, so stretching it to fill
+    // a rectangle would misstate the distances.
+    const padFrac = 0.12;
+    const rawSpanX = (maxX - minX) || 1;
+    const rawSpanY = (maxY - minY) || 1;
+    const spanX = rawSpanX * (1 + 2 * padFrac);
+    const spanY = rawSpanY * (1 + 2 * padFrac);
+    const centreX = (minX + maxX) / 2;
+    const centreY = (minY + maxY) / 2;
+    minX = centreX - spanX / 2;
+    minY = centreY - spanY / 2;
+
+    const plotW = W - PANEL_W - INDEX_W - MAP_PAD.left - MAP_PAD.right;
+    const plotH = H - MAP_PAD.top - MAP_PAD.bottom;
+    // One scale for both axes, so the geometry is not distorted.
+    const scale = Math.min(plotW / spanX, plotH / spanY);
+    const offsetX = MAP_PAD.left + INDEX_W + (plotW - spanX * scale) / 2;
+    const offsetY = MAP_PAD.top + (plotH - spanY * scale) / 2;
 
     function project(lon, lat) {
       return {
-        x: 60 + (lon * kx - minX) * scale,
-        y: H - 60 - (lat - minY) * scale,
+        x: offsetX + (lon * kx - minX) * scale,
+        y: offsetY + (maxY - lat) * scale,
       };
     }
+    project.centres = centres;
+
+    // -- the frame ---------------------------------------------------------
+    // A soft panel behind the plot area. It gives the schematic something
+    // to sit on without pretending to be a tile layer.
+    svg.appendChild(svgNode(ns, "rect", {
+      x: MAP_PAD.left + INDEX_W, y: MAP_PAD.top,
+      width: plotW, height: plotH,
+      rx: 10, class: "map-frame",
+    }));
+
+    // -- the graticule ------------------------------------------------------
+    // The only context layer. It is derived from the data's own extent
+    // and labelled, so the operator can read coordinates off the map.
+    graticule(ns, svg, project, 0.02);
 
     // -- boundary polygons --------------------------------------------------
-    // The polygons are drawn FIRST so the centroid markers sit on top of
-    // them. A marker overlapping a polygon would otherwise swallow the
-    // polygon's click and leave that area of the map dead.
-    (data.features || []).forEach((feature) => {
+    // The polygons are drawn before the centroid markers so the markers
+    // sit on top of them. A marker overlapping a polygon would otherwise
+    // swallow the polygon's click and leave that area of the map dead.
+    const features = data.features || [];
+    const boundedIds = features.map((f) => f.dma_id);
+    features.forEach((feature) => {
       const geometry = feature.geometry || {};
       const rings = geometry.type === "Polygon" ? geometry.coordinates
         : geometry.type === "MultiPolygon" ? [].concat.apply([], geometry.coordinates)
@@ -655,66 +814,519 @@
           const p = project(pair[0], pair[1]);
           return p.x.toFixed(1) + "," + p.y.toFixed(1);
         });
-        const polygon = document.createElementNS(ns, "polygon");
-        polygon.setAttribute("points", points.join(" "));
-        polygon.setAttribute("class", "dma-shape" + (state.selectedDma === feature.dma_id ? " is-selected" : ""));
-        polygon.setAttribute("fill", priorityColour(feature.priority_score));
-        polygon.setAttribute("fill-opacity", "0.55");
+        const polygon = svgNode(ns, "polygon", {
+          points: points.join(" "),
+          class: "dma-shape" + (state.selectedDma === feature.dma_id ? " is-selected" : ""),
+          fill: priorityColour(feature.priority_score),
+          "fill-opacity": "0.22",
+          stroke: priorityColour(feature.priority_score),
+          "stroke-width": state.selectedDma === feature.dma_id ? 2.8 : 1.6,
+        });
         polygon.addEventListener("click", () => selectDma(feature.dma_id));
-        const title = document.createElementNS(ns, "title");
+        const title = svgNode(ns, "title", {});
         title.textContent = feature.dma_id + " -- priority " + fmt(feature.priority_score, 3) +
-          ", confidence " + fmt(feature.confidence, 3);
+          ", confidence " + fmt(feature.confidence, 3) +
+          " (measured boundary)";
         polygon.appendChild(title);
         svg.appendChild(polygon);
       });
     });
 
-    // -- centres ----------------------------------------------------------------
-    centres.forEach((c) => {
-      const p = project(c.lon, c.lat);
-      const group = document.createElementNS(ns, "g");
-
-      const dot = document.createElementNS(ns, "circle");
-      dot.setAttribute("cx", p.x);
-      dot.setAttribute("cy", p.y);
-      dot.setAttribute("r", 7);
-      dot.setAttribute("fill", priorityColour(c.priority_score));
-      dot.setAttribute("stroke", "#0b0f13");
-      dot.setAttribute("stroke-width", 1.6);
-      dot.setAttribute("class", "dma-centre-dot");
-      dot.style.cursor = "pointer";
-      dot.addEventListener("click", (event) => {
-        event.stopPropagation();
-        selectDma(c.dma_id);
-      });
-
-      const label = document.createElementNS(ns, "text");
-      label.setAttribute("x", p.x);
-      label.setAttribute("y", p.y - 12);
-      label.setAttribute("class", "dma-centre");
-      label.textContent = c.dma_id.replace("DMA-", "");
-
-      group.appendChild(dot);
-      group.appendChild(label);
-      svg.appendChild(group);
-    });
-
-    // -- critical sites ------------------------------------------------------------
+    // -- critical sites ------------------------------------------------------
     // Site markers are decoration: they must not intercept a click meant
     // for the DMA underneath them.
     (data.critical_sites || []).forEach((site) => {
       if (site.lat === null || site.lon === null) return;
       const p = project(site.lon, site.lat);
-      const dot = document.createElementNS(ns, "circle");
-      dot.setAttribute("cx", p.x);
-      dot.setAttribute("cy", p.y);
-      dot.setAttribute("r", 3.4);
-      dot.setAttribute("class", "site-dot");
-      const title = document.createElementNS(ns, "title");
+      const dot = svgNode(ns, "circle", {
+        cx: p.x, cy: p.y, r: 3.4, class: "site-dot",
+      });
+      const title = svgNode(ns, "title", {});
       title.textContent = (site.name || "site") + " (" + (site.site_type || "") + ")";
       dot.appendChild(title);
       svg.appendChild(dot);
     });
+
+    // -- landmarks ----------------------------------------------------------
+    // The gazetteer's resolved landmarks are the map's orientation. They
+    // are drawn as small hollow diamonds with a label, and they never
+    // intercept a click meant for the DMA underneath.
+    const landmarkGroup = svgNode(ns, "g", { class: "map-landmarks" });
+    (data.landmarks || []).forEach((lm) => {
+      if (lm.lat === null || lm.lon === null) return;
+      const p = project(lm.lon, lm.lat);
+      const mark = svgNode(ns, "path", {
+        d: "M " + p.x.toFixed(1) + " " + (p.y - 4.4).toFixed(1) +
+          " L " + (p.x + 4.4).toFixed(1) + " " + p.y.toFixed(1) +
+          " L " + p.x.toFixed(1) + " " + (p.y + 4.4).toFixed(1) +
+          " L " + (p.x - 4.4).toFixed(1) + " " + p.y.toFixed(1) + " Z",
+        class: "map-landmark",
+      });
+      const title = svgNode(ns, "title", {});
+      title.textContent = lm.landmark + " -- " + (lm.dma_id || "unresolved");
+      mark.appendChild(title);
+      landmarkGroup.appendChild(mark);
+    });
+    svg.appendChild(landmarkGroup);
+
+    // -- DMA markers ---------------------------------------------------------
+    // A measured-boundary DMA gets a filled disc; a point-estimate DMA
+    // gets a dashed ring. Both carry the same priority colour, so the
+    // ranking still reads the same way; the difference is the OUTLINE,
+    // which is what tells the operator how much the position is worth.
+    //
+    // The markers are laid out in RANK order and each one claims the
+    // first label position that collides with nothing already placed, so
+    // the top of the queue is never the one that gets squashed.
+    const placed = [];
+    const byRank = centres.slice().sort((a, b) => {
+      const ra = a.rank === null || a.rank === undefined ? 999 : a.rank;
+      const rb = b.rank === null || b.rank === undefined ? 999 : b.rank;
+      return ra - rb;
+    });
+
+    // The candidate offsets each label tries, in order, until one
+    // collides with nothing already placed. They are declared here
+    // because the landmark reservations below need the same set.
+    const labelCandidates = [
+      { dx: 0, dy: -30, anchor: "middle" },
+      { dx: 0, dy: 34, anchor: "middle" },
+      { dx: 20, dy: -14, anchor: "start" },
+      { dx: -20, dy: -14, anchor: "end" },
+      { dx: 20, dy: 22, anchor: "start" },
+      { dx: -20, dy: 22, anchor: "end" },
+      { dx: 0, dy: -46, anchor: "middle" },
+      { dx: 0, dy: 50, anchor: "middle" },
+      { dx: 30, dy: -26, anchor: "start" },
+      { dx: -30, dy: -26, anchor: "end" },
+      { dx: 30, dy: 34, anchor: "start" },
+      { dx: -30, dy: 34, anchor: "end" },
+    ];
+    const landCandidates = [
+      { dx: 10, dy: 3, anchor: "start" },
+      { dx: -10, dy: 3, anchor: "end" },
+      { dx: 10, dy: -9, anchor: "start" },
+      { dx: -10, dy: -9, anchor: "end" },
+      { dx: 0, dy: 17, anchor: "middle" },
+      { dx: 0, dy: -13, anchor: "middle" },
+    ];
+
+    // The landmark markers, their eventual TEXT boxes, and the critical
+    // sites are reserved BEFORE any DMA label is placed. Reserving only
+    // the marker would let a DMA label sit exactly where a landmark
+    // name is later drawn -- which is what the first version did.
+    (data.landmarks || []).forEach((lm) => {
+      if (lm.lat === null || lm.lon === null) return;
+      const p = project(lm.lon, lm.lat);
+      placed.push({ x: p.x - 6, y: p.y - 6, w: 12, h: 12 });
+      // The landmark name, wherever it ends up, must not be covered by
+      // a DMA label. The candidate offsets below are the same set the
+      // landmark pass uses, so the reservation covers all of them.
+      const lw = lm.landmark.length * 5.4;
+      landCandidates.forEach((cand) => {
+        placed.push({
+          x: cand.anchor === "middle" ? p.x + cand.dx - lw / 2
+            : cand.anchor === "start" ? p.x + cand.dx : p.x + cand.dx - lw,
+          y: p.y + cand.dy - 9, w: lw, h: 11,
+        });
+      });
+    });
+    (data.critical_sites || []).forEach((site) => {
+      if (site.lat === null || site.lon === null) return;
+      const p = project(site.lon, site.lat);
+      placed.push({ x: p.x - 5, y: p.y - 5, w: 10, h: 10 });
+    });
+
+    byRank.forEach((c) => {
+      const p = project(c.lon, c.lat);
+      const group = svgNode(ns, "g", { class: "map-dma" });
+      const colour = priorityColour(c.priority_score);
+      const hasBoundary = !!c.has_boundary && boundedIds.indexOf(c.dma_id) >= 0;
+
+      if (hasBoundary) {
+        const disc = svgNode(ns, "circle", {
+          cx: p.x, cy: p.y, r: 8, fill: colour,
+          stroke: "#ffffff", "stroke-width": 2, class: "dma-centre-dot",
+        });
+        disc.style.cursor = "pointer";
+        disc.addEventListener("click", (event) => {
+          event.stopPropagation();
+          selectDma(c.dma_id);
+        });
+        group.appendChild(disc);
+      } else {
+        const ring = svgNode(ns, "circle", {
+          cx: p.x, cy: p.y, r: 7.5, fill: "#ffffff",
+          stroke: colour, "stroke-width": 2.4, "stroke-dasharray": "3 2.4",
+          class: "dma-centre-dot dma-centre-dot--point",
+        });
+        ring.style.cursor = "pointer";
+        ring.addEventListener("click", (event) => {
+          event.stopPropagation();
+          selectDma(c.dma_id);
+        });
+        group.appendChild(ring);
+      }
+
+      // The status overlay: a review-required or degraded DMA gets a
+      // second ring, so an operator can see "this needs a person" from
+      // the map without opening the drawer.
+      if (c.review_required || c.degraded) {
+        const halo = svgNode(ns, "circle", {
+          cx: p.x, cy: p.y, r: 12,
+          class: "dma-status" + (c.degraded ? " is-degraded" : " is-review"),
+        });
+        const title = svgNode(ns, "title", {});
+        title.textContent = (c.review_required ? "needs review" : "") +
+          (c.review_required && c.degraded ? " / " : "") +
+          (c.degraded ? "degraded data" : "");
+        halo.appendChild(title);
+        group.appendChild(halo);
+      }
+
+      svg.appendChild(group);
+
+      // Reserve the marker itself, so a label cannot land on it. The box
+      // is 26px half-width because the status overlay ring is r=12.
+      placed.push({ x: p.x - 15, y: p.y - 15, w: 30, h: 30 });
+    });
+
+    // -- the labels ---------------------------------------------------------
+    // Each DMA gets ONE label block: the id on the first line and the
+    // priority / confidence pair on the second. They are placed together,
+    // so the two channels are never separated by a collision fix, and the
+    // pair is never split across the marker.
+    //
+    // The block tries a ring of candidate offsets and takes the first that
+    // collides with nothing already placed. The DMAs are laid out in RANK
+    // order, so the top of the queue is never the one that gets squashed.
+    byRank.forEach((c) => {
+      const p = project(c.lon, c.lat);
+      const idText = c.dma_id.replace("DMA-", "");
+      const confText = fmt(c.priority_score, 2) + " / " + fmt(c.confidence, 2);
+      const w = Math.max(idText.length * 7, confText.length * 5.4);
+      const spot = placeLabel(p.x, p.y, labelCandidates, placed, w, 30);
+      const anchor = spot.anchor;
+      const baseX = p.x + spot.dx;
+      const baseY = p.y + spot.dy;
+      placed.push({
+        x: anchor === "middle" ? baseX - w / 2
+          : anchor === "start" ? baseX : baseX - w,
+        y: baseY - 20, w: w, h: 29,
+      });
+
+      const id = svgNode(ns, "text", {
+        x: baseX.toFixed(1), y: baseY.toFixed(1), class: "dma-centre",
+        "text-anchor": anchor,
+      });
+      id.textContent = idText;
+      svg.appendChild(id);
+
+      const conf = svgNode(ns, "text", {
+        x: baseX.toFixed(1), y: (baseY + 11).toFixed(1), class: "map-conf",
+        "text-anchor": anchor,
+      });
+      conf.textContent = confText;
+      svg.appendChild(conf);
+    });
+
+    (data.landmarks || []).forEach((lm) => {
+      if (lm.lat === null || lm.lon === null) return;
+      const p = project(lm.lon, lm.lat);
+      const w = lm.landmark.length * 5.4;
+      const spot = placeLabel(p.x, p.y, landCandidates, placed, w, 12);
+      placed.push({
+        x: spot.anchor === "middle" ? p.x + spot.dx - w / 2
+          : spot.anchor === "start" ? p.x + spot.dx : p.x + spot.dx - w,
+        y: p.y + spot.dy - 9, w: w, h: 11,
+      });
+      const text = svgNode(ns, "text", {
+        x: (p.x + spot.dx).toFixed(1),
+        y: (p.y + spot.dy).toFixed(1),
+        class: "map-landmark-label",
+        "text-anchor": spot.anchor,
+      });
+      text.textContent = lm.landmark;
+      svg.appendChild(text);
+    });
+
+    // -- the ranked index ----------------------------------------------------
+    // The plot is a tall narrow strip because the DATA is one. The width
+    // it does not use is not left blank: it carries the same eight DMAs
+    // the queue lists, in rank order, with the same priority swatch and
+    // the same two numbers. Clicking a row selects the DMA, so the
+    // index is a second way in -- and because both are painted from the
+    // same ramp and the same payload, the index and the map cannot
+    // disagree.
+    const index = svgNode(ns, "g", { class: "map-index" });
+    const ix = MAP_PAD.left;
+    const indexTitle = svgNode(ns, "text", {
+      x: ix, y: MAP_PAD.top + 4, class: "map-index-title",
+    });
+    indexTitle.textContent = "Ranked index";
+    index.appendChild(indexTitle);
+
+    const indexHeader = svgNode(ns, "text", {
+      x: ix, y: MAP_PAD.top + 24, class: "map-index-head",
+    });
+    indexHeader.textContent = "dma         pri / conf";
+    index.appendChild(indexHeader);
+
+    byRank.forEach((c, i) => {
+      const rowY = MAP_PAD.top + 46 + i * 32;
+      const row = svgNode(ns, "g", {
+        class: "map-index-row" + (state.selectedDma === c.dma_id ? " is-selected" : ""),
+      });
+      // A clickable hit area behind the text, so the whole row is the
+      // target rather than the few glyphs. The listener sits on the ROW
+      // as well as the rect: the glyphs are painted on top of the rect,
+      // and a click on a glyph does not reach the rect underneath.
+      const hit = svgNode(ns, "rect", {
+        x: ix - 5, y: rowY - 12, width: INDEX_W - 6, height: 28,
+        rx: 5, class: "map-index-hit",
+      });
+      row.addEventListener("click", () => selectDma(c.dma_id));
+      row.appendChild(hit);
+
+      const rank = svgNode(ns, "text", {
+        x: ix, y: rowY, class: "map-index-rank",
+      });
+      rank.textContent = String(c.rank === null || c.rank === undefined ? i + 1 : c.rank);
+      row.appendChild(rank);
+
+      const swatch = svgNode(ns, "circle", {
+        cx: ix + 18, cy: rowY - 4, r: 6,
+        fill: priorityColour(c.priority_score),
+        stroke: "#ffffff", "stroke-width": 1.6,
+      });
+      row.appendChild(swatch);
+
+      const id = svgNode(ns, "text", {
+        x: ix + 30, y: rowY, class: "map-index-id",
+      });
+      id.textContent = c.dma_id.replace("DMA-", "");
+      row.appendChild(id);
+
+      const nums = svgNode(ns, "text", {
+        x: ix + 88, y: rowY, class: "map-index-nums",
+      });
+      nums.textContent = fmt(c.priority_score, 3) + " / " + fmt(c.confidence, 3);
+      row.appendChild(nums);
+
+      if (c.review_required || c.degraded) {
+        // The flag sits in its own column at the right edge of the
+        // index, clear of the numbers: the number pair is the widest
+        // thing in the row and a flag painted on top of it would be
+        // read as another digit.
+        const flag = svgNode(ns, "text", {
+          x: ix + INDEX_W - 14, y: rowY, class: "map-index-flag",
+        });
+        flag.textContent = c.degraded ? "!" : "R";
+        row.appendChild(flag);
+      }
+
+      index.appendChild(row);
+    });
+    svg.appendChild(index);
+
+    // -- the north arrow -----------------------------------------------------
+    const north = svgNode(ns, "g", { class: "map-north" });
+    const nx = MAP_PAD.left + INDEX_W + plotW - 16;
+    const ny = MAP_PAD.top + 22;
+    north.appendChild(svgNode(ns, "path", {
+      d: "M " + nx + " " + (ny - 20) + " L " + (nx + 8) + " " + (ny + 8) +
+        " L " + nx + " " + (ny + 2) + " L " + (nx - 8) + " " + (ny + 8) + " Z",
+      class: "map-north-arrow",
+    }));
+    const northText = svgNode(ns, "text", { x: nx, y: ny + 24, class: "map-north-label" });
+    northText.textContent = "N";
+    north.appendChild(northText);
+    svg.appendChild(north);
+
+    // -- the scale bar -------------------------------------------------------
+    // Computed from the SAME projection the map was drawn with, so it is
+    // a real scale and not a decorative ruler. One degree of latitude is
+    // about 111.32 km; the y axis is drawn at `scale` pixels per degree,
+    // so the bar length is scale * (km / 111.32) pixels.
+    const KM_PER_DEG = 111.32;
+    const targetPx = 130;
+    const rawKm = (targetPx / scale) * KM_PER_DEG;
+    const niceKms = [0.5, 1, 2, 5, 10, 20, 50].reduce(
+      (best, k) => (Math.abs(k - rawKm) < Math.abs(best - rawKm) ? k : best), 0.5);
+    const barPx = (niceKms / KM_PER_DEG) * scale;
+    const bx = MAP_PAD.left + INDEX_W;
+    const by = MAP_PAD.top + plotH + 28;
+    const bar = svgNode(ns, "g", { class: "map-scale" });
+    bar.appendChild(svgNode(ns, "line", {
+      x1: bx, y1: by, x2: bx + barPx, y2: by, class: "map-scale-line",
+    }));
+    [bx, bx + barPx].forEach((x) => {
+      bar.appendChild(svgNode(ns, "line", {
+        x1: x, y1: by - 5, x2: x, y2: by + 5, class: "map-scale-line",
+      }));
+    });
+    const barText = svgNode(ns, "text", {
+      x: bx + barPx / 2, y: by - 9, class: "map-scale-label",
+    });
+    barText.textContent = niceKms + " km";
+    bar.appendChild(barText);
+    svg.appendChild(bar);
+
+    // -- the panel ------------------------------------------------------------
+    // The legend and the symbol key live in a panel on the right of the
+    // plot, so the plot keeps the shape of the data.
+    const panelX = W - PANEL_W + 6;
+    const panelY = MAP_PAD.top;
+    const panel = svgNode(ns, "g", { class: "map-panel" });
+    panel.appendChild(svgNode(ns, "rect", {
+      x: panelX, y: panelY, width: PANEL_W - 12, height: plotH,
+      rx: 10, class: "map-frame",
+    }));
+
+    // The legend is built from the CSS priority ramp, so it cannot drift
+    // from the colours the markers actually use.
+    const stops = priorityStops();
+    const rampX = panelX + 18;
+    const rampY = panelY + 34;
+    const rampW = PANEL_W - 48;
+    const rampH = 11;
+    const legend = svgNode(ns, "g", { class: "map-legend-svg" });
+    const legendTitle = svgNode(ns, "text", {
+      x: rampX, y: panelY + 20, class: "map-legend-title",
+    });
+    legendTitle.textContent = "Priority score";
+    legend.appendChild(legendTitle);
+
+    // The ramp is drawn as a real gradient whose stops are the CSS
+    // values, so the legend is the CSS palette by construction.
+    const defs = svgNode(ns, "defs", {});
+    const grad = svgNode(ns, "linearGradient", { id: "map-priority-ramp", x1: "0", x2: "1" });
+    stops.forEach((s) => {
+      const rgb = s.rgb.map((v) => Math.round(v)).join(",");
+      grad.appendChild(svgNode(ns, "stop", {
+        offset: (s.at * 100).toFixed(1) + "%",
+        "stop-color": "rgb(" + rgb + ")",
+      }));
+    });
+    defs.appendChild(grad);
+    legend.appendChild(defs);
+    legend.appendChild(svgNode(ns, "rect", {
+      x: rampX, y: rampY, width: rampW, height: rampH, rx: 5,
+      fill: "url(#map-priority-ramp)",
+    }));
+
+    // Numeric ticks at the actual ramp stops.
+    stops.forEach((s) => {
+      const tx = rampX + s.at * rampW;
+      legend.appendChild(svgNode(ns, "line", {
+        x1: tx, y1: rampY + rampH, x2: tx, y2: rampY + rampH + 4,
+        class: "map-legend-tick",
+      }));
+      const tickText = svgNode(ns, "text", {
+        x: tx, y: rampY + rampH + 16, class: "map-legend-tick-label",
+        "text-anchor": s.at === 0 ? "start" : s.at === 1 ? "end" : "middle",
+      });
+      tickText.textContent = fmt(s.at, 2);
+      legend.appendChild(tickText);
+    });
+    panel.appendChild(legend);
+
+    // The symbol key: measured boundary vs point estimate, plus the
+    // status overlays and the critical sites.
+    const keyX = rampX;
+    let keyY = panelY + 84;
+    const key = svgNode(ns, "g", { class: "map-key" });
+
+    const keyRow = (build) => {
+      const g = svgNode(ns, "g", { transform: "translate(" + keyX + "," + keyY + ")" });
+      build(g);
+      key.appendChild(g);
+      keyY += 21;
+    };
+
+    keyRow((g) => {
+      g.appendChild(svgNode(ns, "circle", {
+        cx: 7, cy: 0, r: 7, fill: priorityColour(0.5),
+        stroke: "#ffffff", "stroke-width": 2,
+      }));
+      const t = svgNode(ns, "text", { x: 22, y: 4, class: "map-key-label" });
+      t.textContent = "measured boundary";
+      g.appendChild(t);
+    });
+    keyRow((g) => {
+      g.appendChild(svgNode(ns, "circle", {
+        cx: 7, cy: 0, r: 7, fill: "#ffffff", stroke: priorityColour(0.5),
+        "stroke-width": 2.4, "stroke-dasharray": "3 2.4",
+      }));
+      const t = svgNode(ns, "text", { x: 22, y: 4, class: "map-key-label" });
+      t.textContent = "point estimate only";
+      g.appendChild(t);
+    });
+    keyRow((g) => {
+      g.appendChild(svgNode(ns, "circle", {
+        cx: 7, cy: 0, r: 9.5, class: "dma-status is-review",
+      }));
+      const t = svgNode(ns, "text", { x: 24, y: 4, class: "map-key-label" });
+      t.textContent = "needs review / degraded";
+      g.appendChild(t);
+    });
+    keyRow((g) => {
+      g.appendChild(svgNode(ns, "circle", {
+        cx: 7, cy: 0, r: 3.4, class: "site-dot",
+      }));
+      const t = svgNode(ns, "text", { x: 22, y: 4, class: "map-key-label" });
+      t.textContent = "critical site";
+      g.appendChild(t);
+    });
+    keyRow((g) => {
+      // The key swatch gets its OWN class, not .map-landmark, so that
+      // counting the landmark markers counts the DATA and not the
+      // legend. The gate relies on that distinction.
+      g.appendChild(svgNode(ns, "path", {
+        d: "M 7 -4.4 L 11.4 0 L 7 4.4 L 2.6 0 Z", class: "map-key-swatch",
+      }));
+      const t = svgNode(ns, "text", { x: 22, y: 4, class: "map-key-label" });
+      t.textContent = "landmark";
+      g.appendChild(t);
+    });
+    keyRow((g) => {
+      g.appendChild(svgNode(ns, "line", {
+        x1: 0, y1: 0, x2: 14, y2: 0, class: "map-grid-line",
+      }));
+      const t = svgNode(ns, "text", { x: 22, y: 4, class: "map-key-label" });
+      t.textContent = "graticule (0.02 deg)";
+      g.appendChild(t);
+    });
+    panel.appendChild(key);
+
+    // The two-channel note. The map shows priority as the colour and
+    // confidence as the second number, so it says so on the canvas.
+    const channelNote = svgNode(ns, "text", {
+      x: rampX, y: panelY + plotH - 46, class: "map-panel-note",
+    });
+    channelNote.textContent = "Marker colour = priority score.";
+    panel.appendChild(channelNote);
+    const channelNote2 = svgNode(ns, "text", {
+      x: rampX, y: panelY + plotH - 32, class: "map-panel-note",
+    });
+    channelNote2.textContent = "Number under each marker =";
+    panel.appendChild(channelNote2);
+    const channelNote3 = svgNode(ns, "text", {
+      x: rampX, y: panelY + plotH - 18, class: "map-panel-note",
+    });
+    channelNote3.textContent = "priority / confidence.";
+    panel.appendChild(channelNote3);
+
+    svg.appendChild(panel);
+
+    // -- the attribution -----------------------------------------------------
+    // The map says what it is and what it is not, on the canvas itself.
+    const note = svgNode(ns, "text", {
+      x: MAP_PAD.left, y: MAP_PAD.top + plotH + 52, class: "map-note",
+    });
+    note.textContent =
+      "Coordinate plot, not a base map -- the Data_Pack carries no basemap, river or coastline.";
+    svg.appendChild(note);
   }
 
   // ---------------------------------------------------------------- cases

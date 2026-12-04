@@ -142,6 +142,60 @@ def main() -> int:
         mode_text = page.query_selector("#mode-text").inner_text().strip()
         check(bool(mode_text), "the mode badge has text", f"mode={mode_text!r}")
 
+        # -- 2b. the theme is the light one -------------------------------------
+        # The palette is a white surface with orange accents. This checks
+        # the theme that actually RENDERS, not the one the stylesheet
+        # intends, so a rule that fails to apply is caught here.
+        theme = page.evaluate(
+            """() => {
+              const styles = getComputedStyle(document.documentElement);
+              const body = getComputedStyle(document.body);
+              const brand = document.querySelector('.brand-mark');
+              return {
+                bg: styles.getPropertyValue('--bg').trim(),
+                accent: styles.getPropertyValue('--accent').trim(),
+                pri: ['--pri-0','--pri-1','--pri-2','--pri-3']
+                  .map(n => styles.getPropertyValue(n).trim()),
+                bodyBg: body.backgroundColor,
+                bodyColor: body.color,
+                brandBg: brand ? getComputedStyle(brand).backgroundColor : '',
+                brandColor: brand ? getComputedStyle(brand).color : '',
+              };
+            }"""
+        )
+        check(
+            theme["bg"] == "#ffffff",
+            "the surface is white",
+            f"--bg={theme['bg']}",
+        )
+        check(
+            theme["accent"].lower() == "#ea580c",
+            "the accent is the brand orange",
+            f"--accent={theme['accent']}",
+        )
+        check(
+            theme["bodyBg"] == "rgb(255, 255, 255)",
+            "the page background renders white",
+            f"body background={theme['bodyBg']}",
+        )
+        check(
+            theme["brandBg"] == "rgb(234, 88, 12)",
+            "the brand mark renders in the orange accent",
+            f"brand background={theme['brandBg']}",
+        )
+        check(
+            theme["brandColor"] == "rgb(255, 255, 255)",
+            "the brand mark keeps white text on the orange",
+            f"brand color={theme['brandColor']}",
+        )
+        # The four ramp stops must all be defined, because the map's
+        # legend and the queue rows are both painted from them.
+        check(
+            len(theme["pri"]) == 4 and all(c.startswith("#") for c in theme["pri"]),
+            "the four priority ramp stops are defined",
+            f"ramp={theme['pri']}",
+        )
+
         page.screenshot(path=str(SHOTS / "01-queue.png"))
 
         # -- 3. the evidence drawer ---------------------------------------------
@@ -198,12 +252,205 @@ def main() -> int:
         site_dots = page.query_selector_all(".site-dot")
         check(len(site_dots) > 0, "the map marks the critical sites",
               f"{len(site_dots)} sites")
+
+        # The map must distinguish a MEASURED boundary from a POINT
+        # estimate. Only 2 of the 8 DMAs have a polygon in the starter
+        # pack, so 6 must carry the dashed point marker -- otherwise the
+        # map would be claiming boundaries it does not have.
+        point_markers = page.query_selector_all(".dma-centre-dot--point")
+        filled_markers = page.query_selector_all(".dma-centre-dot:not(.dma-centre-dot--point)")
+        check(
+            len(point_markers) == 6,
+            "six DMAs are marked as point estimates, not boundaries",
+            f"{len(point_markers)} point markers",
+        )
+        check(
+            len(filled_markers) == len(shapes),
+            "one filled disc per measured boundary",
+            f"{len(filled_markers)} discs, {len(shapes)} polygons",
+        )
+
+        # The context layers the map promises.
+        landmarks = page.query_selector_all(".map-landmark")
+        landmark_labels = page.query_selector_all(".map-landmark-label")
+        check(len(landmarks) > 0, "the map marks the gazetteer landmarks",
+              f"{len(landmarks)} landmarks")
+        check(
+            len(landmark_labels) == len(landmarks),
+            "every landmark is labelled",
+            f"{len(landmark_labels)} labels for {len(landmarks)} landmarks",
+        )
+        check(
+            page.query_selector(".map-scale") is not None,
+            "the map draws a scale bar",
+        )
+        check(
+            page.query_selector(".map-north") is not None,
+            "the map draws a north arrow",
+        )
+        check(
+            len(page.query_selector_all(".map-grid-line")) > 0,
+            "the map draws a graticule",
+        )
+        check(
+            page.query_selector(".map-legend-svg") is not None,
+            "the map draws the priority legend",
+        )
+        check(
+            len(page.query_selector_all(".map-legend-tick-label")) == 4,
+            "the legend carries a numeric tick at every ramp stop",
+            f"{len(page.query_selector_all('.map-legend-tick-label'))} ticks",
+        )
+
+        # LABEL OVERLAP. Eight DMAs and eight landmarks in a small box
+        # overlap if every label is written at a fixed offset, and an
+        # unreadable map is a failed demo. This measures the rendered
+        # boxes rather than trusting the placement code.
+        overlaps = page.evaluate(
+            """() => {
+              const sel = ['.dma-centre', '.map-conf', '.map-landmark-label',
+                           '.map-key-label', '.map-legend-title',
+                           '.map-legend-tick-label', '.map-note',
+                           '.map-scale-label', '.map-panel-note',
+                           '.map-north-label',
+                           // The ranked index is text too, and it is the
+                           // densest block on the map: a flag painted on
+                           // top of a number reads as another digit.
+                           '.map-index-title', '.map-index-head',
+                           '.map-index-rank', '.map-index-id',
+                           '.map-index-nums', '.map-index-flag'];
+              const items = [];
+              sel.forEach(s => document.querySelectorAll(s).forEach(n => {
+                const b = n.getBoundingClientRect();
+                if (b.width > 0 && b.height > 0) {
+                  items.push({cls: s, t: n.textContent.slice(0, 24),
+                              x: b.x, y: b.y, w: b.width, h: b.height});
+                }
+              }));
+              const hits = [];
+              for (let i = 0; i < items.length; i += 1) {
+                for (let j = i + 1; j < items.length; j += 1) {
+                  const a = items[i], c = items[j];
+                  if (a.x < c.x + c.w && a.x + a.w > c.x &&
+                      a.y < c.y + c.h && a.y + a.h > c.y) {
+                    hits.push([a.cls, a.t, c.cls, c.t]);
+                  }
+                }
+              }
+              return {n: items.length, hits};
+            }"""
+        )
+        check(
+            not overlaps["hits"],
+            "no two map labels overlap",
+            f"{overlaps['n']} labels checked, "
+            f"{len(overlaps['hits'])} collisions: {overlaps['hits'][:4]}"
+            if overlaps["hits"] else f"{overlaps['n']} labels, no collisions",
+        )
+
+        # The ranked index in the left column. It must list the SAME
+        # eight DMAs as the map, in the SAME order, with the SAME
+        # numbers -- otherwise the map and the index would disagree,
+        # which is the one thing this view must never do.
+        index_rows = page.query_selector_all(".map-index-row")
+        check(len(index_rows) == 8, "the ranked index lists all eight DMAs",
+              f"{len(index_rows)} rows")
+        # NOTE: SVG elements are not HTMLElements, so inner_text() raises
+        # "Node is not an HTMLElement" on them. text_content() is the
+        # correct reader for <text> inside an <svg>.
+        index_ids = [r.query_selector(".map-index-id").text_content().strip()
+                     for r in index_rows]
+        map_ids = [n.text_content().strip() for n in centres]
+        check(
+            sorted(index_ids) == sorted(map_ids),
+            "the index and the map show the same DMAs",
+            f"index={sorted(index_ids)} map={sorted(map_ids)}",
+        )
+        check(
+            len(set(index_ids)) == len(index_ids),
+            "the index lists each DMA once",
+            f"{index_ids}",
+        )
+        # The index's numbers must match the map's numbers.
+        index_nums = [r.query_selector(".map-index-nums").text_content().strip()
+                      for r in index_rows]
+        map_nums = [n.text_content().strip()
+                    for n in page.query_selector_all(".map-conf")]
+        check(
+            len(index_nums) == len(map_nums),
+            "the index and the map carry the same number of pairs",
+            f"index={len(index_nums)} map={len(map_nums)}",
+        )
+        check(
+            all(" / " in n for n in index_nums),
+            "every index row shows both channels",
+            f"{index_nums[:3]}",
+        )
+        # Clicking an index row opens the DMA's evidence. The click is
+        # dispatched inside the page rather than through Playwright's
+        # mouse: selecting a DMA redraws the map, which replaces the SVG
+        # subtree, so an element handle held across the click is
+        # detached by the time the click resolves.
+        if index_rows:
+            clicked_id = index_rows[1].query_selector(".map-index-id").text_content().strip()
+            page.evaluate(
+                """() => {
+                    const rows = document.querySelectorAll('.map-index-row');
+                    if (rows[1]) rows[1].dispatchEvent(
+                        new MouseEvent('click', {bubbles: true}));
+                }"""
+            )
+            page.wait_for_timeout(1500)
+            drawer_h2 = page.query_selector("#map-drawer h2")
+            check(
+                drawer_h2 is not None,
+                "clicking an index row opens the DMA's evidence",
+                f"clicked={clicked_id} "
+                f"drawer={drawer_h2.text_content().strip() if drawer_h2 else 'none'}",
+            )
+            check(
+                drawer_h2 is not None
+                and drawer_h2.text_content().strip().endswith(clicked_id),
+                "the index row opens ITS OWN DMA, not another",
+                f"clicked={clicked_id} "
+                f"drawer={drawer_h2.text_content().strip() if drawer_h2 else 'none'}",
+            )
+
+        # Every label must sit INSIDE the map canvas. A label that runs
+        # off the edge is invisible, and the operator does not know it
+        # is there.
+        outside = page.evaluate(
+            """() => {
+              const svg = document.querySelector('#map-svg');
+              const sb = svg.getBoundingClientRect();
+              const bad = [];
+              document.querySelectorAll(
+                '.dma-centre, .map-conf, .map-landmark-label, .map-note'
+              ).forEach(n => {
+                const b = n.getBoundingClientRect();
+                if (b.x < sb.x - 1 || b.right > sb.right + 1 ||
+                    b.y < sb.y - 1 || b.bottom > sb.bottom + 1) {
+                  bad.push(n.textContent.slice(0, 24));
+                }
+              });
+              return bad;
+            }"""
+        )
+        check(
+            not outside,
+            "every map label is inside the canvas",
+            f"outside={outside}" if outside else "",
+        )
+
         page.screenshot(path=str(SHOTS / "03-map.png"))
 
         # Clicking a polygon opens the evidence. The click lands on a
         # polygon VERTEX rather than its centre: the centre is where the
         # centroid marker sits, and clicking the marker is a different
         # (also valid) interaction.
+        # The shapes are re-queried here: selecting the index row above
+        # redrew the map, so the earlier handles are detached.
+        shapes = page.query_selector_all(".dma-shape")
         if shapes:
             box = shapes[0].bounding_box()
             if box:

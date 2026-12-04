@@ -2,7 +2,7 @@
 
 > **Competition:** Water Loss & Leak Prioritization Command Platform (`4 Dec 2026`, `09:30–16:30 BST`, **zero post-close grace**)  
 > **Mode:** Solo full-stack track on branch `one` (teammates working separately) · **CPU only**  
-> **Sources:** [problem_statement.md](docs/problem_statement.md) · [AUDIT_AND_STATE.md](docs/AUDIT_AND_STATE.md) · [QWEN4_BLUNT_VERDICT.md](docs/QWEN4_BLUNT_VERDICT.md) · [Data_Pack/README.md](data/Data_Pack/README.md)
+> **Sources:** [problem_statement.md](docs/problem_statement.md) · [AUDIT_AND_STATE.md](docs/archive_notes/AUDIT_AND_STATE.md) · [QWEN4_BLUNT_VERDICT.md](docs/archive_notes/QWEN4_BLUNT_VERDICT.md) · [Data_Pack/README.md](data/Data_Pack/README.md)
 
 ---
 

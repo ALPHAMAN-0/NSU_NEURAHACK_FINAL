@@ -17,6 +17,7 @@ submissions/*.csv
 submissions/*.json
 !submissions/.gitkeep
 outputs/
+DELIVERABLES_RED_APPLE/
 
 # OS / Python / Notebook caches & logs
 .DS_Store

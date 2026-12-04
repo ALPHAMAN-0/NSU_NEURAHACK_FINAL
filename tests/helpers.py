@@ -40,3 +40,28 @@ def role(resp, dma_id: str, name: str):
 
 def patterns(output) -> list[str]:
     return [p.type for p in output.patterns]
+
+
+class InProcessClient:
+    """Calls the four roles directly (tests only; the api code never imports role code)."""
+
+    def __init__(self, disabled=frozenset(), fail: str | None = None):
+        self.disabled = frozenset(disabled)
+        self.fail = fail
+
+    def score(self, request):
+        from nrw.fusion.recompute import ScoringError
+        from nrw.intelligence.app import run_roles
+        if self.fail:
+            raise ScoringError(self.fail)
+        return run_roles(request, self.disabled, load_policy())
+
+
+def recompute(store: Store, client=None, trigger: str = "test"):
+    from nrw.fusion.recompute import Recomputer
+    r = Recomputer(store, client if client is not None else InProcessClient())
+    return r.request(trigger)
+
+
+def rec(snapshot, dma_id: str) -> dict:
+    return snapshot.record(dma_id)

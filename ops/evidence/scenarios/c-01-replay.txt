@@ -1,2 +1,0 @@
-  pressure_feed_status   pressure_feed_status.json          complete  accepted=6 rejected=0 unchanged=0
-{"scenario_id": "c", "applied": true, "changed": true, "snapshot_id": "SNAP-5-00002"}

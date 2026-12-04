@@ -35,7 +35,7 @@ the code, not estimated. The gates are reproducible with `./run.sh verify`.
 | 5 | **Operator UI: queue and/or map, cases, explanations** | ✅ | Five tabs — Queue, Map, Cases, Scenarios, Health — plus the evidence drawer that opens from a queue row. `app.web.verify_browser` drives the whole operator path in a real Chromium (54 checks, any console error fails the run, and the map's labels are measured for overlap). |
 | 6 | **Data note and responsible-design note (human review boundaries)** | ✅ | `docs/DATA_NOTE.md` and `docs/RESPONSIBLE_DESIGN.md`. |
 | 7 | **Observability evidence (metrics/logs/dashboards)** | ✅ | `GET /api/health`, `GET /api/metrics`, `GET /api/metrics/prometheus`, and the append-only `fusion_events` / `case_events` tables with `GET /api/fusion/events` and `GET /api/audit/export`. |
-| 8 | **Resilience demonstration** | ✅ | **All five** conditions, not one. `docs/RESILIENCE.md`; 42 checks in `app/resilience/verify_resilience.py`. |
+| 8 | **Resilience demonstration** | ✅ | **All five** conditions, not one. `docs/RESILIENCE.md`; 51 checks in `app/resilience/verify_resilience.py`. |
 | 9 | **Load-test method and results** | ✅ | `docs/LOAD_TEST_REPORT.md` — method, environment, both result tables, the bottleneck it found, and five limitations. |
 | 10 | **Live demonstration ready** | ✅ | Scenario **B** and Scenario **C** are one click in the Scenarios tab. The demo order is in `README.md` § Demonstration path. |
 

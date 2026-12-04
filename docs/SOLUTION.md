@@ -189,7 +189,7 @@ Measured baseline (platform clock `2025-12-01T18:00:00Z`):
 |---:|---|---:|---:|:--:|---|
 | 1 | `DMA-MDP-007` | 0.743 | 0.855 | — | `acoustic_survey` |
 | 2 | `DMA-GUL-014` | 0.717 | 0.847 | — | `acoustic_survey` |
-| 3 | `DMA-DHN-003` | 0.276 | 0.450 | ✅ | `verify_first` |
+| 3 | `DMA-DHN-003` | 0.345 | 0.450 | ✅ | `verify_first` |
 | 4 | `DMA-MDP-019` | 0.177 | 0.630 | — | `monitor` |
 | 5 | `DMA-JTR-002` | 0.159 | 0.675 | — | `monitor` |
 | 6 | `DMA-MOT-012` | 0.153 | 0.660 | — | `monitor` |

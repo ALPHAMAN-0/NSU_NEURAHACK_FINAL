@@ -1,41 +1,29 @@
-# Environment files (keep only the example/template versions)
+# Secrets & credentials (NEVER commit API keys or Kaggle tokens)
 .env
 .env.*
-*.env
 !.env.example
-!.env.sample
-!.env.template
-
-# Keys and certificates
-*.pem
+**/.env
 *.key
-*.p12
-*.pfx
-*.jks
-*.keystore
-id_rsa*
-id_ed25519*
+*.pem
+access_token
+kaggle.json
 
-# Credential files
-credentials.json
-service-account*.json
-client_secret*.json
-token.json
-.npmrc
-.pypirc
-kubeconfig
-*.tfstate
-*.tfstate.*
-.aws/
+# Large competition raw inputs, bundles & prediction CSV outputs
+*.zip
+*.parquet
+data/test.csv
+data/sample_submission.csv
+submissions/*.csv
+submissions/*.json
+!submissions/.gitkeep
+outputs/
 
-# OS / editor
+# OS / Python / Notebook caches & logs
 .DS_Store
-.vscode/
-.idea/
-
-# Dependencies / build output
-node_modules/
 __pycache__/
-*.pyc
-dist/
-build/
+*.py[cod]
+*.log
+*.tmp
+.ipynb_checkpoints/
+.venv/
+venv/

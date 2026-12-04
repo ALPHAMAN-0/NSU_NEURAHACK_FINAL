@@ -1,7 +1,6 @@
 # Data Methodology & Assumptions Note
 
-> **Dataset:** `Data_Pack/` (Synthetic Dhaka-inspired WASA Utility Dataset)  
-> **Tracker:** [../TRACKING.md](../TRACKING.md)
+> **Dataset:** `Data_Pack/` (Synthetic Dhaka-inspired WASA Utility Dataset)
 
 ---
 

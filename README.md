@@ -71,4 +71,3 @@ python -m app.ingest --replay C
 * [Data Methodology & Assumptions Note](docs/data_note.md)
 * [Responsible Design & Human Review Boundaries](docs/responsible_design.md)
 * [Load Test Evidence](docs/load_test_report.md)
-* [Master Tracking & PDF Compliance Checklist](TRACKING.md)

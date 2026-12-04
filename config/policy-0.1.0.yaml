@@ -1,0 +1,138 @@
+# Policy parameter set policy-0.1.0 (doc/05-fusion-and-ranking.md section 10).
+# Initial values, not validated values. Role groups are also covered by model_version.
+# Every weight, threshold and cap the roles, fusion and fallback ranker use lives here.
+policy_version: policy-0.1.0
+model_version: roles-0.1.0
+
+roles:
+  score_range: [0.0, 1.0]
+  max_confidence: 0.9
+  time_budget_s: 0.5
+
+  temporal:
+    baseline_rows: 28            # daily rows before the evaluated day, flags exactly "ok"
+    min_baseline_rows: 7
+    insufficient_confidence_cap: 0.40
+    uplift_pct: 10.0             # night_flow_uplift at >= +10 %
+    uplift_full_pct: 30.0        # score = min(1, uplift % / 30 %)
+    cusum_window: 7              # last 7 daily rows, evaluated row included
+    cusum_slack_pct: 3.0         # k = 3 % of the baseline median
+    cusum_alarm_pct: 10.0        # alarm when sum > 10 % of the median ...
+    cusum_min_day_pct: 5.0       # ... and the evaluated day is >= +5 % above the median
+    cusum_bonus: 0.15
+    loss_widened_bonus: 0.15
+    loss_widened_min_kl: 20.0    # loss > median + max(20 kL, median loss)
+    flat_pct: 5.0                # flat: night flow within +/- 5 % and loss not widened
+    surge_min_pct: 5.0           # metered and inflow both up >= 5 % day over day
+    surge_night_max_pct: 3.0     # night flow changes <= 3 %
+    generated_share_penalty: 0.2 # 0.9 x (1 - 0.2 x generated share)
+    mult_estimated: 0.6          # estimated or interpolated
+    mult_stale: 0.5
+    mult_missing_inflow: 0.7
+    mult_late: 0.7
+    late_after_hours: 24
+
+  hydraulic:
+    w_pressure: 0.6
+    w_work_order: 0.4
+    severity: {low: 0.3, medium: 0.6, high: 0.9}
+    recency:
+      ongoing_within_24h: 1.0
+      ended_within_24h: 0.7
+      within_72h: 0.4
+    surge_multiplier: 0.6
+    work_order_full_age_days: 14
+    long_open_days: 7
+    work_order_type_weight:
+      suspected_leak: 1.0
+      pressure_survey: 0.7
+      meter_audit: 0.3
+      illegal_connection_review: 0.0
+    feed_confidence: {live: 0.9, stale: 0.5, offline: 0.2, none: 0.4}
+
+  citizen:
+    input_window_h: 24
+    cluster_window_h: 6
+    cluster_min_distinct: 3
+    score_full_u: 5.0
+    channel_weight: {social: 0.5, app: 1.0, call_center: 1.0, ward_booth: 1.0}
+    dedup_window_min: 60
+    tfidf_ngram_min: 2
+    tfidf_ngram_max: 4
+    tfidf_threshold: 0.8
+    landmark_similarity: 0.8
+    coordinate_radius_m: 1000
+    keyword_gap_words: 2
+    negation_window_words: 2
+    confidence_base: 0.9
+    confidence_social_penalty: 0.3
+    confidence_floor: 0.2
+    confidence_no_reports: 0.6
+
+  impact:
+    weights: {critical_sites: 0.30, population: 0.25, loss_volume: 0.25, sla_urgency: 0.20}
+    site_type_weight: {hospital: 1.0, clinic: 0.8, school: 0.6, other: 0.3}
+    proximity_near_m: 400
+    proximity_near: 1.0
+    proximity_mid_m: 1000
+    proximity_mid: 0.5
+    proximity_far: 0.2
+    loss_reference_share: 0.25   # band midpoint / (25 % of baseline inflow)
+    sla_horizon_h: 168
+    sla_w_time: 0.6
+    sla_w_priority: 0.4
+    priority_value: {high: 1.0, medium: 0.6, low: 0.3}
+    default_sla_term: 0.5
+    default_priority: 0.6
+    confidence: 0.9
+    mult_no_band: 0.8
+
+fusion:
+  weights: {temporal: 0.35, hydraulic: 0.20, citizen: 0.15, impact: 0.30}
+  caps:
+    fallback: 0.30
+    offline: 0.40
+    conflict: 0.55
+    stale: 0.60
+    missing_or_late_data: 0.70
+  max_confidence: 0.90
+  bands: {high: 0.75, medium: 0.50}
+  review_below: 0.50
+  late_after_hours: 24
+  billing_temporal_confidence_mult: 0.5
+  conflict:
+    min_raw_reports: 5
+    temporal_score_below: 0.2
+    pressure_recent_h: 24
+    hydraulic_confidence_mult: 0.5
+  agreement:
+    min_signals: 2
+    hydraulic_min: 0.5
+    bonus: 0.10
+  # Open in doc/05 section 5.1, fixed here: a billing artifact outranks report or work-order evidence.
+  next_step_order: [dma_review, verify, acoustic_survey]
+
+fallback:
+  night_flow_pct: 10.0
+  night_flow_points: 30
+  night_flow_high_pct: 20.0
+  night_flow_high_points: 10
+  priority_points: {high: 15, medium: 8}
+  sla_max_hours: 48
+  sla_points: 10
+  long_open_days: 7
+  long_open_points: 10
+  site_points: {hospital: 15, clinic: 15, school: 10}
+  reports_window_h: 6
+  reports_min: 3
+  reports_points: 10
+  baseline_rows: 28
+  min_baseline_rows: 7
+  max_score: 100
+
+scoring_call:
+  client_timeout_s: 3.0
+
+probe:
+  interval_s: 5.0
+  confirmations: 2

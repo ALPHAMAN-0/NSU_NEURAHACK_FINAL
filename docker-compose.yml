@@ -1,0 +1,72 @@
+# Launch: docker compose up --build   (doc/11 section 1)
+# Relative paths only: the repository path contains a space.
+name: nrw
+
+x-image: &image
+  build:
+    context: .
+    target: app
+  image: nrw-platform:local
+
+x-health: &health
+  interval: 10s
+  timeout: 4s
+  retries: 3
+  start_period: 20s
+
+services:
+  api:
+    <<: *image
+    command: ["uvicorn", "nrw.api.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      INTELLIGENCE_URL: ${INTELLIGENCE_URL:-http://intelligence:8001}
+      INTELLIGENCE_TIMEOUT_S: ${INTELLIGENCE_TIMEOUT_S:-3}
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-2097152}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${API_PORT:-8000}:8000"
+    volumes:
+      - ./Data_Pack:/data_pack:ro
+      - nrw-data:/var/lib/nrw
+    # api must start and serve even when intelligence is down: no depends_on health condition.
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"]
+    restart: unless-stopped
+
+  intelligence:
+    <<: *image
+    command: ["uvicorn", "nrw.intelligence.app:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "1", "--no-access-log"]
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DISABLED_ROLES: ${DISABLED_ROLES:-}
+    expose:
+      - "8001"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3).status == 200 else 1)"]
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    profiles: ["obs"]
+    volumes:
+      - ./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:9090:9090"
+
+  loadtest:
+    build:
+      context: .
+      target: loadtest
+    image: nrw-platform-loadtest:local
+    profiles: ["loadtest"]
+    user: root
+    command: ["locust", "-f", "ops/loadtest/locustfile.py", "--headless", "--host", "http://api:8000",
+              "--csv", "ops/evidence/loadtest/queue", "--html", "ops/evidence/loadtest/queue.html",
+              "--only-summary"]
+    volumes:
+      - ./ops/evidence:/app/ops/evidence
+
+volumes:
+  nrw-data:

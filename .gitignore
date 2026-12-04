@@ -42,3 +42,8 @@ build/
 
 # Obsidian vault settings
 .obsidian/
+
+# Local runtime data
+var/
+.venv/
+.pytest_cache/

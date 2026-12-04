@@ -1,47 +1,37 @@
 # NeuraHack 2026 Finals — Execution Checklist (`Team RED_APPLE`)
 
 > **Date:** Friday, 4 December 2026 (`09:30–16:30` BST · 7h sprint, zero post-close grace · `17:00` Top 10 · `17:30` Presentations)  
-> **Companion Docs:** [docs/FINALS_UPGRADE_CHECKLIST.md](docs/FINALS_UPGRADE_CHECKLIST.md) · [scripts/day0_card.md](scripts/day0_card.md) · [docs/TEAMMATE_DATA_HANDOVER.md](docs/TEAMMATE_DATA_HANDOVER.md) · [docs/METHODOLOGY_AND_PITCH_GUIDE.md](docs/METHODOLOGY_AND_PITCH_GUIDE.md)  
-> **Golden Rule:** Fix *spec fidelity*, *validation fidelity*, *signal truncation*, and *train/serve symmetry* BEFORE adding model capacity. Every launch must pass `governor.require(...)`.
+> **Challenge:** **Water Loss & Leak Prioritization Command Platform** (CPU-only deployed web app, `>=3` roles + fusion + case workflow + scenarios B & C)  
+> **Live Audit & State Tracker:** [docs/AUDIT_AND_STATE.md](docs/AUDIT_AND_STATE.md) · **Verbatim PS:** [docs/problem_statement.md](docs/problem_statement.md)
 
 ---
 
-## Phase 0 — Day-0 Intake & Rule Audit (`09:30–10:00`)
-- [ ] **Answer Q1 / Q2 / Q3 First (`day0_card.md`):**
-  - **Q1 Deliverable Type:** `PREDICTION FILE`, `WORKING SYSTEM` (Puku/agentic), or `BOTH`?
-  - **Q2 Rule 5 (Eval & Train Data Policy):** Is `test` strictly banned from `.fit()`/vocab/thresholds/clustering/EDA? Are `train`/`sample` rows allowed in declared API prompts? (**Default: zero `test` touching anywhere; keep `test.csv` off teammates' machines.**)
-  - **Q3 Exact Mechanics:** Metric formula, submission cap, exact `16:30` deliverable/ZIP rules, and **Puku CLI/Editor role** (`CLI` vs `sandboxed allowlist` vs `agent framework`; verify `PUKU_STDLIB_ONLY` fallback).
-- [ ] **Check Compute & Save Verbatim Docs:** Verify Kaggle GPU (`T4 x2`/`P100`) & Colab `T4` quotas; save verbatim `rules_tab.md`, `overview.md`, `label_spec.md` in `finals/docs/`.
-- [ ] **Download Data & Run `eda_universal.py` (`09:35`):** Inspect schema, missingness, length quantiles (`p50/p95/max`), script mix, or `probe_media()` (PNG/JPEG/WAV dimensions/duration) on `train`/`sample`.
-- [ ] **Mine Labeled Seed & Destroying-Constant Audit (`10:00–10:30`):** Cross-tabulate output fields for hard invariants/tie-break ladders; measure where decisive evidence sits so `>=99%` of signal fits without truncation.
+## Phase 0 — Intake & Workspace Prep (`09:30–10:35` BST) ✅
+- [x] **Q1 / Q2 / Q3 Locked:** Working end-to-end software platform (`CPU-only`), `Data_Pack/` only (`ground_truth_tag` offline validation only; extended history required & labeled), 100-pt rubric, live demo replays **B or C** (both on tie).
+- [x] **Data_Pack Unpacked & Audited:** `finals/data/Data_Pack/` (`8` DMAs, `2/8` polygons, `6` `invalid_ingest.csv` traps, `"Mirpur"` ambiguity rule, `CREW-N1` only available, Scenarios A–E).
+- [x] **Environment Verified:** `C:\Python314\python.exe` has `fastapi`, `uvicorn`, `jinja2`, `pydantic`, `jsonschema`, `httpx`, `scikit-learn`, `numpy`, `sqlite3`, `dotenv`. No `docker` locally (`Dockerfile` + `compose.yaml` + documented `python -m app` equivalent).
+- [x] **State & Guardrails Armed:** `docs/AUDIT_AND_STATE.md`, `docs/problem_statement.md`, `requirements.txt`, `app/safe_language.py`, `tests/test_scenarios.py`, `scripts/governor.py` (`APP_GATES`).
 
-## Phase 1 — Honest Leak-Free Validation Stack (`10:00–10:30`)
-- [ ] **Arm `FitGuard` (`src/guard.py`):** Call `FitGuard.register("test", ...)` and `FitGuard.register("gold", ...)` (hashes raw + NFKC + `light_canon` variants idempotently). Wrap fitters in `checked_fit(..., texts=...)`.
-- [ ] **Group-Disjoint `SEED-HOLDOUT` (`20–35%`):** Run capped `groupify()` strictly on train-side splits (`source_tags <= {"train","seed","gold","ood"}` — NEVER `test`) + `assert_group_disjoint()`.
-- [ ] **Tabular Leakage Check (if Tabular/TS):** Run `leakage_scan(..., _attest_train_only=True)` + `shift_train_only()` + diagnostic-only `drift_report_train_fitted()` (never branch on test).
-- [ ] **Lean `GOLD` + Sealed `GOLD-2` (if seed `<500`):** Teammates author `100–150` `GOLD` rows (different model family from train + blind cross-verify + spot-check `10–20` disputes, explicit `pair_id`) + `50` sealed `GOLD-2` rows.
-- [ ] **Define Scalar Composite (`scripts/metrics_zoo.py`):** Open append-only `decision_log.jsonl`.
+## Phase 1 — Data Layer & Contract Freeze (`10:35–11:10` BST)
+- [ ] **`app/db.py`:** SQLite (`WAL` mode) tables for `dmas`, `observations`, `reports`, `work_orders`, `pressure_status`, `critical_sites`, `crews`, `landmarks`, `cases`, `case_audit`, `ingest_rejections`, `role_outputs`, `fusion_decisions` + fast `reset_baseline()`.
+- [ ] **`app/ingest.py` & `app/extend_history.py`:** JSON-schema validation (`schemas/*.json`), pipe-split `data_quality_flags`, literal `"null"` normalization, `invalid_ingest` row-level reject+log, labeled 28-day history extension (originals untouched), Scenario A–E replay handlers.
 
-## Phase 2 — Fast Clean Anchor & Dynamic Freeze (`10:30–10:45`)
-- [ ] **Ship Cheap Anchor (`<=10:40`):** `HashingVectorizer + LogReg` or `tabular_baseline` (`~5m` train / `~3m` infer) + `schema_validate.validate_submission()`.
-- [ ] **Run `2,000`-Row Benchmark (`10:45`):** Call `governor.set_inference_budget(measured_min)` to lock the real `train_freeze` (`~13:55–14:10`, capped `<=14:25`).
+## Phase 2 — Intelligence Roles, Fusion & Thin Slice UI (`11:10–12:30` BST · **GATE #1**)
+- [ ] **`roles/temporal.py`:** Per-DMA baseline vs 28d, CUSUM/night-flow uplift, negative apparent loss (`billing_batch`) artifact detector, heat-demand surge detector.
+- [ ] **`roles/hydraulic.py`:** Pressure-vs-demand residual, pressure event severity, open work-order age & SLA urgency.
+- [ ] **`roles/reports.py`:** `text_views.light_canon` + `guard.near_dup_mask` + cross-lingual/DMA/time clustering, `landmark_gazetteer` lookup with `"Mirpur"`/unknown-landmark review flag, TF-IDF urgency score.
+- [ ] **`roles/impact.py`:** Constrained multi-criteria score (critical sites proximity, population/pipe_km, `CREW-N1` shift/capacity constraint, SLA) + optional purged-temporal-CV ranker (`ground_truth_tag` excluded from features).
+- [ ] **`app/fusion.py`:** Policy layer combining `>=3` roles, conflict policy (reports↑ / SCADA flat → verification-first, lower hydraulic confidence), Scenario C per-DMA freshness gate (retain last known values + original obs timestamps, lower confidence, freeze/flag ranks), `review_required`, `alternatives`, `next_step`.
+- [ ] **`app/cases.py` + `app/api.py` + `app/ui/`:** Ranked queue + factor chips + staleness/confidence badges + evidence & conflict inspector + ward map/centroids + case workflow (`assign -> ack -> act -> escalate/close` + owner preserved + audit export) + Scenario B/C/E replay + reset controls.
+- [ ] **12:30 Simplify Rule:** If thin slice isn't green by `12:30`, cut map polygons, learned ranker (keep constrained multi-criteria), and optional NIM explanation calls.
 
-## Phase 3 — Teammates' Data Factory *(Only if Seed Is Small / Shifted — `10:45–12:50`)*
-- [ ] **Verbatim Spec Oracle Gate:** Confirm `>=95%` blind teacher agreement on labeled seed rows before bulk generation; convert misses into explicit tie-break rules.
-- [ ] **Coverage-Balanced Generation + Cross-Verify (`scripts/data_factory_template.py`):** Teammates run `nim_client.get_bucket()` (one global `38 RPM` singleton) with `extract_indexed_items()`, blind cross-model verify at `T=0`, label-independent entities/noise, and minimal boundary twins (`pair_id`).
-- [ ] **Audit Every Drop (`11:45` & `12:50`):** Run `prune_train_against_val()` against `GOLD`/`SEED-HOLDOUT`, verify class/subtype balance, and inspect `shortcut_audit()` to remove generator catchphrases at source. Freeze cached `.jsonl` (`REGENERATE=False` default).
+## Phase 3 — Scenarios A–E, Resilience & Observability (`12:30–15:00` BST · **GATE #2 at `14:15`, CODE FREEZE `15:00`**)
+- [ ] **Resilience (`app/resilience.py`):** Per-DMA degraded mode on stale/offline feeds, role timeout/breaker (fuse remaining roles + surface `gaps`), fallback ranker + manual review flag, DB snapshot fallback.
+- [ ] **Acceptance Tests (`tests/test_scenarios.py`):** Scenarios A, B, C, D, E, 6 `invalid_ingest` rejects, `ground_truth_tag` leak assertion, and `safe_language` wording checks all passing.
+- [ ] **Deploy, Metrics & Load Test:** `/health`, `/metrics` (request/latency/ingest/fusion/case counters), `loadtest.py` (`2000` reqs, `avg/p50/p95/p99/error_rate` saved to JSON/MD + `make_plots.py` chart), `Dockerfile` + `compose.yaml` + `Makefile`.
+- [ ] **Required Docs:** `docs/architecture.md`, `docs/data_note.md`, `docs/responsible_design.md`, updated `README.md`.
 
-## Phase 4 — Iterative Upgrades (`10:45–14:05`, `governor`-Guarded)
-Keep a change **only** if `GOLD`/OOD composite improves (`12:30` Abort Gate: if `GOLD < anchor + 0.01`, drop new architectures and ship anchor + constraints + OOF calibration):
-1. [ ] **Restore Signal & Speed:** `head_tail_truncate`, length-normalized `select_parts` (single-part fallback), and `bucket_batches(..., max_bs=256)`.
-2. [ ] **Train/Serve Symmetry & Lossless Noise:** `light_canon` / `canon_light(un_defang=False)` with shared `FOLD_CONFUSABLES=False` opt-in + single-pass protected-span `apply_noise`.
-3. [ ] **Spec Constraints & Diverse Model Families:** Deterministic hard constraints + `GOLD`-tuned priority ladder; combine genuinely different OSI-licensed architectures (pinned `revision`) on Kaggle `T4×2` + Colab `T4` (add `char_wb` linear `~10m` if `ADV` drops `>5 pts`).
-4. [ ] **Stabilizers (7h-Safe):** Best-epoch `GOLD` checkpoint, warmup `EMA` (device-safe `store`/`restore`) or `SWA`, vectorized head-filtered `AWP`, fp32 `logit_adjust` (only if balanced sampling is off). *(Cut: DAPT, 4B+ LoRA, View-KL/R-Drop, Distillation, Seed 2, `PartMIL` unless explicitly multi-part.)*
-5. [ ] **Strictly Nested OOF Calibration (`src/calibrate.py`):** Blend `float32` logits, cross-fit `oof_thresholds(mask=...)`, and run nested `fit_confidence(objective="brier_correct")` reporting Brier/NLL/bin-0 ECE.
-
-## Phase 5 — Freeze, Parallel Verification & Packaging (`14:05–16:30`)
-- [ ] **Prewarm (`14:30`) & Final Inference (`<=14:40`):** Prewarm Kaggle #2 + Colab; run final inference (`schema_validate` + `avg/P95` latency logged).
-- [ ] **Parallel Determinism Runs (`14:45–15:30`):** Launch frozen `.ipynb` on Kaggle #2 + Colab (`same-platform strict >=0.995`; `cross-platform >=0.980` reported). At **`15:30` `rerun_abort`**, kill lagging reruns and package the `14:40` artifact.
-- [ ] **Fail-Closed Notebook & Secret Audit (`15:30–16:10`):** Complete Cell 0 declarations (`MODEL_CARDS`, `CORPORA_PATHS`, APIs, seeds), `make_plots.py` PNGs (`slice_bars`, `cm`, `robust`, `reliability`, `ablation`), `build_manifest`, `scan_notebook` on **executed** `.ipynb`, `finalize_pair()` + `verify_pair()`.
-- [ ] **Upload & Backup (`16:10–16:30`):** Upload `submission.csv` FIRST at `16:10`, manually select **`2/2`** by CV/GOLD, finish ZIP upload, screenshot confirmation, and save USB/cloud backup.
-- [ ] **Presentation Ready (`17:00` Top 10 → `17:30` Pitch):** Plug final JSON metrics/PNGs into the 8-slide deck and rehearse the 6 Judge Q&As (`docs/METHODOLOGY_AND_PITCH_GUIDE.md`).
+## Phase 4 — Clean Deploy, Rehearsal & Delivery (`15:00–16:30` BST)
+- [ ] **`15:00–15:30` Clean Deploy Verification:** Fresh start from zero state (`python -m app` + Docker check on teammate machine if available), capture 90s B & C backup demo video.
+- [ ] **`15:30–16:10` Rehearsal & Hygiene Gate:** Rehearse **B + E** and **C + E** live flows `×2`; run `schema_validate.scan_secrets` across repo; verify all 10 required deliverables.
+- [ ] **`16:10–16:30` Final Packaging & Submission:** Upload deliverables, confirm receipt, save USB/cloud backup, prep 8-slide deck for `17:30` finalist presentations.

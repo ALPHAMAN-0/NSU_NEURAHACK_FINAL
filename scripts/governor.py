@@ -21,14 +21,32 @@ def _t(h: int, m: int) -> float:
 
 GATES: dict[str, float] = {
     "train_freeze": _t(14, 25),
-    "prewarm": _t(14, 30),      # Start both Kaggle + Colab sessions, upload notebook
+    "prewarm": _t(14, 30),
     "infer_done": _t(14, 40),
-    "rerun_launch": _t(14, 45), # Buys 10m provisioning slack
-    "rerun_abort": _t(15, 30),  # HARD ABORT reruns; package 14:40 artifact
+    "rerun_launch": _t(14, 45),
+    "rerun_abort": _t(15, 30),
     "rerun_done": _t(15, 35),
-    "upload_start": _t(16, 10), # 20MB CSV on venue Wi-Fi needs 20m margin
+    "upload_start": _t(16, 10),
     "package_done": _t(16, 15),
     "submit": _t(16, 30),
+}
+
+# Software / System Deliverable Gates (Water Loss & Leak Prioritization Command Platform)
+APP_GATES: dict[str, float] = {
+    "contract_freeze": _t(10, 45),  # SQLite + API contract + tests/test_scenarios.py frozen
+    "thin_slice": _t(12, 30),       # INTEGRATION GATE #1: ingest -> roles -> fusion -> /queue -> UI
+    "scenarios_green": _t(14, 15),  # GATE #2: A-E + reject + leak + safe wording all green
+    "code_freeze": _t(15, 0),       # Dockerfile + compose + loadtest + /health + /metrics frozen
+    "clean_deploy": _t(15, 30),     # Clean startup from scratch + 90s B/C backup screen capture
+    "upload_start": _t(16, 10),     # Secret scan + deliverable completeness + package
+    "submit": _t(16, 30),           # Hard close (zero post-close grace)
+}
+
+APP_FALLBACKS: dict[str, str] = {
+    "thin_slice": "12:30 SIMPLIFY RULE: cut map polygons, learned ranker (keep rules+multi-criteria), and NIM explanations.",
+    "scenarios_green": "Focus strictly on Scenarios B and C + safe wording + invalid_ingest logging.",
+    "code_freeze": "Freeze features immediately; lock working python -m app + Docker artifacts.",
+    "clean_deploy": "Fallback to documented clean venv `python -m app` sequence (PS §11 allows equivalent).",
 }
 
 INFER_MIN = 25.0
@@ -81,6 +99,16 @@ def set_inference_budget(measured_min: float, safety: float = 1.25) -> float:
         f"[GOVERNOR] infer={INFER_MIN:.1f}m -> FREEZE {dt.datetime.fromtimestamp(GATES['train_freeze'], BST):%H:%M} BST"
     )
     return INFER_MIN
+
+
+def check_app_gate(gate: str) -> bool:
+    left = (APP_GATES[gate] - now()) / 60.0
+    if left < 0:
+        print(f"[APP GATE MISSED] {gate} by {-left:.1f}m -> {APP_FALLBACKS.get(gate, 'ship working core')}")
+        return False
+    if left < 10.0:
+        print(f"[APP GATE WARNING] {gate} in {left:.1f}m")
+    return True
 
 
 def check_gate(gate: str) -> bool:
@@ -153,5 +181,6 @@ def log_stage(stage: str, minutes: float, extra: dict[str, Any] | None = None) -
 
 if __name__ == "__main__":
     validate_schedule()
-    for g, ts in GATES.items():
-        print(f"{g:14s} {dt.datetime.fromtimestamp(ts, BST):%H:%M} BST  T-{(ts - now()) / 60.0:7.1f} min")
+    print("=== Finals Software Deliverable Gates (4 Dec 2026) ===")
+    for g, ts in APP_GATES.items():
+        print(f"{g:16s} {dt.datetime.fromtimestamp(ts, BST):%H:%M} BST  T-{(ts - now()) / 60.0:7.1f} min")

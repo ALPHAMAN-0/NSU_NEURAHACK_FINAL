@@ -243,6 +243,7 @@ def fuse_dma(ctx: DmaContext, roles: dict[str, RoleOutput], policy: dict[str, An
                 and bool(t.details.get("flat")) and not recent_pe)
     if conflict:
         conflicts.append("report_vs_scada_conflict")
+        hydraulic_before = conf_in["hydraulic"]
         conf_in["hydraulic"] *= k["hydraulic_confidence_mult"]
         cap_list.append(("report_vs_scada_conflict", caps["conflict"]))
         review.append("reports conflict with flat metrics")
@@ -253,6 +254,8 @@ def fuse_dma(ctx: DmaContext, roles: dict[str, RoleOutput], policy: dict[str, An
                     "report_cluster": "report_cluster" in cp, "temporal_score": t.score,
                     "latest_night_flow_deviation_pct": t.details.get("latest_deviation_pct"),
                     "metrics_flat": True, "recent_pressure_event": False,
+                    "hydraulic_confidence_reported": round(hydraulic_before, 4),
+                    "hydraulic_confidence_used": round(conf_in["hydraulic"], 4),
                     "latest_check": (t.details.get("latest_intraday") or {}).get("label")}))
         caveats.append(f"{raw} supply-complaint reports in 6 h ({c.details.get('distinct_count')} distinct) "
                        "while metrics stay flat: needs verification before any field decision")

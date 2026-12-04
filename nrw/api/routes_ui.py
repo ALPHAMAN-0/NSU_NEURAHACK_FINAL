@@ -94,7 +94,8 @@ RESOLUTION_TEXT = {"leak_repaired": "Leak repaired", "no_leak_found": "No leak f
                    "false_positive": "False positive", "other": "Other"}
 EVENT_TEXT = {"case_opened": "Case opened", "assigned": "Assigned", "acknowledged": "Acknowledged",
               "escalated": "Escalated", "closed": "Closed", "signal_validated": "Signal validated",
-              "false_positive_marked": "Marked false positive", "wo_updated": "Work order updated"}
+              "false_positive_marked": "Marked false positive",
+              "work_order_update": "Work order update (from file)", "owner_defaulted": "Owner defaulted"}
 ORIGIN_MARK = {"generated": "G", "starter": "starter", "scenario": "scenario", "upload": "upload"}
 
 

@@ -141,6 +141,7 @@ class Store:
         self.conn = sqlite3.connect(self.path, isolation_level=None, check_same_thread=False, timeout=5)
         self.conn.row_factory = sqlite3.Row
         self.lock = threading.RLock()
+        self.fault: str | None = None   # test hook: an operational error injected on every write (RES-04)
         with self.lock:
             if self.path != ":memory:":
                 self.conn.execute("PRAGMA journal_mode=WAL")
@@ -151,6 +152,8 @@ class Store:
     def write(self) -> Iterator[sqlite3.Connection]:
         """One write transaction. Rolls back on any exception."""
         with self.lock:
+            if self.fault:
+                raise sqlite3.OperationalError(self.fault)
             self.conn.execute("BEGIN IMMEDIATE")
             try:
                 yield self.conn

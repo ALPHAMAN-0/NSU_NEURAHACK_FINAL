@@ -1,0 +1,40 @@
+{
+  "_note": "Generated feed-restored status for the Scenario C recovery step (AMB-09). Not part of the Data_Pack.",
+  "global_ingest_status": "ok",
+  "sensors": [
+    {
+      "sensor_id": "SNS-GUL-14A",
+      "dma_id": "DMA-GUL-014",
+      "feed_status": "live",
+      "last_live_at": "2025-12-01T19:00:00Z"
+    },
+    {
+      "sensor_id": "SNS-MDP-07B",
+      "dma_id": "DMA-MDP-007",
+      "feed_status": "live",
+      "last_live_at": "2025-12-01T19:00:00Z"
+    },
+    {
+      "sensor_id": "SNS-DHN-03",
+      "dma_id": "DMA-DHN-003",
+      "feed_status": "live",
+      "last_live_at": "2025-12-01T19:00:00Z"
+    }
+  ],
+  "dma_metric_overlay": [
+    {
+      "dma_id": "DMA-GUL-014",
+      "ts": "2025-12-01T19:00:00Z",
+      "data_quality_flags": [
+        "ok"
+      ]
+    },
+    {
+      "dma_id": "DMA-MDP-007",
+      "ts": "2025-12-01T19:00:00Z",
+      "data_quality_flags": [
+        "ok"
+      ]
+    }
+  ]
+}

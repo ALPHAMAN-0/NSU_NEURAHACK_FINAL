@@ -77,3 +77,7 @@ Rules for every record:
 | [0013](0013-no-authentication-role-switch.md) | No authentication; role switch | proposed | 2026-12-04 |
 | [0014](0014-rank-freeze-score-as-of-freeze-time.md) | Rank freeze: score computed as of the freeze time | proposed | 2026-12-04 |
 | [0015](0015-baseline-epochs-keep-audit-append-only.md) | Baseline epochs keep the audit append-only | proposed | 2026-12-04 |
+| [0016](0016-docker-compose-one-image-launch.md) | Docker Compose launch with one image for both services | proposed | 2026-12-04 |
+| [0017](0017-fusion-policy-in-one-versioned-file.md) | Role, fusion and fallback parameters in one versioned policy file | proposed | 2026-12-04 |
+| [0018](0018-rules-only-fallback-ranker.md) | Rules-only fallback ranker when the model service is unavailable | proposed | 2026-12-04 |
+| [0019](0019-row-level-ingest-rejection.md) | Ingest rejects bad rows one by one, with a reason code, and keeps the valid rows | proposed | 2026-12-04 |

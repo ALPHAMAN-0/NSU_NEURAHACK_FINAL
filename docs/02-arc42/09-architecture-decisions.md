@@ -1,8 +1,10 @@
 # 9. Architecture decisions
 
-The decision records are in [../../doc/adr/](../../doc/adr/README.md). That folder is the single ADR folder of this repository, so the
-records are not copied here. Every record has the status `proposed` until the team confirms it. Records 0016 to 0019 were
-added during this documentation pass. The index file of the ADR folder does not list them yet.
+The decision records are in the project's own folder, [doc/adr/](../../doc/adr/README.md). That folder is the single ADR
+folder of this repository, so the records are not copied here, and this documentation does not add a second ADR folder.
+Its index lists all 19 records. Every record has the status `proposed` until the team confirms it. Records 0016 to 0019
+were written on 2026-12-05 from the code, and their own text says so. Their dates in the table are the dates of the
+design documents, as the project's index gives them.
 
 | ADR | Title | Status | Date |
 |-----|-------|--------|------|
@@ -26,4 +28,4 @@ added during this documentation pass. The index file of the ADR folder does not 
 | [0018](../../doc/adr/0018-rules-only-fallback-ranker.md) | Rules-only fallback ranker when the model service is unavailable | proposed | 2026-12-04 |
 | [0019](../../doc/adr/0019-row-level-ingest-rejection.md) | Ingest rejects bad rows one by one, with a reason code, and keeps the valid rows | proposed | 2026-12-04 |
 
-The date column is the date of the design documents that record each decision. The original decision dates are unknown.
+**Evidence:** `doc/adr/README.md`, `doc/adr/`
